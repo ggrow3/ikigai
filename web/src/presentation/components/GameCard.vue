@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // The face-up card on the table: a small label above, the card's words, and whatever goes with it below.
-defineProps<{ kicker: string; title: string }>();
+// When the card has a text field, the title is that field's label.
+defineProps<{ kicker: string; title: string; labelFor?: string }>();
 </script>
 
 <template>
   <article class="card">
     <p class="kicker"><slot name="kicker" />{{ kicker }}</p>
-    <h2 class="title" tabindex="-1">{{ title }}</h2>
+    <h2 class="title" tabindex="-1"><label v-if="labelFor" :for="labelFor">{{ title }}</label><template v-else>{{ title }}</template></h2>
     <slot />
   </article>
 </template>

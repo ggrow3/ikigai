@@ -2,21 +2,21 @@
 import { nextTick, onMounted, ref, watch } from 'vue';
 import type { Circle } from '@/domain/shared/circle';
 import AppButton from '../../components/AppButton.vue';
-import CircleBadge from '../../components/CircleBadge.vue';
-import CircleToggles from '../../components/CircleToggles.vue';
+import CardForm from './CardForm.vue';
 import GameCard from '../../components/GameCard.vue';
 import { messages } from '../../i18n/messages.en';
 import { circleTokens, cssName } from '../../tokens/tokens';
 
-// One card on the table with the four circle toggles (IKI-3, IKI-4). It only shows and asks: keeping and
-// discarding are done by whoever uses it, so that the gallery can show it with sample data.
+// The table: one card with the four circle toggles, and the actions under it (IKI-3 to IKI-6). The card is a
+// deck card, a prompt card whose answer becomes a card, or a blank card of the player's own. The screen only
+// shows and asks: every change is made by whoever uses it, so that the gallery can show it with sample data.
 export interface TableItem {
   kind: 'deck' | 'prompt';
   text: string;
   circle?: Circle;
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** How many cards have been dealt and dealt with. */
   position: number;
   total: number;
@@ -24,28 +24,34 @@ const props = defineProps<{
   item: TableItem | null;
   keptIn: Record<Circle, number>;
   keptCards: number;
+  /** Whether the player is writing a card of their own on top of the card on the table (IKI-5-R5). */
+  own?: boolean;
+  /** Whether there is a decision to step back from (IKI-6-R3). */
+  canUndo?: boolean;
+}>(), { own: false, canUndo: false });
+defineEmits<{
+  keep: [circles: Circle[]];
+  answer: [text: string, circles: Circle[]];
+  discard: [];
+  writeOwn: [];
+  keepOwn: [text: string, circles: Circle[]];
+  cancelOwn: [];
+  undo: [];
+  friendRound: [];
 }>();
-const emit = defineEmits<{ keep: [circles: Circle[]]; discard: [] }>();
 
 const text = messages.solo.play;
 const circles = Object.keys(circleTokens) as Circle[];
-const chosen = ref<Circle[]>([]);
-const table = ref<HTMLElement | null>(null);
+const finished = ref<HTMLElement | null>(null);
 
-// A new card starts with every circle off (IKI-4-R1), and takes the focus so that it is read out (IKI-12-R3).
-async function focusCard() {
+// The card forms take the focus themselves. The "deck finished" card has no form, so its heading is given the
+// focus here (IKI-12-R3).
+async function focusFinished() {
   await nextTick();
-  table.value?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  if (!props.item && !props.own) finished.value?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 }
-watch(() => props.position, () => {
-  chosen.value = [];
-  void focusCard();
-});
-onMounted(focusCard);
-
-function keep() {
-  if (chosen.value.length > 0) emit('keep', chosen.value);
-}
+watch(() => [props.position, props.own, props.keptCards], focusFinished);
+onMounted(focusFinished);
 </script>
 
 <template>
@@ -62,29 +68,31 @@ function keep() {
     </div>
     <progress :max="total" :value="position" :aria-label="text.dealt"></progress>
 
-    <div ref="table">
-      <form v-if="item?.kind === 'deck'" :key="`deck-${position}`" @submit.prevent="keep">
-        <GameCard :kicker="text.fromDeck" :title="item.text">
-          <CircleToggles v-model="chosen" :legend="text.whichCircles" />
-          <div class="actions">
-            <button type="submit" class="keep" :disabled="chosen.length === 0">{{ text.keep }}</button>
-            <AppButton @click="$emit('discard')">{{ text.discard }}</AppButton>
-          </div>
-          <p class="hint" role="status">{{ chosen.length === 0 ? text.chooseOne : '' }}</p>
-        </GameCard>
-      </form>
+    <CardForm v-if="own" :key="`own-${keptCards}`" :kicker="text.ownKicker" :title="text.ownTitle" :context="text.ownContext"
+      :placeholder="text.ownPlaceholder" :discard-label="text.cancel"
+      @keep="(chosen, answer) => $emit('keepOwn', answer, chosen)" @discard="$emit('cancelOwn')" />
 
-      <GameCard v-else-if="item" :key="`prompt-${position}`" :kicker="''" :title="item.text">
-        <template #kicker><CircleBadge v-if="item.circle" :circle="item.circle" /></template>
-        <p class="muted note">{{ text.promptNote }}</p>
-        <div class="actions"><AppButton kind="primary" @click="$emit('discard')">{{ text.skip }}</AppButton></div>
-      </GameCard>
+    <CardForm v-else-if="item?.kind === 'deck'" :key="`deck-${position}-${keptCards}`" :kicker="text.fromDeck" :title="item.text"
+      @keep="(chosen) => $emit('keep', chosen)" @discard="$emit('discard')" />
 
-      <GameCard v-else :kicker="text.finished" :title="text.youKept(keptCards)">
+    <CardForm v-else-if="item" :key="`prompt-${position}-${keptCards}`" kicker="" :kicker-circle="item.circle"
+      :title="item.text" :context="text.promptContext" :placeholder="text.promptPlaceholder" :preselected="item.circle" :legend="text.promptLegend"
+      :discard-label="text.skip" @keep="(chosen, answer) => $emit('answer', answer, chosen)" @discard="$emit('discard')" />
+
+    <div v-else ref="finished">
+      <GameCard :kicker="text.finished" :title="text.youKept(keptCards)">
         <p class="muted note">{{ text.finishedText }}</p>
         <div class="actions"><AppButton kind="primary" to="/solo/results">{{ text.seeResults }}</AppButton></div>
       </GameCard>
     </div>
+
+    <div class="under" role="group" :aria-label="text.more">
+      <AppButton v-if="!own" @click="$emit('writeOwn')">{{ text.writeOwn }}</AppButton>
+      <AppButton @click="$emit('friendRound')">{{ text.friendRound }}</AppButton>
+      <AppButton :disabled="!canUndo" @click="$emit('undo')">{{ text.undo }}</AppButton>
+      <AppButton v-if="item" to="/solo/results">{{ text.finish }}</AppButton>
+    </div>
+    <p v-if="item || own" class="keys muted">{{ text.keys }}</p>
   </section>
 </template>
 
@@ -100,9 +108,9 @@ progress::-webkit-progress-bar { background: var(--colour-line); }
 progress::-webkit-progress-value { background: var(--colour-ink); }
 progress::-moz-progress-bar { background: var(--colour-ink); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
-.keep { flex: 1; font: inherit; font-weight: 600; cursor: pointer; color: var(--colour-surface); background: var(--colour-ink);
-  border: var(--border-thick) solid var(--colour-ink); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-5); }
-.keep:disabled { color: var(--colour-muted); background: var(--colour-background); border-color: var(--colour-line); border-style: dashed; cursor: not-allowed; }
-.hint { font-size: var(--type-small); color: var(--colour-muted); margin-top: var(--space-3); min-height: var(--space-5); }
 .note { margin-top: var(--space-3); }
+.under { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.keys { text-align: center; font-size: var(--type-small); margin-top: var(--space-4); }
+/* A device with no hover has no keyboard to speak of, so the key hints are hidden (IKI-12-R8). */
+@media (hover: none) { .keys { display: none; } }
 </style>

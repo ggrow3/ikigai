@@ -160,6 +160,7 @@ describe('saving and restoring', () => {
     expect(kept(fresh(), ['paid', 'love']).toSnapshot()).toEqual({
       v: 1, phase: 'play', mode: 'quick', deck, pos: 1, nextId: 2,
       cards: [{ id: 1, text: 'Fixing what is broken', source: 'deck', circles: ['love', 'paid'] }],
+      history: [{ id: 1, adv: true }], friendQueue: [], pending: [],
     });
   });
 

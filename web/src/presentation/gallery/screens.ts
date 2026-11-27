@@ -36,7 +36,7 @@ export const plannedScreens: PlannedScreen[] = [
 ];
 
 /** The screens built so far. The rest show as placeholders. */
-export const builtScreens: readonly string[] = ['start', 'sorting', 'results'];
+export const builtScreens: readonly string[] = ['start', 'sorting', 'results', 'prompt-card', 'finish-early', 'friend-handover', 'friend-answers', 'friend-review'];
 
 export const galleryEntries: Record<string, GalleryEntry> = Object.fromEntries(
   plannedScreens.map((s) => [s.id, { built: builtScreens.includes(s.id) }]));

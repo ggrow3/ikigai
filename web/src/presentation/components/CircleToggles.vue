@@ -6,7 +6,8 @@ import { circleTokens, cssName } from '../tokens/tokens';
 // Four switches, one for each circle. A circle that is on shows a tick as well as its colour (IKI-4-R2), and
 // each switch is a button that says whether it is pressed (IKI-12-R4).
 const chosen = defineModel<Circle[]>({ required: true });
-defineProps<{ legend: string }>();
+// With shortcuts, each switch shows the key that works it: 1 to 4 (IKI-12-R1).
+defineProps<{ legend: string; shortcuts?: boolean }>();
 
 const all = Object.keys(circleTokens) as Circle[];
 
@@ -24,10 +25,11 @@ const colours = (circle: Circle) => ({
   <fieldset class="toggles">
     <legend>{{ legend }}</legend>
     <div class="grid">
-      <button v-for="circle in all" :key="circle" type="button" class="toggle" :style="colours(circle)" :aria-pressed="chosen.includes(circle)" @click="toggle(circle)">
+      <button v-for="(circle, index) in all" :key="circle" type="button" class="toggle" :style="colours(circle)" :aria-pressed="chosen.includes(circle)" @click="toggle(circle)">
         <span class="dot" aria-hidden="true"></span>
         <span class="name">{{ messages.circles[circle] }}</span>
         <span class="tick" aria-hidden="true">✓</span>
+        <kbd v-if="shortcuts" aria-hidden="true">{{ index + 1 }}</kbd>
       </button>
     </div>
   </fieldset>
@@ -47,5 +49,9 @@ legend { padding: 0; font-weight: 600; margin-bottom: var(--space-2); }
 .toggle[aria-pressed='true'] { background: var(--on); color: var(--on-text); border-color: var(--colour-outline); }
 .toggle[aria-pressed='true'] .dot { background: var(--on-text); }
 .toggle[aria-pressed='true'] .tick { visibility: visible; }
+kbd { font: inherit; font-size: var(--type-small); font-weight: 400; line-height: 1; color: var(--colour-muted); background: var(--colour-surface);
+  border: var(--border-thin) solid var(--colour-line); border-radius: var(--radius-control); padding: var(--space-1) var(--space-2); }
+/* A device with no hover has no keyboard to speak of, so the key hints are hidden (IKI-12-R8). */
+@media (hover: none) { kbd { display: none; } }
 @media (max-width: 520px) { .grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
