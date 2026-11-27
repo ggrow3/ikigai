@@ -6,8 +6,19 @@ can be paid for.
 | Folder | What it holds |
 |---|---|
 | `index.html` | The solo prototype. Open it in a browser. |
+| `web/` | The game's web client (Vue and TypeScript). Slice 0 so far: the shell, the gallery and the style guide. |
 | `specs/` | The tickets, one Markdown file each, with requirements in EARS. Start at `specs/README.md`. |
 | `verification/` | The formal spec of the rules, the scripts that check it, an MCP server and the checks page. |
+
+## Running the client
+
+Needs Node.js 22 or later. The client runs in demo mode, with no server:
+
+    npm install --prefix web
+    npm run dev --prefix web
+
+Then open http://localhost:5175/. `npm run build --prefix web` checks types, layers, design tokens and tests, then
+builds the static files.
 
 ## Checking the specifications
 

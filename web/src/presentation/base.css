@@ -1,0 +1,32 @@
+/* The few rules every screen shares. Every value is a design token (IKI-53-R2). */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; font-size: var(--type-root); }
+body {
+  margin: 0;
+  background: var(--colour-background);
+  color: var(--colour-ink);
+  font-family: var(--type-family);
+  font-size: var(--type-body);
+  line-height: 1.5;
+}
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h1 { font-size: var(--type-title); }
+h2 { font-size: var(--type-card); }
+h3 { font-size: var(--type-body); }
+h1:focus { outline: none; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: var(--border-thick) solid var(--colour-ink); outline-offset: var(--border-thick); }
+.muted { color: var(--colour-muted); }
+.small { font-size: var(--type-small); }
+.stack > * + * { margin-top: var(--space-4); }
+.narrow { max-width: var(--size-measure); }
+.panel {
+  background: var(--colour-surface);
+  border: var(--border-thin) solid var(--colour-line);
+  border-radius: var(--radius-card);
+  padding: var(--space-5);
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

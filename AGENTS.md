@@ -24,6 +24,8 @@ wherever the environment variable `EARS_HOME` points.
     verification\records.ps1                   rewrites requirements.yaml after logic.yaml or a ticket changes
     verification\serve.ps1                     the EARS page at http://127.0.0.1:5174/
     dotnet test verification\Ikigai.SpecTools.slnx
+    npm run dev --prefix web                   the client in demo mode at http://localhost:5175/
+    npm run build --prefix web                 types, layer and token checks, tests, then the build
 
 - Run `validate.ps1` after changing any ticket. It must end with `RESULT: PASSED`.
 - Stage 5 sometimes times out at random. A timeout is a failure, not a pass: run it again.
