@@ -7,7 +7,7 @@ import { circleTokens, cssName } from '../tokens/tokens';
 // each switch is a button that says whether it is pressed (IKI-12-R4).
 const chosen = defineModel<Circle[]>({ required: true });
 // With shortcuts, each switch shows the key that works it: 1 to 4 (IKI-12-R1).
-defineProps<{ legend: string; shortcuts?: boolean }>();
+defineProps<{ legend: string; shortcuts?: boolean; disabled?: boolean }>();
 
 const all = Object.keys(circleTokens) as Circle[];
 
@@ -25,7 +25,7 @@ const colours = (circle: Circle) => ({
   <fieldset class="toggles">
     <legend>{{ legend }}</legend>
     <div class="grid">
-      <button v-for="(circle, index) in all" :key="circle" type="button" class="toggle" :style="colours(circle)" :aria-pressed="chosen.includes(circle)" @click="toggle(circle)">
+      <button v-for="(circle, index) in all" :key="circle" type="button" class="toggle" :style="colours(circle)" :aria-pressed="chosen.includes(circle)" :disabled="disabled" @click="toggle(circle)">
         <span class="dot" aria-hidden="true"></span>
         <span class="name">{{ messages.circles[circle] }}</span>
         <span class="tick" aria-hidden="true">✓</span>
@@ -43,6 +43,8 @@ legend { padding: 0; font-weight: 600; margin-bottom: var(--space-2); }
   background: var(--colour-surface); border: var(--border-thick) solid var(--colour-line); border-radius: var(--radius-control); padding: var(--space-3);
   cursor: pointer; transition: background-color var(--motion-fast), border-color var(--motion-fast); }
 .toggle:hover { border-color: var(--colour-ink); }
+.toggle:disabled { cursor: not-allowed; border-style: dashed; }
+.toggle:disabled:hover { border-color: var(--colour-line); }
 .dot { flex: none; width: var(--size-dot); height: var(--size-dot); border-radius: var(--radius-pill); background: var(--on); border: var(--border-thin) solid var(--colour-outline); }
 .name { flex: 1; }
 .tick { visibility: hidden; font-weight: 800; }

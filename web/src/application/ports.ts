@@ -1,11 +1,23 @@
 // What the use cases need from the outside world. The infrastructure layer supplies it once, at start-up
 // (IKI-30-R11), through interfaces the domain layer defines (IKI-34-R21).
+import type { Phase } from '@/domain/match/contract';
+import type { MatchGateway } from '@/domain/match/matchGateway';
 import type { SoloGameRepository } from '@/domain/reflection/soloGameRepository';
 import type { RandomSource } from '@/domain/shared/randomSource';
+
+/** What demo mode adds: players that play on their own, and a jump to any phase (IKI-51-R6, IKI-51-R7). */
+export interface DemoControls {
+  addSimulatedPlayer(): void;
+  jumpTo(phase: Phase): void;
+}
 
 export interface Ports {
   soloGames: SoloGameRepository;
   random: RandomSource;
+  /** How the match hub is reached. Not needed by the solo game. */
+  match?: MatchGateway;
+  /** Present only in demo mode. */
+  demo?: DemoControls;
 }
 
 let supplied: Ports | null = null;
@@ -17,4 +29,11 @@ export function providePorts(ports: Ports): void {
 export function ports(): Ports {
   if (!supplied) throw new Error('The ports have not been provided. Call providePorts at start-up.');
   return supplied;
+}
+
+/** The gateway to the match hub. Fails if none was provided. */
+export function matchGateway(): MatchGateway {
+  const gateway = ports().match;
+  if (!gateway) throw new Error('No match gateway has been provided.');
+  return gateway;
 }

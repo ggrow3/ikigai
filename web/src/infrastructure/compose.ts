@@ -3,6 +3,7 @@
 // runs in demo mode.
 
 import type { Ports } from '@/application/ports';
+import { DemoMatchServer, type Scheduler } from './demo/demoMatchServer';
 import { LocalSoloGameRepository } from './localSoloGameRepository';
 
 export interface Settings {
@@ -20,7 +21,19 @@ export function compose(env: { VITE_DEMO?: string; VITE_API_BASE_URL?: string; V
   };
 }
 
-/** Chooses what stands behind each port. With no server yet, the solo game is kept in the browser. */
+const timers: Scheduler = {
+  after(ms, run) {
+    const timer = setTimeout(run, ms);
+    return () => clearTimeout(timer);
+  },
+};
+
+/**
+ * Chooses what stands behind each port. The solo game is kept in the browser. With no server yet, the match hub is
+ * always the demo stand-in, which also supplies the demo controls (IKI-51-R4).
+ */
 export function createPorts(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): Ports {
-  return { soloGames: new LocalSoloGameRepository(storage), random: { next: () => Math.random() } };
+  const random = { next: () => Math.random() };
+  const demo = new DemoMatchServer({ random, now: () => new Date(), scheduler: timers });
+  return { soloGames: new LocalSoloGameRepository(storage), random, match: demo, demo };
 }

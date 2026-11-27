@@ -1,0 +1,28 @@
+import type { Circle } from '../shared/circle';
+import type { CommandResult, RoomEvent, RoomResult, Settings, VoteCategory } from './contract';
+
+/**
+ * How the client reaches the match hub: one typed method for each command of IKI-16, and the events that come
+ * back (IKI-26-R4). The infrastructure layer implements it, with the hub connection or with the demo stand-in
+ * (IKI-34-R21, IKI-51-R5).
+ */
+export interface MatchGateway {
+  createRoom(displayName: string): Promise<RoomResult>;
+  joinRoom(roomCode: string, displayName: string): Promise<RoomResult>;
+  /** Asks for a fresh snapshot of a room the caller is seated in. It arrives as a RoomSnapshot event. */
+  rejoin(roomCode: string): Promise<CommandResult>;
+  leaveRoom(): Promise<CommandResult>;
+  updateSettings(settings: Settings): Promise<CommandResult>;
+  removePlayer(playerId: string): Promise<CommandResult>;
+  startMatch(): Promise<CommandResult>;
+  saveSlot(slotId: string, text: string): Promise<CommandResult>;
+  setReady(ready: boolean): Promise<CommandResult>;
+  placeCard(cardId: string, circles: readonly Circle[]): Promise<CommandResult>;
+  submitBoard(): Promise<CommandResult>;
+  castVote(subjectId: string, category: VoteCategory, cardId: string): Promise<CommandResult>;
+  nextReveal(): Promise<CommandResult>;
+  removeCard(cardId: string): Promise<CommandResult>;
+  playAgain(): Promise<CommandResult>;
+  /** Hears every event the server sends this client. Gives back a function that stops listening. */
+  onEvent(listener: (event: RoomEvent) => void): () => void;
+}

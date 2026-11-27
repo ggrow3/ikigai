@@ -1,0 +1,172 @@
+// The messages between the client and the match hub (IKI-16): the commands a client sends, the events the server
+// sends and the data they carry. Until the server exists these types are written by hand; IKI-16-R8 will have them
+// generated from the server's types. They are plain data, separate from the read model built from them.
+import type { Circle } from '../shared/circle';
+
+export type Phase = 'Lobby' | 'Writing' | 'Building' | 'Voting' | 'Reveal' | 'Scores';
+export const phases: readonly Phase[] = ['Lobby', 'Writing', 'Building', 'Voting', 'Reveal', 'Scores'];
+
+export type VoteCategory = 'funniest' | 'accurate';
+export const voteCategories: readonly VoteCategory[] = ['funniest', 'accurate'];
+
+export type ErrorCode =
+  | 'RoomNotFound' | 'RoomFull' | 'NameTaken' | 'NameInvalid' | 'NotHost' | 'WrongPhase' | 'NotYourSlot' | 'NotYourCard'
+  | 'TextInvalid' | 'CircleInvalid' | 'ChoiceLimitReached' | 'OwnCardVote' | 'CardNotOnBoard' | 'TooFewPlayers' | 'RateLimited';
+
+/** The answer to a command (IKI-16-R3, IKI-16-R4). */
+export type CommandResult = { ok: true } | { ok: false; errorCode: ErrorCode; message: string };
+/** The answer to CreateRoom and JoinRoom, which also say which room the caller is now in. */
+export type RoomResult = { ok: true; roomCode: string } | { ok: false; errorCode: ErrorCode; message: string };
+
+/** The settings a host can change in the lobby, with the limits of IKI-14. */
+export interface Settings {
+  writingMinutes: number;
+  buildingMinutes: number;
+  votingSeconds: number;
+  /** The share of their hand a player may choose, in percent, rounded up to a whole card. */
+  choicePercent: number;
+  showAuthors: boolean;
+}
+export const defaultSettings: Readonly<Settings> = Object.freeze({ writingMinutes: 6, buildingMinutes: 3, votingSeconds: 45, choicePercent: 50, showAuthors: true });
+export const settingsLimits = Object.freeze({
+  writingMinutes: Object.freeze({ min: 3, max: 10 }),
+  buildingMinutes: Object.freeze({ min: 2, max: 5 }),
+  votingSeconds: Object.freeze({ min: 20, max: 90 }),
+  choicePercent: Object.freeze({ min: 25, max: 100 }),
+});
+
+export interface PlayerSummary {
+  playerId: string;
+  displayName: string;
+  seat: number;
+  connected: boolean;
+  ready: boolean;
+  spectator: boolean;
+  score: number;
+}
+
+export interface SlotDto {
+  slotId: string;
+  subjectId: string;
+  circle: Circle;
+  text: string;
+}
+
+export interface CardDto {
+  cardId: string;
+  text: string;
+  suggestedCircle: Circle;
+  /** The circles the subject placed the card in. Empty while it is not chosen. */
+  circles: Circle[];
+  /** Empty in every message before Reveal, and after it where authors are not shown (IKI-25-R3). */
+  authorId: string;
+}
+
+export interface BoardDto {
+  subjectId: string;
+  cards: CardDto[];
+  submitted: boolean;
+}
+
+/** How far one player is in the current phase: slots filled in Writing, cards chosen in Building. */
+export interface ProgressDto {
+  playerId: string;
+  done: number;
+  total: number;
+  ready: boolean;
+}
+
+/** The board being voted on, as one player may see it (IKI-21-R2, IKI-21-R7). */
+export interface VotingBoardDto {
+  subjectId: string;
+  cards: CardDto[];
+  boardNumber: number;
+  boardCount: number;
+  /** How many players have finished voting on this board, and how many are expected to. */
+  votersDone: number;
+  votersExpected: number;
+  /** The receiver's own votes on this board. */
+  myVotes: Record<VoteCategory, string | null>;
+  /** The cards on this board that the receiver wrote, which they may not vote for. */
+  myCardIds: string[];
+}
+
+export interface RevealedCardDto extends CardDto {
+  funniestVotes: number;
+  accurateVotes: number;
+}
+
+/** A board shown to everyone at Reveal (IKI-23-R2). */
+export interface RevealedBoardDto {
+  subjectId: string;
+  cards: RevealedCardDto[];
+  boardNumber: number;
+  boardCount: number;
+}
+
+export interface ScoreRowDto {
+  playerId: string;
+  rank: number;
+  winner: boolean;
+  total: number;
+  fromChoices: number;
+  fromFunniest: number;
+  fromAccurate: number;
+}
+
+export interface AwardDto {
+  cardId: string;
+  text: string;
+  authorId: string;
+  subjectId: string;
+  votes: number;
+}
+
+export interface ScoresDto {
+  leaderboard: ScoreRowDto[];
+  awards: Record<VoteCategory, AwardDto[]>;
+}
+
+/** The whole room as one player may see it (IKI-16-R5). */
+export interface RoomSnapshot {
+  roomCode: string;
+  version: number;
+  phase: Phase;
+  /** When the phase ends, in UTC, or null where the phase has no timer. */
+  deadline: string | null;
+  hostId: string;
+  /** The player this snapshot was made for. */
+  viewerId: string;
+  settings: Settings;
+  players: PlayerSummary[];
+  progress: ProgressDto[];
+  mySlots: SlotDto[];
+  myHand: CardDto[];
+  /** How many cards of their hand the receiver may choose (IKI-20-R4). */
+  choiceLimit: number;
+  boards: BoardDto[];
+  voting: VotingBoardDto | null;
+  reveal: RevealedBoardDto | null;
+  scores: ScoresDto | null;
+}
+
+/** What the server sends. Every event carries the room's version (IKI-16-R6). */
+export type RoomEvent = { version: number } & (
+  | { type: 'RoomSnapshot'; snapshot: RoomSnapshot }
+  | { type: 'PlayerJoined'; player: PlayerSummary }
+  | { type: 'PlayerLeft'; playerId: string }
+  | { type: 'PlayerConnectionChanged'; player: PlayerSummary }
+  | { type: 'HostChanged'; playerId: string }
+  | { type: 'SettingsChanged'; settings: Settings }
+  | { type: 'PhaseChanged'; phase: Phase; deadline: string | null }
+  | { type: 'SlotsAssigned'; slots: SlotDto[] }
+  | { type: 'ProgressChanged'; progress: ProgressDto[] }
+  | { type: 'HandDealt'; cards: CardDto[]; choiceLimit: number }
+  | { type: 'VotingBoardShown'; board: VotingBoardDto; deadline: string | null }
+  | { type: 'VoteProgressChanged'; votersDone: number }
+  | { type: 'BoardRevealed'; board: RevealedBoardDto }
+  | { type: 'CardRemoved'; cardId: string }
+  | { type: 'ScoresPublished'; scores: ScoresDto }
+  | { type: 'RoomClosed'; reason: string }
+);
+export type RoomEventType = RoomEvent['type'];

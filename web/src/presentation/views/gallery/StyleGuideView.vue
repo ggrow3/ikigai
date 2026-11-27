@@ -5,6 +5,7 @@ import AppButton from '../../components/AppButton.vue';
 import CardList from '../../components/CardList.vue';
 import CircleBadge from '../../components/CircleBadge.vue';
 import CircleToggles from '../../components/CircleToggles.vue';
+import CountdownTimer from '../../components/CountdownTimer.vue';
 import DemoMarker from '../../components/DemoMarker.vue';
 import GameCard from '../../components/GameCard.vue';
 import IkigaiDiagram from '../../components/IkigaiDiagram.vue';
@@ -17,7 +18,8 @@ import WidthSwitch from './WidthSwitch.vue';
 
 // Every design token and every shared component, side by side (IKI-53-R13, IKI-53-R14).
 const text = messages.styleGuide;
-const sampleCircles = ref<(keyof typeof circleTokens)[]>(['love', 'paid']);
+const sampleDeadline = new Date(Date.now() + 272_000).toISOString();
+const sampleCircles =ref<(keyof typeof circleTokens)[]>(['love', 'paid']);
 const sample = sampleResults([
   { text: text.sampleCards[0]!, circles: ['love', 'good'] },
   { text: text.sampleCards[1]!, circles: ['love', 'good'], source: 'own' },
@@ -147,6 +149,8 @@ const regions = Array.from({ length: 15 }, (_, i) => circles.filter((_, bit) => 
           </p>
           <h3><code>CircleBadge</code></h3>
           <p class="line"><CircleBadge v-for="circle in circles" :key="circle" :circle="circle" /></p>
+          <h3><code>CountdownTimer</code></h3>
+          <p class="line"><CountdownTimer :deadline="sampleDeadline" /></p>
           <h3><code>DemoMarker</code></h3>
           <p class="line"><DemoMarker /></p>
           <h3><code>GameCard</code> · <code>CircleToggles</code></h3>

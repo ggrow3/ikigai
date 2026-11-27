@@ -1,8 +1,16 @@
 // The sample data the gallery shows each built screen with (IKI-51-R10, IKI-51-R11): its empty, typical and full
 // states where it has them.
 import type { Component } from 'vue';
+import { sampleRooms } from '@/application/queries/sampleRooms';
 import { sampleResults } from '@/application/queries/soloResults';
 import type { Circle } from '@/domain/shared/circle';
+import BuildingScreen from '../views/room/BuildingScreen.vue';
+import CreateJoinScreen from '../views/room/CreateJoinScreen.vue';
+import LobbyScreen from '../views/room/LobbyScreen.vue';
+import RevealScreen from '../views/room/RevealScreen.vue';
+import ScoresScreen from '../views/room/ScoresScreen.vue';
+import VotingScreen from '../views/room/VotingScreen.vue';
+import WritingScreen from '../views/room/WritingScreen.vue';
 import FriendAnswerScreen from '../views/solo/FriendAnswerScreen.vue';
 import FriendPassScreen from '../views/solo/FriendPassScreen.vue';
 import FriendReviewScreen from '../views/solo/FriendReviewScreen.vue';
@@ -85,6 +93,51 @@ export const galleryStates: Record<string, GalleryState[]> = {
       props: { card: { text: 'Fixing my bike', prompt: 'What do you go to them for help with?', circle: 'good' }, left: 2 } },
     { name: 'Last card, the longest text', component: FriendReviewScreen,
       props: { card: { text: 'Supercalifragilisticexpialidocious and other very long words that fill the card', prompt: 'What do they talk about with the most energy?', circle: 'love' }, left: 1 } },
+  ],
+  'create-join': [
+    { name: 'Create or join', component: CreateJoinScreen, props: { error: null } },
+    { name: 'Opened from a shared link', component: CreateJoinScreen, props: { code: 'K7QXM', error: null } },
+    { name: 'Error: no such room', component: CreateJoinScreen, props: { error: { errorCode: 'RoomNotFound', message: '' }, errorOn: 'join' } },
+    { name: 'Error: name taken', component: CreateJoinScreen, props: { code: 'K7QXM', error: { errorCode: 'NameTaken', message: '' } } },
+    { name: 'Error: room full', component: CreateJoinScreen, props: { code: 'K7QXM', error: { errorCode: 'RoomFull', message: '' } } },
+  ],
+  lobby: [
+    { name: 'Host alone: cannot start', component: LobbyScreen, props: { room: sampleRooms.lobbyAlone(), error: null } },
+    { name: 'Host with four players, one away', component: LobbyScreen, props: { room: sampleRooms.lobbyHost(), error: null } },
+    { name: 'Guest: settings read-only', component: LobbyScreen, props: { room: sampleRooms.lobbyGuest(), error: null } },
+    { name: 'Full: 16 players', component: LobbyScreen, props: { room: sampleRooms.lobbyFull(), error: null } },
+    { name: 'Error: too few players', component: LobbyScreen, props: { room: sampleRooms.lobbyHost(), error: { errorCode: 'TooFewPlayers', message: '' } } },
+  ],
+  writing: [
+    { name: 'Nothing written yet', component: WritingScreen, props: { room: sampleRooms.writingStart() } },
+    { name: 'Part way', component: WritingScreen, props: { room: sampleRooms.writingPartWay() } },
+    { name: 'All written and ready', component: WritingScreen, props: { room: sampleRooms.writingReady() } },
+  ],
+  building: [
+    { name: 'Nothing chosen yet', component: BuildingScreen, props: { room: sampleRooms.buildingStart(), error: null } },
+    { name: 'Part way', component: BuildingScreen, props: { room: sampleRooms.buildingPartWay(), error: null } },
+    { name: 'Error: choice limit reached', component: BuildingScreen, props: { room: sampleRooms.buildingLimit(), error: { errorCode: 'ChoiceLimitReached', message: '' } } },
+    { name: 'Board submitted', component: BuildingScreen, props: { room: sampleRooms.buildingSubmitted(), error: null } },
+    { name: 'Empty hand', component: BuildingScreen, props: { room: sampleRooms.buildingEmptyHand(), error: null } },
+  ],
+  voting: [
+    { name: 'Host, nothing voted yet', component: VotingScreen, props: { room: sampleRooms.votingOpen(), error: null } },
+    { name: 'Both votes given', component: VotingScreen, props: { room: sampleRooms.votingVoted(), error: null } },
+    { name: 'You wrote all of these', component: VotingScreen, props: { room: sampleRooms.votingWroteAll(), error: null } },
+    { name: 'Guest', component: VotingScreen, props: { room: sampleRooms.votingGuest(), error: null } },
+  ],
+  reveal: [
+    { name: 'Host, authors shown', component: RevealScreen, props: { room: sampleRooms.revealAuthors() } },
+    { name: 'Authors hidden', component: RevealScreen, props: { room: sampleRooms.revealNoAuthors() } },
+    { name: 'Guest, last board', component: RevealScreen, props: { room: sampleRooms.revealGuestLastBoard() } },
+    { name: 'A board with no cards', component: RevealScreen, props: { room: sampleRooms.revealNoCards() } },
+  ],
+  scores: [
+    { name: 'Host, one winner', component: ScoresScreen, props: { room: sampleRooms.scoresWinner(), saved: null } },
+    { name: 'A tie for first', component: ScoresScreen, props: { room: sampleRooms.scoresTie(), saved: null } },
+    { name: 'Saved to the solo game', component: ScoresScreen, props: { room: sampleRooms.scoresWinner(), saved: 6 } },
+    { name: 'Guest who chose no cards', component: ScoresScreen, props: { room: sampleRooms.scoresGuestNoBoard(), saved: null } },
+    { name: 'Full: 8 players', component: ScoresScreen, props: { room: sampleRooms.scoresFull(), saved: null } },
   ],
   results: [
     { name: 'Nothing kept', component: ResultsScreen, props: { results: sampleResults([]) } },

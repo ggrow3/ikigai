@@ -255,6 +255,19 @@ export class SoloGame {
     return this.afterReview(this.cards, this.nextId);
   }
 
+  /**
+   * Adds cards a player chose in a multiplayer match, as cards from a friend (IKI-23-R6). They are not in the undo
+   * history. If one card is not valid, none is added.
+   */
+  addFriendCards(cards: readonly { text: string; circles: readonly Circle[] }[]): SoloResult {
+    if (!cards.every((card) => validCircles(card.circles))) return refuse('CircleInvalid');
+    if (!cards.every((card) => CardText.isValid(card.text))) return refuse('TextInvalid');
+    return this.next({
+      cards: [...this.cards, ...cards.map((card, index) => soloCard(this.nextId + index, card.text, 'friend', card.circles))],
+      nextId: this.nextId + cards.length,
+    });
+  }
+
   toSnapshot(): SoloSnapshot {
     return {
       v: 1,

@@ -1,4 +1,4 @@
-// Requirements: IKI-7-R1, IKI-7-R3, IKI-7-R4, IKI-7-R5, IKI-7-R6, IKI-7-R7, IKI-7-R8, IKI-7-R9, IKI-6-R2
+// Requirements: IKI-7-R1, IKI-7-R3, IKI-7-R4, IKI-7-R5, IKI-7-R6, IKI-7-R7, IKI-7-R8, IKI-7-R9, IKI-6-R2, IKI-23-R6
 import { describe, expect, it } from 'vitest';
 import { friendPrompts } from '@/data/friendPrompts';
 import type { DeckItem } from './deckBuilder';
@@ -186,5 +186,25 @@ describe('the phases', () => {
     expect(SoloGame.restore({ ...base, phase: 'handover', friendQueue: [] })!.phase).toBe('play');
     expect(SoloGame.restore({ ...base, phase: 'results' })!.phase).toBe('play');
     expect(SoloGame.restore({ ...base, phase: 'review', pending: [{ circle: 'bogus', text: 'x', prompt: 'Q?' }, { circle: 'good', text: '', prompt: 'Q?' }] })!.phase).toBe('play');
+  });
+});
+
+describe('cards from a multiplayer match', () => {
+  it('are added as cards from a friend, outside the undo history (IKI-23-R6)', () => {
+    const game = done(playing().addFriendCards([{ text: ' Fixing   wifi ', circles: ['needs', 'good'] }, { text: 'Napping', circles: ['love'] }]));
+    expect(game.cards.map((c) => [c.id, c.text.value, c.source, c.circles.key])).toEqual(
+      [[1, 'Fixing what is broken', 'deck', 'love'], [2, 'Fixing wifi', 'friend', 'good+needs'], [3, 'Napping', 'friend', 'love']]);
+    expect(game.position).toBe(1);
+    expect(done(game.undo()).cards.map((c) => c.source)).toEqual(['friend', 'friend']);
+  });
+
+  it('are all refused if one has no text or no circle, and nothing changes', () => {
+    expect(refused(playing().addFriendCards([{ text: 'Napping', circles: ['love'] }, { text: '', circles: ['love'] }]))).toBe('TextInvalid');
+    expect(refused(playing().addFriendCards([{ text: 'Napping', circles: [] }]))).toBe('CircleInvalid');
+  });
+
+  it('can be added during a friend round, which goes on as it was', () => {
+    const game = done(answering().addFriendCards([{ text: 'Napping', circles: ['love'] }]));
+    expect([game.phase, game.friendQueue.length, game.cards.length]).toEqual(['friend', 5, 2]);
   });
 });

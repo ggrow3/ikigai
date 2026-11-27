@@ -27,6 +27,14 @@ a { color: inherit; }
   border-radius: var(--radius-card);
   padding: var(--space-5);
 }
+.field { display: block; width: 100%; font: inherit; color: var(--colour-ink); background: var(--colour-surface);
+  border: var(--border-thick) solid var(--colour-line); border-radius: var(--radius-control); padding: var(--space-3); }
+.field:hover { border-color: var(--colour-ink); }
+.label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.alert { font-weight: 600; border-left: var(--border-thick) solid var(--colour-ink); padding-left: var(--space-3); }
+.plain { list-style: none; margin: 0; padding: 0; }
+.unseen { position: absolute; width: var(--border-thin); height: var(--border-thin); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media print {
   body { background: var(--colour-surface); }
   .no-print { display: none !important; }
