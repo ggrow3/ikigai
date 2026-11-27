@@ -37,8 +37,8 @@ export class RoomView {
 
   /**
    * The view after an event. An event is applied when its version is the one this view has, or one more: one
-   * command can send several events with the same version (IKI-16-R6). An older event changes nothing. Null means a
-   * version was missed, and a fresh snapshot must be asked for (IKI-16-R7).
+   * command can send several events with the same version (IKI-16-R6, IKI-16-R9). An older event changes nothing
+   * (IKI-16-R10). Null means a version was missed, and a fresh snapshot must be asked for (IKI-16-R7).
    */
   apply(event: RoomEvent): RoomView | null {
     if (event.type === 'RoomSnapshot') return RoomView.fromSnapshot(event.snapshot);

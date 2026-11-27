@@ -26,9 +26,11 @@ As a developer on either side of the hub, I want a fixed contract, so that I can
 - **IKI-16-R3** (Event-driven) When a command succeeds, the hub shall return a result with `ok: true` to the caller.
 - **IKI-16-R4** (Unwanted behaviour) If a command breaks a rule, then the hub shall return `ok: false` with an error code and a readable message, and shall send no event.
 - **IKI-16-R5** (Event-driven) When a client connects or reconnects to a room, the hub shall send that client a full `RoomSnapshot` filtered to what that player may see.
-- **IKI-16-R6** (Ubiquitous) Every room event shall carry the room's version number, increasing by one per accepted command.
-- **IKI-16-R7** (Unwanted behaviour) If a client receives an event whose version is not one more than the last it applied, then the client shall request a fresh `RoomSnapshot`.
+- **IKI-16-R6** (Ubiquitous) Every room event shall carry the room's version number, which increases by one per accepted command, and all events sent for one command shall carry the same version.
+- **IKI-16-R7** (Unwanted behaviour) If a client receives an event whose version is more than one above the last it applied, then the client shall request a fresh `RoomSnapshot`.
 - **IKI-16-R8** (Ubiquitous) The contract shall be defined once as TypeScript types generated from the server's types, and the build shall fail if they differ.
+- **IKI-16-R9** (Event-driven) When a client receives an event whose version is the last it applied or one above it, the client shall apply the event.
+- **IKI-16-R10** (Unwanted behaviour) If a client receives an event whose version is below the last it applied, then the client shall ignore the event.
 
 ### Client to server
 
@@ -54,17 +56,17 @@ As a developer on either side of the hub, I want a fixed contract, so that I can
 
 | Event | Sent to | Payload |
 |---|---|---|
-| `RoomSnapshot` | one player | whole visible room state |
+| `RoomSnapshot` | one player | whole visible room state, as in the diagram |
 | `PlayerJoined`, `PlayerLeft`, `PlayerConnectionChanged` | room | player summary |
 | `HostChanged` | room | playerId |
 | `SettingsChanged` | room | settings |
 | `PhaseChanged` | room | phase, deadline in UTC |
 | `SlotsAssigned` | one player | that author's writing slots |
-| `ProgressChanged` | room | per player: done count, ready flag |
-| `HandDealt` | one player | cards written about them, no authors |
-| `VotingBoardShown` | room | subject, chosen cards, deadline |
-| `VoteProgressChanged` | room | number of votes in |
-| `BoardRevealed` | room | subject, cards with regions, authors, votes |
+| `ProgressChanged` | room | per player: done count, total, ready flag |
+| `HandDealt` | one player | cards written about them, no authors; their choice limit |
+| `VotingBoardShown` | room | the voting board, as each player may see it; deadline |
+| `VoteProgressChanged` | room | number of players who have finished voting |
+| `BoardRevealed` | room | the revealed board: subject, cards with circles, authors, votes |
 | `CardRemoved` | room | cardId |
 | `ScoresPublished` | room | leaderboard and awards |
 | `RoomClosed` | room | reason |
@@ -88,11 +90,72 @@ classDiagram
     +Phase phase
     +datetime deadline
     +string hostId
+    +string viewerId
     +Settings settings
     +PlayerSummary[] players
+    +ProgressDto[] progress
     +SlotDto[] mySlots
     +CardDto[] myHand
+    +int choiceLimit
     +BoardDto[] boards
+    +VotingBoardDto voting
+    +RevealedBoardDto reveal
+    +ScoresDto scores
+  }
+  class Settings {
+    +int writingMinutes
+    +int buildingMinutes
+    +int votingSeconds
+    +int choicePercent
+    +bool showAuthors
+  }
+  class ProgressDto {
+    +string playerId
+    +int done
+    +int total
+    +bool ready
+  }
+  class VotingBoardDto {
+    +string subjectId
+    +CardDto[] cards
+    +int boardNumber
+    +int boardCount
+    +int votersDone
+    +int votersExpected
+    +string myFunniestVote
+    +string myAccurateVote
+    +string[] myCardIds
+  }
+  class RevealedBoardDto {
+    +string subjectId
+    +RevealedCardDto[] cards
+    +int boardNumber
+    +int boardCount
+  }
+  class RevealedCardDto {
+    +int funniestVotes
+    +int accurateVotes
+  }
+  class ScoresDto {
+    +ScoreRowDto[] leaderboard
+    +AwardDto[] funniestAwards
+    +AwardDto[] accurateAwards
+  }
+  class ScoreRowDto {
+    +string playerId
+    +int rank
+    +bool winner
+    +int total
+    +int fromChoices
+    +int fromFunniest
+    +int fromAccurate
+  }
+  class AwardDto {
+    +string cardId
+    +string text
+    +string authorId
+    +string subjectId
+    +int votes
   }
   class PlayerSummary {
     +string playerId
@@ -134,7 +197,17 @@ classDiagram
   RoomSnapshot "1" *-- "0..*" SlotDto
   RoomSnapshot "1" *-- "0..*" CardDto
   RoomSnapshot "1" *-- "0..16" BoardDto
+  RoomSnapshot "1" *-- "1" Settings
+  RoomSnapshot "1" *-- "0..16" ProgressDto
+  RoomSnapshot "1" *-- "0..1" VotingBoardDto
+  RoomSnapshot "1" *-- "0..1" RevealedBoardDto
+  RoomSnapshot "1" *-- "0..1" ScoresDto
   BoardDto "1" *-- "0..*" CardDto
+  VotingBoardDto "1" *-- "0..*" CardDto
+  RevealedBoardDto "1" *-- "0..*" RevealedCardDto
+  CardDto <|-- RevealedCardDto
+  ScoresDto "1" *-- "1..16" ScoreRowDto
+  ScoresDto "1" *-- "0..*" AwardDto
   RoomSnapshot --> Phase
 ```
 
@@ -144,11 +217,22 @@ classDiagram
 - Given `PlaceCard` during Writing, then the result is `WrongPhase` (IKI-16-R1, IKI-16-R4).
 - Given a player reconnects during Building, then their `RoomSnapshot` includes `myHand` and no other player's hand (IKI-16-R5).
 - Given `authorId` on a `CardDto`, then it is empty in every message before Reveal (IKI-25).
-- Given a client misses an event, then it detects the version gap and recovers with a snapshot (IKI-16-R6, IKI-16-R7).
+- Given a client at version 4 receives an event of version 6, then it applies nothing and requests a fresh `RoomSnapshot` (IKI-16-R7).
+- Given a match starts, then `PhaseChanged` and `SlotsAssigned` carry the same version, one above the lobby's last, and the client applies both (IKI-16-R6, IKI-16-R9).
+- Given a client at version 5 receives an event of version 4, then its view of the room does not change and it requests nothing (IKI-16-R10).
 - Given a server type is changed without regenerating client types, then the build fails (IKI-16-R8).
 
 ## Notes and open questions
 
 - Where a command could be refused for more than one reason, the reasons are checked in this order and the first that applies is returned: `RateLimited`, `RoomNotFound`, `NotHost`, `WrongPhase`, ownership (`NotYourSlot`, `NotYourCard`), input validity (`TextInvalid`, `CircleInvalid`, `NameInvalid`, `CardNotOnBoard`), then rule limits (`NameTaken`, `RoomFull`, `TooFewPlayers`, `ChoiceLimitReached`, `OwnCardVote`). Per-command decision tables are formalised in IKI-46.
+- What the fields of `RoomSnapshot` beyond the room itself are for:
+  - `viewerId` is the player the snapshot was made for. The server sets it from the connection (IKI-25-R1).
+  - `progress` is how far each player is in a timed phase: slots filled in Writing, cards chosen in Building. `ready` there means ready in Writing and board submitted in Building.
+  - `choiceLimit` is how many cards of their hand the viewer may choose (IKI-20-R4).
+  - `voting` is set only in Voting, `reveal` only in Reveal and `scores` only in Scores. `boards` holds the boards revealed so far.
+  - In `VotingBoardDto`, `myFunniestVote` and `myAccurateVote` are the viewer's own votes, and `myCardIds` are the cards on the board that the viewer wrote and may not vote for (IKI-21-R5). No other player's votes and no author are sent before Reveal (IKI-25-R3, IKI-25-R4).
+  - `choicePercent` in `Settings` is the share of a hand a player may choose, from 25 to 100 (IKI-14 settings table).
+- The diagram is the contract in outline. The client's types in `web/src/domain/match/contract.ts` follow it; they group the two own votes and the two award lists by category.
+- One command can send several events, for example `PhaseChanged` and `SlotsAssigned` when a match starts. They carry the same version (IKI-16-R6), so a client applies an event whose version is the one it has or one above (IKI-16-R9). A `RoomSnapshot` is taken whatever its version.
 - Data transfer types here are separate from the domain classes in IKI-34; the application layer maps between them.
 - Out of scope: versioning the contract across deployed releases; client and server ship together.

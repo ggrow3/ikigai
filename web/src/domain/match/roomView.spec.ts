@@ -1,4 +1,4 @@
-// Requirements: IKI-16-R6, IKI-16-R7, IKI-26-R5, IKI-34-R17, IKI-34-R18, IKI-18-R1, IKI-18-R4, IKI-18-R8, IKI-19-R3, IKI-19-R6,
+// Requirements: IKI-16-R6, IKI-16-R7, IKI-16-R9, IKI-16-R10, IKI-26-R5, IKI-34-R17, IKI-34-R18, IKI-18-R1, IKI-18-R4, IKI-18-R8, IKI-19-R3, IKI-19-R6,
 // IKI-20-R4, IKI-20-R5, IKI-20-R6, IKI-20-R10, IKI-21-R5, IKI-21-R6, IKI-21-R9, IKI-23-R7, IKI-17-R4, IKI-17-R8, IKI-40-R2
 import { describe, expect, it } from 'vitest';
 import type { RoomEvent, RoomSnapshot, VotingBoardDto } from './contract';
@@ -61,7 +61,7 @@ describe('applying events', () => {
     expect(room.players).toHaveLength(4);
   });
 
-  it('applies a second event of the same version, since one command can send several', () => {
+  it('applies a second event of the same version, since one command can send several (IKI-16-R9)', () => {
     let room = applied(view(), { type: 'PhaseChanged', version: 2, phase: 'Writing', deadline: '2026-11-27T10:06:00Z' });
     room = applied(room, { type: 'SlotsAssigned', version: 2, slots: [slot('s1', 'p1', 'love')] });
     expect(room.phase).toBe('Writing');
@@ -73,7 +73,7 @@ describe('applying events', () => {
     expect(view().apply({ type: 'PlayerLeft', version: 3, playerId: 'p3' })).toBeNull();
   });
 
-  it('ignores an event older than what it has', () => {
+  it('ignores an event older than what it has (IKI-16-R10)', () => {
     const room = view({ version: 5 });
     expect(room.apply({ type: 'PlayerLeft', version: 4, playerId: 'p3' })).toBe(room);
   });
