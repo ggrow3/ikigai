@@ -72,6 +72,12 @@ verification/                      Ikigai's use of it, in Ikigai's repository
 - **IKI-52-R29** (State-driven) While a run is going, the page shall show that step as running with the seconds elapsed, and shall disable every Run button.
 - **IKI-52-R30** (Event-driven) When a run ends, the page shall show the program's output and shall reload every tab from the files just written.
 - **IKI-52-R31** (State-driven) While the page is not served by `EarsWeb`, the page shall disable the Run buttons and shall say how to start the server.
+- **IKI-52-R35** (Ubiquitous) The visualiser shall have a Review tab that shows every record beside its ticket sentence, with its logic, its read-back, the part left in English and its status, and that can be filtered by status and by word.
+- **IKI-52-R36** (Event-driven) When a person presses Approve, Reject or Back to draft on a record, the server shall change only that record's status in `requirements.yaml`, and the page shall then translate again and show the new status on every tab.
+- **IKI-52-R37** (Event-driven) When a person presses the button that approves all drafts shown, the server shall set every draft record that the filter shows to approved, and no other.
+- **IKI-52-R38** (Unwanted behaviour) If a status change names a record that is not in `requirements.yaml`, then the server shall change nothing and shall name the record.
+- **IKI-52-R39** (Ubiquitous) The server shall write nothing to the ticket folder or the formal spec folder other than the status of records.
+- **IKI-52-R40** (Event-driven) When a record's status has changed since the last validation, the Validation tab shall say that its results are for the earlier records.
 
 ### How Ikigai uses it
 

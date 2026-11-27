@@ -6,34 +6,34 @@
 
 - id: IKI-5-R7
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The game shall limit card text to 80 characters, collapse repeated whitespace, and trim the ends."
   response: "textLength <= 80"
   not_formalised: "collapsing whitespace and trimming (string handling, unit tests)"
 
 - id: IKI-8-R3
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The game shall treat the four-circle region as Ikigai."
   response: "isIkigai == (love and good and needs and paid)"
 
 - id: IKI-8-R4
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The game shall treat `love+paid` and `good+needs` as opposite pairs that have no area on the diagram and are reported under \"Nearly there\" (IKI-10)."
   response: "((love and paid and not good and not needs) or (good and needs and not love and not paid)) => not hasDiagramArea"
   not_formalised: "reporting under \"Nearly there\" (user interface)"
 
 - id: IKI-14-R1
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "A match shall move through the phases Lobby, Writing, Building, Voting, Reveal and Scores, in that order, and shall never move backwards; only \"Play again\" (IKI-14-R9) returns the room to the Lobby, which begins a new match."
   response: "command != PlayAgain => ord(phase_next) >= ord(phase)"
   not_formalised: "that no phase is skipped"
 
 - id: IKI-14-R5
   pattern: event
-  status: draft
+  status: approved
   text: "When every connected player has finished the current timed phase, the server shall advance to the next phase without waiting for the timer."
   when: {command: EveryoneFinished}
   condition: "phase == Writing or phase == Building"
@@ -42,7 +42,7 @@
 
 - id: IKI-14-R6
   pattern: event
-  status: draft
+  status: approved
   text: "When a phase timer reaches zero, the server shall advance to the next phase using whatever each player has submitted so far."
   when: {command: PhaseTimerExpired}
   condition: "phase == Writing or phase == Building"
@@ -51,14 +51,14 @@
 
 - id: IKI-14-R8
   pattern: optional
-  status: draft
+  status: approved
   text: "Where the host changes a setting in the lobby, the server shall apply it to the next match only within the limits in the settings table."
   condition: "settingChanged"
   response: "writingSeconds >= 180 and writingSeconds <= 600 and buildingSeconds >= 120 and buildingSeconds <= 300 and votingSeconds >= 20 and votingSeconds <= 90"
 
 - id: IKI-14-R9
   pattern: event
-  status: draft
+  status: approved
   text: "When the host chooses \"Play again\" on the Scores phase, the server shall return the same players to the Lobby with scores cleared."
   when: {command: PlayAgain}
   condition: "phase == Scores and callerIsHost"
@@ -67,14 +67,14 @@
 
 - id: IKI-17-R4
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The server shall accept display names of 1 to 20 characters after trimming, unique within the room regardless of letter case."
   response: "nameValid == (nameLength >= 1 and nameLength <= 20)"
   not_formalised: "uniqueness regardless of letter case (see nameTaken)"
 
 - id: IKI-17-R5
   pattern: event
-  status: draft
+  status: approved
   text: "When a join request is valid and the room is in the Lobby with fewer than 16 players, the server shall seat the player and notify the room (IKI-40-R3)."
   when: {command: JoinRoom}
   condition: "not rateLimited and roomExists and nameValid and not nameTaken and phase == Lobby and seated < 16"
@@ -83,7 +83,7 @@
 
 - id: IKI-17-R6
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If the room code does not exist, the room is full, or the name is taken or invalid, then the server shall refuse the join with the matching error code and the client shall explain it in plain words."
   when: {command: JoinRoom}
   condition: "not rateLimited and (not roomExists or not nameValid or nameTaken or seated >= 16)"
@@ -92,7 +92,7 @@
 
 - id: IKI-17-R7
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If one device makes more than 10 failed join attempts in a minute, then the server shall refuse further attempts from it for one minute."
   when: {command: JoinRoom}
   condition: "rateLimited"
@@ -101,7 +101,7 @@
 
 - id: IKI-18-R4
   pattern: state
-  status: draft
+  status: approved
   text: "While fewer than 2 players are connected, the host's Start button shall be disabled with the text \"Need at least 2 players\", and the lobby shall show which variant the current count gives (IKI-40-R2)."
   condition: "connected < 2"
   response: "not canStart"
@@ -109,7 +109,7 @@
 
 - id: IKI-18-R5
   pattern: event
-  status: draft
+  status: approved
   text: "When the host starts the match with 2 to 16 connected players, the server shall select the variant (IKI-40-R1), lock the player list, assign writing slots (IKI-19) and move to Writing."
   when: {command: StartMatch}
   condition: "callerIsHost and phase == Lobby and connected >= 2 and connected <= 16"
@@ -118,7 +118,7 @@
 
 - id: IKI-19-R1
   pattern: event
-  status: draft
+  status: approved
   text: "When the match starts, the server shall create writing slots so that each author has the number of slots per other player given in the allocation table."
   when: {command: StartMatch}
   condition: "callerIsHost and phase == Lobby and connected >= 2 and connected <= 16"
@@ -126,21 +126,21 @@
 
 - id: IKI-19-R2
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The server shall give each slot one circle, chosen as circle number (author seat + subject seat + slot index) modulo 4 in the order love, good, needs, paid, so that every subject receives a near-even spread of circles."
   response: "slotCircle == (authorSeat + subjectSeat + slotIndex) mod 4"
   not_formalised: "the near-even spread, which is a proof obligation (IKI-45)"
 
 - id: IKI-19-R5
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The server shall apply the solo card text rules to slot text: at most 80 characters, whitespace collapsed, ends trimmed (IKI-5-R7)."
   response: "textLength <= 80"
   not_formalised: "collapsing whitespace and trimming"
 
 - id: IKI-19-R9
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If a client tries to save a slot that belongs to another author, then the server shall refuse with `NotYourSlot`."
   when: {command: SaveSlot}
   condition: "phase == Writing and not ownSlot"
@@ -148,7 +148,7 @@
 
 - id: IKI-20-R3
   pattern: event
-  status: draft
+  status: approved
   text: "When the player sets one or more circles on a card, the server shall record the card as chosen with those circles; when the player clears all circles, the server shall record it as not chosen."
   when: {command: PlaceCard}
   condition: "phase == Building and aboutCaller and circlesValid and addsChoice and chosen < limit"
@@ -157,13 +157,13 @@
 
 - id: IKI-20-R4
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The server shall limit the number of chosen cards per player to the match's choice limit, by default half the hand rounded up, except where IKI-40-R20 sets it to the whole hand."
   response: "(not limitChanged and not (departures and hand < 4) => limit == (hand + 1) div 2) and chosen <= limit"
 
 - id: IKI-20-R5
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If a player tries to choose a card beyond the limit, then the server shall refuse with `ChoiceLimitReached` and the client shall say how many choices are in use."
   when: {command: PlaceCard}
   condition: "phase == Building and aboutCaller and circlesValid and addsChoice and chosen >= limit"
@@ -172,7 +172,7 @@
 
 - id: IKI-20-R9
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If a client tries to place a card that was written about another player, then the server shall refuse with `NotYourCard`."
   when: {command: PlaceCard}
   condition: "phase == Building and not aboutCaller"
@@ -180,7 +180,7 @@
 
 - id: IKI-21-R3
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "In the Standard variant each player, including the subject, shall have one \"funniest\" vote and one \"most accurate\" vote per board, and may give both to the same card."
   condition: "variant == Standard"
   response: "votesOnOwnBoard == 1 and votesOnOtherBoard == 1"
@@ -188,7 +188,7 @@
 
 - id: IKI-21-R4
   pattern: event
-  status: draft
+  status: approved
   text: "When a player casts a vote, the server shall record it, replacing that player's earlier vote in the same category on the same board."
   when: {command: CastVote}
   condition: "phase == Voting and onBoard and not wroteCard"
@@ -197,7 +197,7 @@
 
 - id: IKI-21-R5
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If a player votes for a card they wrote, then the server shall refuse with `OwnCardVote`."
   when: {command: CastVote}
   condition: "phase == Voting and onBoard and wroteCard"
@@ -205,7 +205,7 @@
 
 - id: IKI-21-R9
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If a player votes for a card that is not on the current board, then the server shall refuse with `CardNotOnBoard`."
   when: {command: CastVote}
   condition: "phase == Voting and not onBoard"
@@ -213,25 +213,25 @@
 
 - id: IKI-22-R1
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The server shall award a card's author 1 point for each circle the subject placed that card in, unless IKI-22-R3 applies."
   response: "choicePoints == ite(not cardChosen or removedByHost, 0, circlesPlaced)"
 
 - id: IKI-22-R2
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The server shall award a card's author 2 points for each \"funniest\" vote and 2 points for each \"most accurate\" vote the card received, unless IKI-22-R3 applies."
   response: "votePoints == ite(not cardChosen or removedByHost, 0, 2 * funniestVotes + 2 * accurateVotes)"
 
 - id: IKI-22-R3
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "The server shall award no points for a card that was not chosen or that the host removed."
   response: "(not cardChosen or removedByHost) => cardPoints == 0"
 
 - id: IKI-22-R4
   pattern: event
-  status: draft
+  status: approved
   text: "When Voting ends, the server shall compute every player's total as the sum over the cards they wrote."
   when: {command: VotingEnded}
   condition: "phase == Voting"
@@ -240,14 +240,14 @@
 
 - id: IKI-24-R7
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If a player stays disconnected for more than 60 seconds in the Lobby, then the server shall unseat them."
   condition: "phase == Lobby and playerDisconnectedSeconds > 60"
   response: "not playerSeated_next"
 
 - id: IKI-24-R8
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If a player stays disconnected during a match, then the server shall keep their seat until the match ends, and their work so far shall stand."
   condition: "phase != Lobby and phase != Scores and playerDisconnectedSeconds > 0"
   response: "playerSeated_next"
@@ -255,7 +255,7 @@
 
 - id: IKI-24-R9
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If fewer than 2 players are connected for more than 2 minutes during a match, then the server shall end the match as described in IKI-40-R22 and close the room once the remaining player leaves."
   when: {command: AbandonTimerExpired}
   condition: "phase != Lobby and connected < 2"
@@ -264,7 +264,7 @@
 
 - id: IKI-40-R1
   pattern: event
-  status: draft
+  status: approved
   text: "When the host starts a match, the server shall select the variant from the number of connected seated players using the variant table, and shall fix that variant for the whole match."
   when: {command: StartMatch}
   condition: "callerIsHost and phase == Lobby and connected >= 2 and connected <= 16"
@@ -272,13 +272,13 @@
 
 - id: IKI-40-R3
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "A room shall seat at most 16 players."
   response: "seated <= 16"
 
 - id: IKI-40-R4
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If a seventeenth player tries to join, then the server shall refuse with `RoomFull` and the client shall suggest creating a second room."
   when: {command: JoinRoom}
   condition: "not rateLimited and roomExists and nameValid and not nameTaken and seated >= 16"
@@ -287,7 +287,7 @@
 
 - id: IKI-40-R6
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "In the Duo variant each player shall write 8 cards about the other, 2 for each circle."
   condition: "variant == Duo"
   response: "cardsWritten == 8 and slotsPerSubject == 8"
@@ -295,14 +295,14 @@
 
 - id: IKI-40-R8
   pattern: state
-  status: draft
+  status: approved
   text: "While in Voting in the Duo variant, each player shall award one \"funniest\" and one \"most accurate\" star to cards on their own board, in place of the room vote."
   condition: "phase == Voting and variant == Duo"
   response: "votesOnOwnBoard == 1 and votesOnOtherBoard == 0"
 
 - id: IKI-40-R11
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "In the Large group variant each author shall write 3 cards about each of 4 assigned subjects, the subjects being the players in the next 4 seats in seat order, wrapping round."
   condition: "variant == LargeGroup"
   response: "slotsPerSubject == 3 and subjectsPerAuthor == 4"
@@ -310,14 +310,14 @@
 
 - id: IKI-40-R12
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "In the Large group variant every subject shall therefore receive 12 cards from 4 different authors."
   condition: "variant == LargeGroup"
   response: "cardsReceived == 12 and authorsPerSubject == 4"
 
 - id: IKI-40-R14
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "In the Large group variant a player shall give at most one vote of each category to any one board and none to a card they wrote."
   condition: "variant == LargeGroup"
   response: "votesOnOwnBoard <= 1 and votesOnOtherBoard <= 1"
@@ -325,21 +325,21 @@
 
 - id: IKI-40-R15
   pattern: ubiquitous
-  status: draft
+  status: approved
   text: "In the Large group variant the default gallery voting time shall be 20 seconds per board, capped at 5 minutes."
   condition: "variant == LargeGroup and not settingChanged"
   response: "votingSeconds == 20 and galleryVotingSeconds == min(20 * boards, 300)"
 
 - id: IKI-40-R20
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If departures leave a subject with fewer than 4 cards in their hand, then the server shall set that subject's choice limit to their whole hand."
   condition: "departures and hand < 4"
   response: "limit == hand"
 
 - id: IKI-40-R22
   pattern: unwanted
-  status: draft
+  status: approved
   text: "If the number of connected players falls to 1 for more than 2 minutes, then the server shall end the match, show Scores from what has been played, and offer the remaining player \"Save to my solo game\" (IKI-23-R6)."
   when: {command: AbandonTimerExpired}
   condition: "phase != Lobby and connected <= 1"
