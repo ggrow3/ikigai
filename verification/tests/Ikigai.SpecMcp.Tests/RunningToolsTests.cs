@@ -107,7 +107,7 @@ public class RunningToolsTests
         var missing = Path.Combine(s.Root, "nowhere", "EarsTranslator.dll");
         using var env = new Env("IKIGAI_EARS_DLL", missing);
         var e = Assert.Throws<InvalidOperationException>(() => SpecTools.Lint(s.Tickets));
-        Assert.Equal($"{missing} is not built. Build ears/EarsTranslator.slnx first, in the same configuration as this server.", e.Message);
+        Assert.Equal($"{missing} is not built. Build EarsTranslator.slnx in the EARS tools folder first, in the same configuration as this server, or set EARS_HOME to where the tools are.", e.Message);
     }
 
     [Fact]
@@ -153,11 +153,34 @@ public class PathsTests
     }
 
     [Fact]
-    public void The_validator_is_found_in_the_ears_folder_next_to_this_one()
+    public void The_ears_tools_are_looked_for_beside_this_repository()
+    {
+        using var home = new Env("EARS_HOME", null);
+        Assert.Equal(Path.Combine(Directory.GetParent(Directory.GetParent(Root)!.FullName)!.FullName, "ears"), Paths.EarsHome);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public void The_ears_tools_can_be_pointed_elsewhere_by_an_environment_variable(string? unset)
+    {
+        using (new Env("EARS_HOME", Path.Combine("d:", "tools", "ears")))
+        using (new Env("IKIGAI_EARS_DLL", unset))
+        using (new Env("IKIGAI_VALIDATOR_DLL", null))
+        {
+            Assert.Equal(Path.Combine("d:", "tools", "ears"), Paths.EarsHome);
+            Assert.StartsWith(Path.Combine("d:", "tools", "ears", "src", "EarsValidator", "bin"), Paths.Validator);
+            if (unset is null) Assert.StartsWith(Path.Combine("d:", "tools", "ears", "src", "EarsTranslator", "bin"), Paths.Ears);
+        }
+        using (new Env("EARS_HOME", unset)) Assert.EndsWith(Path.DirectorySeparatorChar + "ears", Paths.EarsHome);
+    }
+
+    [Fact]
+    public void The_validator_is_found_in_the_ears_tools_in_the_same_configuration()
     {
         using var env = new Env("IKIGAI_VALIDATOR_DLL", null);
         var bin = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
-        Assert.Equal(Path.Combine(Directory.GetParent(Root)!.FullName, "ears", "src", "EarsValidator", "bin", bin.Parent!.Name, bin.Name, "EarsValidator.dll"), Paths.Validator);
+        Assert.Equal(Path.Combine(Paths.EarsHome, "src", "EarsValidator", "bin", bin.Parent!.Name, bin.Name, "EarsValidator.dll"), Paths.Validator);
         Assert.True(File.Exists(Paths.Validator));
     }
 
@@ -177,11 +200,11 @@ public class PathsTests
     }
 
     [Fact]
-    public void The_translator_is_found_in_the_ears_folder_next_to_this_one()
+    public void The_translator_is_found_in_the_ears_tools_in_the_same_configuration()
     {
         using var env = new Env("IKIGAI_EARS_DLL", null);
         var bin = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
-        Assert.Equal(Path.Combine(Directory.GetParent(Root)!.FullName, "ears", "src", "EarsTranslator", "bin", bin.Parent!.Name, bin.Name, "EarsTranslator.dll"), Paths.Ears);
+        Assert.Equal(Path.Combine(Paths.EarsHome, "src", "EarsTranslator", "bin", bin.Parent!.Name, bin.Name, "EarsTranslator.dll"), Paths.Ears);
         Assert.True(File.Exists(Paths.Ears));
     }
 

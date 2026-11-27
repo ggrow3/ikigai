@@ -4,8 +4,26 @@
     {
       "name": "ikigai",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "5173", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5173",
+        "--bind",
+        "127.0.0.1"
+      ],
       "port": 5173
+    },
+    {
+      "name": "ears",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "verification/serve.ps1"
+      ],
+      "port": 5174
     }
   ]
 }

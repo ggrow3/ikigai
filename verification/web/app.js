@@ -1,11 +1,11 @@
 // Ikigai's specification checks page. It shows what the Z3 validator found: open issues, the result of each stage,
-// and the workflow. How each sentence was translated is shown by the EARS translator's own visualiser, a separate
-// project in ../../ears/web, which this page links to and whose formatting module it uses.
-import { escapeHtml } from '../../ears/web/format.js';
+// and the workflow. How each sentence was translated is shown by the EARS tools' own page, a separate project that
+// verification/serve.ps1 starts at http://127.0.0.1:5174/. This page links to it and loads none of its files.
+const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const $ = (id) => document.getElementById(id);
 const OUT = '../out/';
-const TRANSLATOR = '../../ears/web/?out=/verification/out/';
+const TRANSLATOR = 'http://127.0.0.1:5174/';
 const get = async (name) => {
   const r = await fetch(OUT + name, { cache: 'no-store' });
   if (!r.ok) throw new Error(`${name}: ${r.status}`);

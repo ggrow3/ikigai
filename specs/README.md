@@ -193,7 +193,7 @@ Requirements use the Easy Approach to Requirements Syntax. Each is tagged with i
 | Unwanted behaviour | **If** *trigger*, **then** the *system* shall *response*. | If a save fails, then the client shall retry. |
 | Complex | Combinations of the above. | While in Voting, when a player casts a vote, the server shall record it. |
 
-Rule requirements are also converted to SMT formulas and checked with the Z3 solver. Each pattern has one fixed formula shape, set out in IKI-47. The translator and the validator are in `ears/`, and Ikigai's formal spec, scripts and MCP server in `verification/` (IKI-49); run `verification/validate.ps1` after changing a ticket. A language model drafts each requirement's logic and a person approves it (IKI-48).
+Rule requirements are also converted to SMT formulas and checked with the Z3 solver. Each pattern has one fixed formula shape, set out in IKI-47. The translator and the validator are a separate project in its own repository, in a folder named `ears` beside this one, and Ikigai's formal spec, scripts and MCP server in `verification/` (IKI-49); run `verification/validate.ps1` after changing a ticket. A language model drafts each requirement's logic and a person approves it (IKI-48).
 
 ## Glossary
 

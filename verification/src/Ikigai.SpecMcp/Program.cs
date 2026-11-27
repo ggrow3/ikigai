@@ -140,7 +140,7 @@ public static class SpecTools
 
     static (int Code, string Output) Run(string dll, params string[] a)
     {
-        if (!File.Exists(dll)) throw new InvalidOperationException($"{dll} is not built. Build ears/EarsTranslator.slnx first, in the same configuration as this server.");
+        if (!File.Exists(dll)) throw new InvalidOperationException($"{dll} is not built. Build EarsTranslator.slnx in the EARS tools folder first, in the same configuration as this server, or set EARS_HOME to where the tools are.");
         var psi = new ProcessStartInfo("dotnet")
         {
             RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true,
@@ -163,9 +163,14 @@ public static class Paths
     static readonly DirectoryInfo Bin = new(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
     static readonly string Root = Environment.GetEnvironmentVariable("IKIGAI_SPECTOOLS_ROOT")
                                   ?? Path.GetFullPath(Path.Combine(Bin.FullName, "..", "..", "..", "..", ".."));
-    // The translator and the validator belong to a separate solution, in <root>/../ears.
-    static string EarsProgram(string project) =>
-        Path.GetFullPath(Path.Combine(Root, "..", "ears", "src", project, "bin", Bin.Parent!.Name, Bin.Name, project + ".dll"));
+    /// <summary>
+    /// The EARS tools are a separate repository: the folder named by the environment variable EARS_HOME,
+    /// or else a folder named ears beside this repository.
+    /// </summary>
+    public static string EarsHome => Environment.GetEnvironmentVariable("EARS_HOME") is { Length: > 0 } given
+        ? given : Path.GetFullPath(Path.Combine(Root, "..", "..", "ears"));
+
+    static string EarsProgram(string project) => Path.Combine(EarsHome, "src", project, "bin", Bin.Parent!.Name, Bin.Name, project + ".dll");
 
     // IKIGAI_EARS_DLL and IKIGAI_VALIDATOR_DLL override where the two programs are looked for.
     public static string Ears => Environment.GetEnvironmentVariable("IKIGAI_EARS_DLL") ?? EarsProgram("EarsTranslator");

@@ -8,13 +8,15 @@ can be paid for.
 | `index.html` | The solo prototype. Open it in a browser. |
 | `specs/` | The tickets, one Markdown file each, with requirements in EARS. Start at `specs/README.md`. |
 | `verification/` | The formal spec of the rules, the scripts that check it, an MCP server and the checks page. |
-| `ears/` | Not part of this repository: the EARS translator and Z3 validator, a repository of their own. |
 
 ## Checking the specifications
 
-The checks need the EARS repository checked out as the folder `ears/` beside `specs/`, and the .NET 11 SDK.
+The checks use the EARS translator and Z3 validator, a separate project with its own repository. Check it out as a
+folder named `ears` beside this repository, or set the environment variable `EARS_HOME` to where it is. The .NET 10
+SDK or later is needed.
 
     verification\validate.ps1      checks the tickets and looks for contradictions with Z3
     verification\records.ps1       rewrites verification\spec\requirements.yaml after logic.yaml or a ticket changes
+    verification\serve.ps1         starts the EARS web page at http://127.0.0.1:5174/ with buttons that run the checks
 
 `validate.ps1` writes its results to `verification/out/`, which the checks page in `verification/web/` reads.

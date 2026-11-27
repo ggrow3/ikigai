@@ -16,8 +16,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Ikigai.SpecMcp\Ikigai.SpecMcp.csproj" />
     <!-- The server runs these two programs as processes, so they must be built in the same configuration. -->
-    <ProjectReference Include="..\..\..\ears\src\EarsValidator\EarsValidator.csproj" ReferenceOutputAssembly="false" />
-    <ProjectReference Include="..\..\..\ears\src\EarsTranslator\EarsTranslator.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(EarsHome)\src\EarsValidator\EarsValidator.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(EarsHome)\src\EarsTranslator\EarsTranslator.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

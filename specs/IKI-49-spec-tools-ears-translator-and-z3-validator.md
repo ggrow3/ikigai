@@ -22,7 +22,7 @@ As someone changing a ticket, I want one command that tells me whether my change
 ## Layout
 
 ```
-ears/
+ears/                            a repository of its own, in a folder beside Ikigai's (IKI-52-R32)
   EarsTranslator.slnx               the EARS translator's own solution
   Directory.Build.props          the .NET version, in one place
   src/EarsTranslator/               the EARS application (no reference to Z3)
@@ -34,6 +34,7 @@ verification/
   Ikigai.SpecTools.slnx          the solution of Ikigai's own spec tools; not part of the game's solution
   Directory.Build.props          the .NET version, in one place
   validate.ps1                   builds the translator and the validator from ears/, and runs the validator
+  serve.ps1                      starts the EARS web page on Ikigai's folders, with buttons that run the tools (IKI-52-R24)
   spec/                          vocabulary.yaml, rules.yaml, requirements.yaml, exclusions.yaml, resolved-issues.json
   src/Ikigai.SpecMcp/            the MCP server (runs the translator and the validator as processes)
   tests/Ikigai.SpecMcp.Tests/    unit tests and the Stryker.NET configuration
@@ -62,7 +63,7 @@ Stages 1 to 4 ask whether a satisfying situation exists. Stage 5 asks the strong
 ### Two programs, two solutions
 
 - **IKI-49-R1** (Ubiquitous) The EARS translator, `EarsTranslator`, and the Z3 validator, `EarsValidator`, shall be two projects in the solution `ears/EarsTranslator.slnx`; no project in that solution shall reference a project outside it, and no game project shall reference either.
-- **IKI-49-R2** (Ubiquitous) Every project in the solution shall target .NET 11, with the target framework set once per solution in its `Directory.Build.props`.
+- **IKI-49-R2** (Ubiquitous) Every project in the solution shall target .NET 10, with the target framework set once per solution in its `Directory.Build.props`.
 - **IKI-49-R3** (Ubiquitous) The `EarsTranslator` project shall not reference Z3, and the `EarsValidator` project shall not read ticket files or record files itself.
 - **IKI-49-R4** (Ubiquitous) The validator shall obtain every formula by running the `ears` application as a separate process and reading the `translation.json` it writes.
 - **IKI-49-R5** (Unwanted behaviour) If the `ears` application exits with an error, then the validator shall give nothing to Z3, shall report the translator's message, and shall exit with an error.
@@ -181,7 +182,7 @@ sequenceDiagram
   - IKI-22-R1 and IKI-22-R2 awarded points for a card that IKI-22-R3 says scores nothing. Both now defer to IKI-22-R3.
 - All 44 records are drafts written by a language model and have not been approved by a person, so the passing result is provisional (IKI-48). Approving them is the next step.
 - Only 44 of the 535 sentences are formalised. The rest are about layout, wording, performance and infrastructure; `ears lint` checks their shape but Z3 says nothing about them.
-- Every project targets .NET 11 (`net11.0` in `Directory.Build.props`), built and run with SDK 11.0.100 on 2026-11-25, so IKI-49-R2 is met.
+- Every project targets .NET 10 (`net10.0` in `Directory.Build.props`) since 2026-11-27, so IKI-49-R2 is met. They targeted .NET 11 from 2026-11-25 until then; the .NET 11 SDK still builds them.
 - The program that writes `requirements.yaml` is `Ikigai.Records`, run with `verification/records.ps1`. It reads the drafted logic from `verification/spec/logic.yaml`, which is written by hand, and copies each sentence from its ticket. Rerun it after changing the logic or rewording a formalised sentence; a record keeps its status only while its sentence and logic are unchanged.
 - Stage 5 uses Z3's `qsat` tactic, whose running time varies between runs; a timeout is retried with a longer limit (60, 120, then 240 seconds) before it counts as a failure. A passing run takes about a minute; a run with contradictions can take over ten.
 - The MCP server was tested over its protocol on 2026-11-25, including a run of the Ikigai tickets together with a one-ticket second project whose requirement contradicted IKI-40-R4; stages 4 and 5 reported it. Register it with `claude mcp add ikigai-spec -- dotnet <path to Ikigai.SpecMcp.dll>`.

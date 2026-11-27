@@ -1,6 +1,3 @@
-# The EARS translator and validator are a separate repository, checked out here as the folder ears/
-/ears/
-
 # Build output
 bin/
 obj/

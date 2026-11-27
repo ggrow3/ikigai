@@ -1,6 +1,10 @@
 <Project>
-  <!-- One place to change the .NET version for all three projects. Needs the .NET 11 SDK. -->
+  <!-- One place to change the .NET version for all three projects. Needs the .NET 10 SDK or later. -->
   <PropertyGroup>
-    <IkigaiToolsFramework>net11.0</IkigaiToolsFramework>
+    <IkigaiToolsFramework>net10.0</IkigaiToolsFramework>
+    <!-- Where the EARS tools are: the folder named by the environment variable EARS_HOME, or else a folder named
+         ears beside this repository. Only the test projects use it, to have the two programs built. -->
+    <EarsHome Condition="'$(EARS_HOME)' != ''">$(EARS_HOME)</EarsHome>
+    <EarsHome Condition="'$(EarsHome)' == ''">$(MSBuildThisFileDirectory)..\..\ears</EarsHome>
   </PropertyGroup>
 </Project>

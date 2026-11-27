@@ -18,7 +18,7 @@
   <button role="tab" data-tab="issues" id="issuesTab" aria-selected="true">Issues</button>
   <button role="tab" data-tab="checks">Z3 checks</button>
   <button role="tab" data-tab="workflow">Workflow</button>
-  <a class="tablink" id="translatorLink" href="../../ears/web/?out=/verification/out/">Translation (EARS translator) ↗</a>
+  <a class="tablink" id="translatorLink" href="http://127.0.0.1:5174/" title="Start it with verification\serve.ps1">EARS page: translation, validation, run ↗</a>
 </nav>
 <main>
   <section id="issues" class="tab"></section>
@@ -37,7 +37,7 @@
         <span class="flow-num">2</span>
         <div><h3>Check the sentence shape</h3>
           <p>Does the sentence start with the keyword of its pattern and contain "shall"?</p>
-          <pre class="code">dotnet ears\src\EarsTranslator\bin\Release\net11.0\EarsTranslator.dll lint --specs specs</pre>
+          <pre class="code">dotnet ..\ears\src\EarsTranslator\bin\Release\net10.0\EarsTranslator.dll lint --specs specs</pre>
           <p class="flow-fail">Fails: reword the sentence or fix its label. Back to step 1.</p></div>
       </li>
       <li class="flow-step">
@@ -88,20 +88,20 @@
       <li class="flow-step">
         <span class="flow-num">A</span>
         <div><h3>Change the translator, its visualiser or the validator</h3>
-          <p>The translator, the validator and the translator's visualiser are a separate project in <code>ears/</code>. Ikigai's MCP server and records tool are in <code>verification/src/</code> and this page in <code>verification/web/</code>.</p></div>
+          <p>The translator, the validator and the translator's visualiser are a separate project with its own repository, in a folder named <code>ears</code> beside this one (or wherever <code>EARS_HOME</code> points). Ikigai's MCP server and records tool are in <code>verification/src/</code> and this page in <code>verification/web/</code>.</p></div>
       </li>
       <li class="flow-step check">
         <span class="flow-num">B</span>
         <div><h3>Run the unit tests</h3>
-          <pre class="code">dotnet test ears\EarsTranslator.slnx
+          <pre class="code">dotnet test ..\ears\EarsTranslator.slnx
 dotnet test verification\Ikigai.SpecTools.slnx
-npm test --prefix ears\web</pre>
+npm test --prefix ..\ears\web</pre>
           <p class="flow-fail">A test fails: fix the code, or the test if the behaviour was meant to change. Back to step A.</p></div>
       </li>
       <li class="flow-step check">
         <span class="flow-num">C</span>
         <div><h3>Run mutation testing</h3>
-          <p>Run <code>dotnet stryker</code> in each test folder, and <code>npm run mutate</code> in <code>ears/web</code>. The translator and validator must score 85 or more, the visualiser's formatting module 80 or more.</p>
+          <p>Run <code>dotnet stryker</code> in each test folder, and <code>npm run mutate</code> in the EARS project's <code>web</code> folder. The translator and validator must score 85 or more, the visualiser's formatting module 80 or more.</p>
           <p class="flow-fail">Score too low: add tests for the surviving changes. Back to step B.</p></div>
       </li>
       <li class="flow-step check">
