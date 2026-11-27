@@ -84,7 +84,7 @@ export class SoloGame {
     if (!item) return { ok: false, code: 'NoCardOnTable' };
     if (chosen.length === 0 || !chosen.every(isCircle)) return { ok: false, code: 'CircleInvalid' };
     if (item.kind !== 'deck') return { ok: false, code: 'NotADeckCard' };
-    const card = makeCard(this.nextId, item.text, 'deck', chosen);
+    const card = soloCard(this.nextId, item.text, 'deck', chosen);
     return { ok: true, game: new SoloGame(this.mode, this.deck, this.position + 1, Object.freeze([...this.cards, card]), this.nextId + 1) };
   }
 
@@ -118,7 +118,7 @@ export class SoloGame {
       const cards = saved.cards.map((raw) => {
         if (!isRecord(raw) || !Number.isInteger(raw.id) || (raw.id as number) < 1) throw new RangeError('id');
         if (!cardSources.includes(raw.source as CardSource) || !Array.isArray(raw.circles)) throw new RangeError('source');
-        return makeCard(raw.id as number, raw.text as string, raw.source as CardSource, raw.circles as Circle[]);
+        return soloCard(raw.id as number, raw.text as string, raw.source as CardSource, raw.circles as Circle[]);
       });
       const ids = cards.map((c) => c.id);
       if (new Set(ids).size !== ids.length) return null;
@@ -130,7 +130,8 @@ export class SoloGame {
   }
 }
 
-function makeCard(id: number, text: string, source: CardSource, chosen: readonly Circle[]): SoloCard {
+/** Makes a kept card. Fails if the text or the circles are not valid. */
+export function soloCard(id: number, text: string, source: CardSource, chosen: readonly Circle[]): SoloCard {
   const set = CircleSet.of(chosen);
   return Object.freeze({ id, text: CardText.create(text), source, circles: set, region: Region.from(set) });
 }

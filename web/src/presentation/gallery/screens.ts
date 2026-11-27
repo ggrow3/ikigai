@@ -36,13 +36,13 @@ export const plannedScreens: PlannedScreen[] = [
 ];
 
 /** The screens built so far. The rest show as placeholders. */
-export const builtScreens: readonly string[] = ['start', 'sorting'];
+export const builtScreens: readonly string[] = ['start', 'sorting', 'results'];
 
 export const galleryEntries: Record<string, GalleryEntry> = Object.fromEntries(
   plannedScreens.map((s) => [s.id, { built: builtScreens.includes(s.id) }]));
 
 /** The shared components shown on the style guide page (IKI-53-R15), by file name. */
-export const sharedComponentEntries: string[] = ['AppButton', 'CircleBadge', 'CircleToggles', 'DemoMarker', 'GameCard'];
+export const sharedComponentEntries: string[] = ['AppButton', 'CardList', 'CircleBadge', 'CircleToggles', 'DemoMarker', 'GameCard', 'IkigaiDiagram', 'RegionDots'];
 
 /** Planned screens that have no gallery entry. */
 export function missingEntries(planned: PlannedScreen[], entries: Record<string, GalleryEntry>): string[] {

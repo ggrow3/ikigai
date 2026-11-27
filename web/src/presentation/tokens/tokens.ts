@@ -1,7 +1,7 @@
 // The design tokens (IKI-53-R1): every colour, size, spacing step, radius and duration the client uses.
 // This is the only file where such values are written. Components use them as CSS variables.
 import type { Circle } from '@/domain/shared/circle';
-import { channels } from './contrast';
+import { channels, contrast } from './contrast';
 
 export const tokens = {
   // Colours, from the prototype.
@@ -40,6 +40,7 @@ export const tokens = {
   'size.page': '980px',
   'size.measure': '560px',
   'size.card': '600px',
+  'size.column': '390px',
   'size.progress': '8px',
   'size.dot': '14px',
   'size.swatch': '56px',
@@ -92,4 +93,16 @@ export function cssVariables(): Record<string, string> {
 export function blend(colours: string[]): string {
   const mixed = colours.map(channels).reduce((a, b) => [(a[0] * b[0]) / 255, (a[1] * b[1]) / 255, (a[2] * b[2]) / 255]);
   return '#' + mixed.map((c) => Math.round(c).toString(16).padStart(2, '0')).join('');
+}
+
+/**
+ * The token for text placed where these circles overlap in the diagram. On one circle it is that circle's paired
+ * text colour (IKI-53-R5). On an overlap it is the lightest or the darkest colour, whichever stands out more.
+ */
+export function textOnRegion(circles: readonly Circle[]): TokenName {
+  if (circles.length === 1) return circleTokens[circles[0]!].text;
+  const background = blend(circles.map((c) => tokens[circleTokens[c].colour]));
+  const light: TokenName = 'colour.surface';
+  const dark: TokenName = 'colour.onCircle.paid';
+  return contrast(tokens[light], background) >= contrast(tokens[dark], background) ? light : dark;
 }

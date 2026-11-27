@@ -1,6 +1,9 @@
 // The sample data the gallery shows each built screen with (IKI-51-R10, IKI-51-R11): its empty, typical and full
 // states where it has them.
 import type { Component } from 'vue';
+import { sampleResults } from '@/application/queries/soloResults';
+import type { Circle } from '@/domain/shared/circle';
+import ResultsScreen from '../views/solo/ResultsScreen.vue';
 import SortingScreen from '../views/solo/SortingScreen.vue';
 import StartScreen from '../views/solo/StartScreen.vue';
 
@@ -11,6 +14,21 @@ export interface GalleryState {
 }
 
 const none = { love: 0, good: 0, needs: 0, paid: 0 };
+
+const everyRegion: Circle[][] = Array.from({ length: 15 }, (_, i) => (['love', 'good', 'needs', 'paid'] as Circle[]).filter((_, bit) => (i + 1) & (1 << bit)));
+const typical = sampleResults([
+  { text: 'Teaching someone a skill', circles: ['love', 'good', 'needs', 'paid'] },
+  { text: 'Cooking for other people', circles: ['love', 'good'] },
+  { text: 'Solving a tricky puzzle', circles: ['love', 'good'] },
+  { text: 'Making my sister laugh', circles: ['love', 'good'], source: 'friend' },
+  { text: 'Looking after the allotment', circles: ['love', 'needs'], source: 'own' },
+  { text: 'Fixing what is broken', circles: ['good', 'paid'] },
+  { text: 'Explaining complicated ideas simply', circles: ['love', 'good', 'needs'] },
+  { text: 'Planning a big event', circles: ['good', 'needs', 'paid'] },
+  { text: 'Playing music', circles: ['love', 'paid'], source: 'prompt' },
+  { text: 'Long walks', circles: ['love'] },
+  { text: 'Spreadsheets', circles: ['paid'] },
+]);
 
 export const galleryStates: Record<string, GalleryState[]> = {
   start: [
@@ -31,5 +49,15 @@ export const galleryStates: Record<string, GalleryState[]> = {
       props: { position: 20, total: 20, item: null, keptIn: { love: 6, good: 7, needs: 4, paid: 5 }, keptCards: 12 } },
     { name: 'Deck finished with nothing kept', component: SortingScreen,
       props: { position: 20, total: 20, item: null, keptIn: none, keptCards: 0 } },
+  ],
+  results: [
+    { name: 'Nothing kept', component: ResultsScreen, props: { results: sampleResults([]) } },
+    { name: 'Typical, one ikigai card', component: ResultsScreen, props: { results: typical } },
+    { name: 'No ikigai card yet', component: ResultsScreen,
+      props: { results: sampleResults([{ text: 'Cooking for other people', circles: ['love', 'good'] }, { text: 'Solving a tricky puzzle', circles: ['love', 'good'] }, { text: 'Fixing what is broken', circles: ['good', 'paid'] }, { text: 'Long walks', circles: ['love'] }]) } },
+    { name: 'One circle each', component: ResultsScreen,
+      props: { results: sampleResults([{ text: 'Long walks', circles: ['love'] }, { text: 'Spreadsheets', circles: ['paid'] }]) } },
+    { name: 'Full: every region, long texts', component: ResultsScreen,
+      props: { results: sampleResults(everyRegion.flatMap((circles) => [1, 2, 3].map((n) => ({ text: `Supercalifragilisticexpialidocious and other very long words, card ${n} of ${circles.length}`, circles })))) } },
   ],
 };

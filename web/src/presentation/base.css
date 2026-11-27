@@ -27,6 +27,10 @@ a { color: inherit; }
   border-radius: var(--radius-card);
   padding: var(--space-5);
 }
+@media print {
+  body { background: var(--colour-surface); }
+  .no-print { display: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

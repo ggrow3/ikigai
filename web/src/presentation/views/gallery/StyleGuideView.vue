@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { sampleResults } from '@/application/queries/soloResults';
 import AppButton from '../../components/AppButton.vue';
+import CardList from '../../components/CardList.vue';
 import CircleBadge from '../../components/CircleBadge.vue';
 import CircleToggles from '../../components/CircleToggles.vue';
 import DemoMarker from '../../components/DemoMarker.vue';
 import GameCard from '../../components/GameCard.vue';
+import IkigaiDiagram from '../../components/IkigaiDiagram.vue';
+import RegionDots from '../../components/RegionDots.vue';
 import { messages } from '../../i18n/messages.en';
 import { contrast } from '../../tokens/contrast';
 import { blend, circleTokens, cssName, tokens, type TokenName } from '../../tokens/tokens';
@@ -14,6 +18,15 @@ import WidthSwitch from './WidthSwitch.vue';
 // Every design token and every shared component, side by side (IKI-53-R13, IKI-53-R14).
 const text = messages.styleGuide;
 const sampleCircles = ref<(keyof typeof circleTokens)[]>(['love', 'paid']);
+const sample = sampleResults([
+  { text: text.sampleCards[0]!, circles: ['love', 'good'] },
+  { text: text.sampleCards[1]!, circles: ['love', 'good'], source: 'own' },
+  { text: text.sampleCards[2]!, circles: ['love', 'good'], source: 'friend' },
+  { text: text.sampleCards[0]!, circles: ['love', 'good', 'needs', 'paid'] },
+]);
+const passion = sample.groups.get('love+good')!;
+const sampleDiagramCards = [...sample.groups.values()].flatMap((group) => group.cards.map(() => ({ region: group.region })));
+const sampleSelected = ref('love+good');
 const names = Object.keys(tokens) as TokenName[];
 const starting = (prefix: string) => names.filter((n) => n.startsWith(prefix));
 const variable = (name: TokenName) => `var(${cssName(name)})`;
@@ -140,6 +153,13 @@ const regions = Array.from({ length: 15 }, (_, i) => circles.filter((_, bit) => 
           <GameCard :kicker="text.cardKicker" :title="text.cardSample">
             <CircleToggles v-model="sampleCircles" :legend="text.togglesNote" />
           </GameCard>
+          <h3><code>RegionDots</code></h3>
+          <p class="line"><RegionDots :circles="['love']" /><RegionDots :circles="['love', 'good']" /><RegionDots :circles="['love', 'good', 'needs', 'paid']" /></p>
+          <h3><code>CardList</code></h3>
+          <div class="narrow"><CardList :cards="passion.cards" /></div>
+          <h3><code>IkigaiDiagram</code></h3>
+          <p class="muted">{{ text.diagramNote }}</p>
+          <div class="narrow"><IkigaiDiagram :cards="sampleDiagramCards" :selected="sampleSelected" @select="sampleSelected = $event" /></div>
         </section>
       </div>
     </PreviewFrame>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { useSoloStore } from '@/application/stores/soloStore';
 import { discardCard } from '@/application/useCases/discardCard';
 import { keepCard } from '@/application/useCases/keepCard';
@@ -13,7 +14,8 @@ import StartScreen from './StartScreen.vue';
 // continued. The screens only show and ask; every change goes through a use case (IKI-30-R4).
 const solo = useSoloStore();
 loadSoloGame();
-const playing = ref(false);
+// Coming back from the results goes straight to the table.
+const playing = ref(useRoute().query.at === 'table' && solo.game !== null);
 
 const game = computed(() => solo.game);
 

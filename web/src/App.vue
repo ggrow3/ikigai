@@ -18,8 +18,8 @@ watch(() => route.fullPath, async (now, before) => {
 </script>
 
 <template>
-  <a class="skip" href="#content">{{ text.skip }}</a>
-  <header class="bar">
+  <a class="skip no-print" href="#content">{{ text.skip }}</a>
+  <header class="bar no-print">
     <RouterLink class="name" to="/">{{ text.name }}</RouterLink>
     <nav :aria-label="text.navLabel">
       <RouterLink to="/">{{ text.nav.home }}</RouterLink>

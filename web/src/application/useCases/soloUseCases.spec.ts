@@ -1,4 +1,4 @@
-// Requirements: IKI-2-R3, IKI-2-R4, IKI-2-R5, IKI-4-R4, IKI-4-R5, IKI-4-R6, IKI-34-R20
+// Requirements: IKI-10-R7, IKI-2-R3, IKI-2-R4, IKI-2-R5, IKI-4-R4, IKI-4-R5, IKI-4-R6, IKI-34-R20
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { SoloGame } from '@/domain/reflection/soloGame';
@@ -8,6 +8,7 @@ import type { Circle } from '@/domain/shared/circle';
 import { providePorts } from '../ports';
 import { useSoloStore } from '../stores/soloStore';
 import { discardCard } from './discardCard';
+import { eraseSoloGame } from './eraseSoloGame';
 import { keepCard } from './keepCard';
 import { loadSoloGame } from './loadSoloGame';
 import { startSoloGame } from './startSoloGame';
@@ -118,5 +119,24 @@ describe('discardCard', () => {
     expect(discardCard()).toBe('NoCardOnTable');
     expect(useSoloStore().game!.isDeckFinished).toBe(true);
     expect(repository.saves).toBe(saves);
+  });
+});
+
+describe('eraseSoloGame', () => {
+  it('erases the saved game and leaves nothing on the table (IKI-10-R7)', () => {
+    startSoloGame('quick');
+    untilDeckCard();
+    keepCard(['love']);
+    eraseSoloGame();
+    expect(repository.saved).toBeNull();
+    expect(useSoloStore().game).toBeNull();
+    loadSoloGame();
+    expect(useSoloStore().game).toBeNull();
+  });
+
+  it('does nothing wrong when there is no game', () => {
+    eraseSoloGame();
+    expect(repository.saved).toBeNull();
+    expect(useSoloStore().game).toBeNull();
   });
 });
