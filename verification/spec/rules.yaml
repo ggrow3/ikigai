@@ -1,0 +1,36 @@
+# Rule tables and constants, copied from the tables in the tickets. These are the game's rules as numbers.
+# The validator first checks that these do not contradict each other, then checks every EARS requirement against them.
+
+# IKI-40 variant table
+- {id: TABLE-40-players-2, source: IKI-40 variant table, condition: players == 2,
+   response: variant == Duo and slotsPerSubject == 8 and authorsPerSubject == 1 and cardsWritten == 8 and cardsReceived == 8}
+- {id: TABLE-40-players-3, source: IKI-40 variant table, condition: players == 3,
+   response: variant == Standard and slotsPerSubject == 6 and authorsPerSubject == 2 and cardsWritten == 12 and cardsReceived == 12}
+- {id: TABLE-40-players-4, source: IKI-40 variant table, condition: players == 4,
+   response: variant == Standard and slotsPerSubject == 4 and authorsPerSubject == 3 and cardsWritten == 12 and cardsReceived == 12}
+- {id: TABLE-40-players-5, source: IKI-40 variant table, condition: players == 5,
+   response: variant == Standard and slotsPerSubject == 3 and authorsPerSubject == 4 and cardsWritten == 12 and cardsReceived == 12}
+- {id: TABLE-40-players-6, source: IKI-40 variant table, condition: players == 6,
+   response: variant == Standard and slotsPerSubject == 3 and authorsPerSubject == 5 and cardsWritten == 15 and cardsReceived == 15}
+- {id: TABLE-40-players-7, source: IKI-40 variant table, condition: players == 7,
+   response: variant == Standard and slotsPerSubject == 2 and authorsPerSubject == 6 and cardsWritten == 12 and cardsReceived == 12}
+- {id: TABLE-40-players-8, source: IKI-40 variant table, condition: players == 8,
+   response: variant == Standard and slotsPerSubject == 2 and authorsPerSubject == 7 and cardsWritten == 14 and cardsReceived == 14}
+- {id: TABLE-40-players-9-to-16, source: IKI-40 variant table, condition: players >= 9 and players <= 16,
+   response: variant == LargeGroup and slotsPerSubject == 3 and authorsPerSubject == 4 and cardsWritten == 12 and cardsReceived == 12}
+
+# IKI-19 allocation table
+- {id: TABLE-19-players-3, source: IKI-19 allocation table, condition: players == 3, response: slotsPerSubject == 6 and cardsWritten == 12 and cardsReceived == 12}
+- {id: TABLE-19-players-4, source: IKI-19 allocation table, condition: players == 4, response: slotsPerSubject == 4 and cardsWritten == 12 and cardsReceived == 12}
+- {id: TABLE-19-players-5, source: IKI-19 allocation table, condition: players == 5, response: slotsPerSubject == 3 and cardsWritten == 12 and cardsReceived == 12}
+- {id: TABLE-19-players-6, source: IKI-19 allocation table, condition: players == 6, response: slotsPerSubject == 3 and cardsWritten == 15 and cardsReceived == 15}
+- {id: TABLE-19-players-7, source: IKI-19 allocation table, condition: players == 7, response: slotsPerSubject == 2 and cardsWritten == 12 and cardsReceived == 12}
+- {id: TABLE-19-players-8, source: IKI-19 allocation table, condition: players == 8, response: slotsPerSubject == 2 and cardsWritten == 14 and cardsReceived == 14}
+
+# IKI-14 settings table
+- {id: TABLE-14-default-timers, source: IKI-14 settings table, condition: not settingChanged,
+   response: "writingSeconds == 360 and buildingSeconds == 180 and votingSeconds == ite(variant == LargeGroup, 20, 45)"}
+- {id: TABLE-14-default-choice-limit, source: IKI-14 settings table, condition: not limitChanged and not (departures and hand < 4),
+   response: limit == (hand + 1) div 2}
+- {id: TABLE-14-choice-limit-range, source: IKI-14 settings table, condition: limitChanged,
+   response: limit * 4 >= hand and limit <= hand}

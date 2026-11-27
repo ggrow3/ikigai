@@ -1,0 +1,6 @@
+<Project>
+  <!-- One place to change the .NET version for all three projects. Needs the .NET 11 SDK. -->
+  <PropertyGroup>
+    <IkigaiToolsFramework>net11.0</IkigaiToolsFramework>
+  </PropertyGroup>
+</Project>

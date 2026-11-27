@@ -1,0 +1,436 @@
+# IKI-34: Domain model — domain-driven design and class diagrams
+
+| Field | Value |
+|---|---|
+| Type | Story |
+| Epic | IKI-29 |
+| Status | To Do |
+| Priority | Highest |
+| Story points | 8 |
+| Labels | platform, domain, ddd, architecture |
+| Component | Game server, Web client (Vue) |
+| Depends on | IKI-8, IKI-14 |
+
+## Summary
+
+The domain model for the whole game, designed with domain-driven design: the shared language, the bounded contexts and how they relate, the aggregates with their rules, the domain events, and the layering of the .NET solution. Class diagrams show each context.
+
+## User story
+
+As a developer, I want the rules of the game expressed once, in plain domain classes with the same words the players use, so that the code can be read against the rulebook and tested without infrastructure.
+
+## Requirements (EARS)
+
+- **IKI-34-R1** (Ubiquitous) Code, tests, tickets and user interface text shall use the terms in the ubiquitous language table with the meanings given there.
+- **IKI-34-R2** (Ubiquitous) The system shall be divided into the bounded contexts Reflection, Match and Identity, with a Shared Kernel, as in the context map.
+- **IKI-34-R3** (Ubiquitous) The .NET solution shall have the projects in the layering table, and the domain project shall reference no other project and no infrastructure package.
+- **IKI-34-R4** (Ubiquitous) Each aggregate shall be changed only through methods on its root, and those methods shall enforce the invariants listed for it.
+- **IKI-34-R5** (Ubiquitous) Value objects shall be immutable, compared by value, and impossible to construct in an invalid state.
+- **IKI-34-R6** (Event-driven) When an aggregate method changes state, it shall record a domain event from the events table.
+- **IKI-34-R7** (Unwanted behaviour) If a method call would break an invariant, then the aggregate shall leave its state unchanged and return a rule violation carrying an error code from IKI-16.
+- **IKI-34-R8** (Ubiquitous) Each aggregate shall be loaded and saved whole through one repository interface defined in the domain layer.
+- **IKI-34-R9** (Ubiquitous) The application layer shall contain one handler per command, which loads one aggregate, calls one method, saves, and publishes the recorded events.
+- **IKI-34-R10** (Ubiquitous) Calculations that span entities and hold no state — slot allocation, scoring, deck building — shall be domain services.
+- **IKI-34-R11** (Ubiquitous) The Shared Kernel shall be implemented in C# and in TypeScript and kept identical by the shared test cases of IKI-28-R5.
+- **IKI-34-R12** (Ubiquitous) Time, randomness and identifier generation shall be supplied to the domain through interfaces so that tests are deterministic.
+
+### Ubiquitous language
+
+| Term | Meaning |
+|---|---|
+| Circle | One of love, good, needs, paid |
+| Circle set | The circles a card has been placed in; never empty once placed |
+| Region | The named area for a circle set, for example Passion or Ikigai (IKI-8) |
+| Card | A short statement, at most 80 characters, about a person |
+| Deck card | A ready-made card dealt in the solo game |
+| Prompt | A question whose answer becomes a card |
+| Solo game | One player's deck, kept cards and progress |
+| Room | A group of up to 16 seated players and their settings, identified by a room code |
+| Variant | The rule set chosen from the player count at match start: Duo, Standard or Large group (IKI-40) |
+| Spectator | Someone who joined after the match started and plays from the next match |
+| Host | The player who controls the room |
+| Match | One pass through Writing, Building, Voting, Reveal and Scores |
+| Writing slot | A card an author has been asked to write about a subject for a circle |
+| Author | The player who wrote a card |
+| Subject | The player a card is about |
+| Hand | The match cards written about one subject |
+| Board | The cards a subject chose from their hand, each with its circle set |
+| Vote | One player's choice of funniest or most accurate card on a board |
+| Score | Points an author earns from choices and votes (IKI-22) |
+
+### Bounded contexts
+
+| Context | Responsibility | Aggregates | Tickets |
+|---|---|---|---|
+| Shared Kernel | Circles, regions, card text | none; value objects only | IKI-8 |
+| Reflection | The solo game | SoloGame | IKI-2 to IKI-11 |
+| Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25 |
+| Identity | Anonymous players and tokens | Player | IKI-33 |
+| Print (supporting) | Laying out printable cards and sheets | none; reads Shared Kernel and card data | IKI-35 to IKI-39 |
+
+### Aggregates and invariants
+
+| Aggregate root | Invariants enforced |
+|---|---|
+| SoloGame | Deck order fixed after creation; position between 0 and deck length; every kept card has valid text and a non-empty circle set; undo reverses only the latest history entry |
+| Room | 2 to 16 seated players to start; variant fixed at start; display names unique; exactly one host who is seated; settings within their ranges; phase only moves forward; version rises by one per change |
+| Match, inside Room | A slot is edited only by its author and only in Writing; a card is placed only by its subject and only in Building; chosen cards per board never exceed the choice limit; one vote per voter, category and board; no vote for one's own card; removed cards neither show nor score |
+| Player | Identifier never changes |
+
+### Domain events
+
+| Event | Raised by | Used for |
+|---|---|---|
+| `PlayerSeated`, `PlayerUnseated`, `HostChanged` | Room | Lobby updates |
+| `SettingsChanged` | Room | Lobby updates |
+| `MatchStarted` | Room | Deal writing slots |
+| `SlotSaved`, `PlayerReadyChanged` | Match | Progress |
+| `PhaseAdvanced` | Room | Screen change, new deadline |
+| `HandsDealt` | Match | Private hands |
+| `CardPlaced`, `BoardSubmitted` | Match | Progress |
+| `VoteCast`, `VotingBoardAdvanced` | Match | Progress, next board |
+| `CardRemoved` | Match | Hide card, rescore |
+| `BoardRevealed` | Match | Reveal |
+| `MatchScored` | Match | Leaderboard |
+| `RoomClosed` | Room | Clean-up |
+
+### Layering of the .NET solution
+
+| Project | Layer | Contains | May reference |
+|---|---|---|---|
+| `Ikigai.Domain` | Domain | Value objects, entities, aggregates, domain services, domain events, repository interfaces | nothing |
+| `Ikigai.Application` | Application | Commands, handlers, data transfer types, per-player view builders | Domain |
+| `Ikigai.Infrastructure` | Infrastructure | Cosmos DB repositories, clock, random source, token service | Domain, Application |
+| `Ikigai.Api` | Adapters | `MatchHub`, REST controllers, deadline background service, start-up | Application, Infrastructure |
+| `Ikigai.Domain.Tests`, `Ikigai.Api.Tests` | Tests | Unit and integration tests (IKI-28) | as needed |
+
+## Diagram
+
+Context map:
+
+```mermaid
+flowchart LR
+  SK["Shared Kernel<br/>Circle, CircleSet, Region, CardText"]
+  REF["Reflection context<br/>SoloGame"]
+  MAT["Match context<br/>Room, Match"]
+  IDN["Identity context<br/>Player"]
+  PRN["Print context<br/>supporting"]
+  REF -- "shared kernel" --> SK
+  MAT -- "shared kernel" --> SK
+  PRN -- "shared kernel" --> SK
+  REF -- "customer of: PlayerId" --> IDN
+  MAT -- "customer of: PlayerId" --> IDN
+  MAT -. "published cards, mapped by the client<br/>into friend cards (IKI-23-R6)" .-> REF
+  PRN -. "reads card data" .-> REF
+```
+
+Shared Kernel and Reflection context:
+
+```mermaid
+classDiagram
+  class Circle {
+    <<enumeration>>
+    Love
+    Good
+    Needs
+    Paid
+  }
+  class CircleSet {
+    <<value object>>
+    -Circle[] circles
+    +Of(circles) CircleSet
+    +Contains(circle) bool
+    +Count int
+    +Key string
+  }
+  class Region {
+    <<value object>>
+    +string Key
+    +string Name
+    +string Note
+    +bool IsIkigai
+    +bool IsOppositePair
+    +From(circleSet) Region
+  }
+  class CardText {
+    <<value object>>
+    +string Value
+    +Create(raw) CardText
+  }
+  class CardSource {
+    <<enumeration>>
+    Deck
+    Prompt
+    Own
+    Friend
+  }
+  class SoloGame {
+    <<aggregate root>>
+    +PlayerId Owner
+    +GameMode Mode
+    +SoloPhase Phase
+    +int Position
+    +Start(mode, deckBuilder) SoloGame
+    +KeepCurrent(circleSet)
+    +AnswerPrompt(text, circleSet)
+    +AddOwnCard(text, circleSet)
+    +DiscardCurrent()
+    +Undo()
+    +StartFriendRound(random)
+    +AddFriendAnswer(text)
+    +ReviewPending(keep, circleSet)
+    +Finish()
+  }
+  class DeckItem {
+    <<value object>>
+    +DeckItemKind Kind
+    +string Text
+    +Circle PromptCircle
+  }
+  class SoloCard {
+    <<entity>>
+    +int Id
+    +CardText Text
+    +CardSource Source
+    +CircleSet Circles
+    +Region Region
+  }
+  class HistoryEntry {
+    <<value object>>
+    +int CardId
+    +bool AdvancedDeck
+  }
+  class PendingCard {
+    <<value object>>
+    +CardText Text
+    +Circle Circle
+    +string Prompt
+  }
+  class DeckBuilder {
+    <<domain service>>
+    +Build(mode, random) DeckItem[]
+  }
+  class ISoloGameRepository {
+    <<interface>>
+    +Get(playerId) SoloGame
+    +Save(game)
+    +Delete(playerId)
+  }
+  CircleSet "1" o-- "1..4" Circle
+  Region ..> CircleSet : derived from
+  SoloGame "1" *-- "20..45" DeckItem : deck
+  SoloGame "1" *-- "0..*" SoloCard : kept
+  SoloGame "1" *-- "0..*" HistoryEntry
+  SoloGame "1" *-- "0..*" PendingCard
+  SoloCard --> CardText
+  SoloCard --> CircleSet
+  SoloCard --> CardSource
+  SoloGame ..> DeckBuilder : uses
+  ISoloGameRepository ..> SoloGame
+```
+
+Match context:
+
+```mermaid
+classDiagram
+  class Room {
+    <<aggregate root>>
+    +RoomCode Code
+    +int Version
+    +Phase Phase
+    +DateTime Deadline
+    +PlayerId HostId
+    +Seat(playerId, displayName)
+    +Unseat(playerId)
+    +ChangeSettings(by, settings)
+    +StartMatch(by, allocator, clock)
+    +AdvanceIfDue(clock)
+    +MarkConnection(playerId, connected)
+    +PlayAgain(by)
+    +Close(reason)
+  }
+  class RoomCode {
+    <<value object>>
+    +string Value
+  }
+  class MatchSettings {
+    <<value object>>
+    +int WritingSeconds
+    +int BuildingSeconds
+    +int VotingSeconds
+    +decimal ChoiceFraction
+    +bool ShowAuthors
+  }
+  class SeatedPlayer {
+    <<entity>>
+    +PlayerId Id
+    +DisplayName Name
+    +int Seat
+    +bool Connected
+    +bool Ready
+  }
+  class Match {
+    <<entity>>
+    +int RevealIndex
+    +SaveSlot(author, slotId, text)
+    +SetReady(player, ready)
+    +DealHands(random)
+    +PlaceCard(subject, cardId, circleSet)
+    +SubmitBoard(subject)
+    +CastVote(voter, subject, category, cardId)
+    +RemoveCard(cardId)
+    +Score(calculator) Scoreboard
+  }
+  class WritingSlot {
+    <<entity>>
+    +SlotId Id
+    +PlayerId Author
+    +PlayerId Subject
+    +Circle Circle
+    +CardText Text
+  }
+  class MatchCard {
+    <<entity>>
+    +CardId Id
+    +PlayerId Author
+    +PlayerId Subject
+    +Circle SuggestedCircle
+    +CardText Text
+    +CircleSet Circles
+    +bool Removed
+    +bool IsChosen
+  }
+  class Board {
+    <<entity>>
+    +PlayerId Subject
+    +bool Submitted
+    +int ChoiceLimit
+  }
+  class Vote {
+    <<value object>>
+    +PlayerId Voter
+    +PlayerId Subject
+    +VoteCategory Category
+    +CardId Card
+  }
+  class VoteCategory {
+    <<enumeration>>
+    Funniest
+    Accurate
+  }
+  class Scoreboard {
+    <<value object>>
+    +ScoreLine[] Lines
+    +PlayerId[] Winners
+    +CardId[] FunniestCards
+    +CardId[] MostAccurateCards
+  }
+  class ScoreLine {
+    <<value object>>
+    +PlayerId Player
+    +int FromChoices
+    +int FromFunniest
+    +int FromAccurate
+    +int Total
+    +int Rank
+  }
+  class SlotAllocator {
+    <<domain service>>
+    +VariantFor(playerCount) Variant
+    +Allocate(players, variant) WritingSlot[]
+  }
+  class ScoreCalculator {
+    <<domain service>>
+    +Calculate(cards, votes, players) Scoreboard
+  }
+  class IRoomRepository {
+    <<interface>>
+    +Get(code) Room
+    +Add(room)
+    +Save(room, expectedVersion)
+    +FindDue(now) RoomCode[]
+  }
+  Room "1" *-- "1" RoomCode
+  Room "1" *-- "1" MatchSettings
+  Room "1" *-- "1..16" SeatedPlayer
+  Room "1" *-- "0..1" Match
+  Match "1" *-- "0..*" WritingSlot
+  Match "1" *-- "0..*" MatchCard
+  Match "1" *-- "0..16" Board
+  Match "1" *-- "0..*" Vote
+  Vote --> VoteCategory
+  Match ..> Scoreboard : produces
+  Scoreboard "1" *-- "2..16" ScoreLine
+  Room ..> SlotAllocator : uses
+  Match ..> ScoreCalculator : uses
+  IRoomRepository ..> Room
+```
+
+Layers and the flow of a command:
+
+```mermaid
+classDiagram
+  class MatchHub {
+    <<adapter>>
+    +PlaceCard(cardId, circles) CommandResult
+  }
+  class PlaceCardCommand {
+    <<application>>
+    +RoomCode Room
+    +PlayerId Caller
+    +CardId Card
+    +Circle[] Circles
+  }
+  class PlaceCardHandler {
+    <<application>>
+    +Handle(command) CommandResult
+  }
+  class ViewBuilder {
+    <<application>>
+    +SnapshotFor(room, playerId) RoomSnapshot
+  }
+  class Room {
+    <<domain>>
+  }
+  class IRoomRepository {
+    <<domain interface>>
+  }
+  class CosmosRoomRepository {
+    <<infrastructure>>
+  }
+  class IEventPublisher {
+    <<application interface>>
+    +ToRoom(code, event)
+    +ToPlayer(playerId, event)
+  }
+  class SignalREventPublisher {
+    <<infrastructure>>
+  }
+  MatchHub ..> PlaceCardCommand : creates
+  MatchHub ..> PlaceCardHandler : calls
+  PlaceCardHandler ..> IRoomRepository
+  PlaceCardHandler ..> Room : one method call
+  PlaceCardHandler ..> ViewBuilder
+  PlaceCardHandler ..> IEventPublisher
+  CosmosRoomRepository ..|> IRoomRepository
+  SignalREventPublisher ..|> IEventPublisher
+```
+
+## Acceptance criteria
+
+- Given the `Ikigai.Domain` project file, then it has no project or package references beyond the base library (IKI-34-R3).
+- Given an architecture test, then it fails if Domain references Application, Infrastructure or Api, or if Application references Infrastructure (IKI-34-R3).
+- Given `CircleSet.Of` with no circles, or `CardText.Create` with 81 characters after cleaning, then construction fails (IKI-34-R5).
+- Given `Match.PlaceCard` beyond the choice limit, then the match is unchanged and the result carries `ChoiceLimitReached` (IKI-34-R4, IKI-34-R7).
+- Given each invariant in the table, then a domain unit test tries to break it and fails to (IKI-34-R4).
+- Given a successful `Match.CastVote`, then exactly one `VoteCast` event is recorded (IKI-34-R6).
+- Given a fixed random source and clock, then `SlotAllocator` and `DeckBuilder` return the same result on every run (IKI-34-R12).
+- Given any command handler, then it loads and saves exactly one aggregate (IKI-34-R9).
+- Given the names of public domain types and methods, then each appears in or is built from the ubiquitous language table (IKI-34-R1).
+
+## Notes and open questions
+
+- Match is an entity inside the Room aggregate, not a separate aggregate, because every match rule needs the room's players and phase, and the two are stored and versioned as one document (IKI-32).
+- Reflection rules run in the browser (TypeScript, `web/src/domain`) so the solo game works offline; the server validates saved solo games with the same rules in C# (IKI-11-R6).
+- The Print context is a supporting context with no aggregates of its own.
+- Open question: if matches become long-lived or rooms host many matches, Match may need to become its own aggregate.

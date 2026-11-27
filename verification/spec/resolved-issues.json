@@ -1,0 +1,29 @@
+{
+  "note": "Issues the tools found in the tickets that have since been fixed. This log is written by hand when an issue is fixed; the validator copies it to out/ unchanged and does not re-check it.",
+  "issues": [
+    { "found": "2026-11-25", "foundBy": "ears lint (stage 0)", "ids": ["IKI-46-R4"],
+      "title": "Sentence labelled with the wrong EARS pattern",
+      "clash": "The sentence was labelled Ubiquitous but begins with \"Where\", which is the Optional feature pattern.",
+      "fix": "IKI-46-R4 relabelled Optional feature." },
+    { "found": "2026-11-25", "foundBy": "Z3 validator", "ids": ["IKI-14-R1", "IKI-14-R9"],
+      "title": "A match never moves backwards, yet Play again returns to the Lobby",
+      "clash": "IKI-14-R1 said the phase never moves backwards. IKI-14-R9 moves the match from Scores to Lobby when the host chooses Play again. In the situation phase = Scores, command = PlayAgain, no next phase satisfies both.",
+      "fix": "IKI-14-R1 now excepts Play again, which begins a new match." },
+    { "found": "2026-11-25", "foundBy": "Z3 validator", "ids": ["IKI-21-R3", "IKI-40-R8"],
+      "title": "Votes per board differ between the general rule and the Duo variant",
+      "clash": "IKI-21-R3 gave every player one vote on every board. IKI-40-R8 says that in Duo a player votes only on their own board. With variant = Duo the two give different vote counts for the other board.",
+      "fix": "IKI-21-R3 now applies to the Standard variant." },
+    { "found": "2026-11-25", "foundBy": "Z3 validator", "ids": ["TABLE-14-default-timers", "IKI-40-R15"],
+      "title": "Default voting time is both 45 and 20 seconds in Large group",
+      "clash": "The settings table in IKI-14 gave a default of 45 seconds of voting per board. IKI-40-R15 gives 20 seconds in the Large group variant. With variant = LargeGroup and no setting changed, votingSeconds cannot be both.",
+      "fix": "The settings table now states 45 seconds, or 20 in Large group." },
+    { "found": "2026-11-25", "foundBy": "Z3 validator, stage 5 (every allowed situation)", "ids": ["TABLE-14-default-choice-limit", "IKI-20-R4", "IKI-40-R20"],
+      "title": "Default choice limit conflicts with the small-hand rule",
+      "clash": "The default limit is half the hand, rounded up. IKI-40-R20 says that after departures a hand of fewer than 4 cards has a limit of the whole hand. For a hand of 2 or 3 after departures the two give different limits.",
+      "fix": "IKI-20-R4 and the settings table now except hands of fewer than 4 cards after departures." },
+    { "found": "2026-11-25", "foundBy": "Z3 validator", "ids": ["IKI-22-R1", "IKI-22-R2", "IKI-22-R3"],
+      "title": "Points awarded for a card that scores nothing",
+      "clash": "IKI-22-R1 and IKI-22-R2 awarded points per circle and per vote. IKI-22-R3 says a card removed by the host, or not chosen, scores nothing. For a removed card that has votes, the points cannot be both positive and zero.",
+      "fix": "IKI-22-R1 and IKI-22-R2 now defer to IKI-22-R3." }
+  ]
+}

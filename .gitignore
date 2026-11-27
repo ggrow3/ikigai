@@ -1,0 +1,18 @@
+# The EARS translator and validator are a separate repository, checked out here as the folder ears/
+/ears/
+
+# Build output
+bin/
+obj/
+
+# Mutation testing reports
+StrykerOutput/
+
+# Packages restored by npm
+node_modules/
+
+# Written by verification/validate.ps1
+/verification/out/
+
+# Settings of one machine
+.claude/settings.local.json

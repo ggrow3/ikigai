@@ -1,0 +1,7 @@
+{
+  "stryker-config": {
+    "project": "Ikigai.SpecMcp.csproj",
+    "reporters": ["html", "json", "cleartext"],
+    "thresholds": { "high": 95, "low": 90, "break": 85 }
+  }
+}

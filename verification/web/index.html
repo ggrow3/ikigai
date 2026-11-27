@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ikigai specification checks</title>
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Ikigai specification checks</h1>
+    <p id="summary" class="muted">Loading…</p>
+  </div>
+  <div id="verdict" class="verdict"></div>
+</header>
+<nav id="tabs" role="tablist">
+  <button role="tab" data-tab="issues" id="issuesTab" aria-selected="true">Issues</button>
+  <button role="tab" data-tab="checks">Z3 checks</button>
+  <button role="tab" data-tab="workflow">Workflow</button>
+  <a class="tablink" id="translatorLink" href="../../ears/web/?out=/verification/out/">Translation (EARS translator) ↗</a>
+</nav>
+<main>
+  <section id="issues" class="tab"></section>
+  <section id="checks" class="tab" hidden></section>
+  <section id="workflow" class="tab" hidden>
+    <p class="muted">How to change a requirement safely. Follow the steps from top to bottom. A red line says where to go back to when a check fails.</p>
+
+    <h2>Changing a requirement</h2>
+    <ol class="flow">
+      <li class="flow-step">
+        <span class="flow-num">1</span>
+        <div><h3>Write the requirement</h3>
+          <p>Edit the ticket in <code>specs/</code>. Write one EARS sentence per requirement, with its id and pattern: <code>- **IKI-20-R4** (Ubiquitous) The server shall …</code></p></div>
+      </li>
+      <li class="flow-step check">
+        <span class="flow-num">2</span>
+        <div><h3>Check the sentence shape</h3>
+          <p>Does the sentence start with the keyword of its pattern and contain "shall"?</p>
+          <pre class="code">dotnet ears\src\EarsTranslator\bin\Release\net11.0\EarsTranslator.dll lint --specs specs</pre>
+          <p class="flow-fail">Fails: reword the sentence or fix its label. Back to step 1.</p></div>
+      </li>
+      <li class="flow-step">
+        <span class="flow-num">3</span>
+        <div><h3>Write the formal record</h3>
+          <p>If the requirement is about game rules, add or update its logic in <code>verification/spec/logic.yaml</code> (when, condition, response) and run <code>verification/records.ps1</code>. The record starts as a <strong>draft</strong>.</p>
+          <p class="muted">Requirements about layout, wording or speed have no record. Skip to step 6.</p></div>
+      </li>
+      <li class="flow-step check">
+        <span class="flow-num">4</span>
+        <div><h3>Translate to SMT</h3>
+          <p>The translator checks the record still matches the ticket sentence and uses only known symbols.</p>
+          <p class="flow-fail">Fails: fix the record or add the symbol to <code>vocabulary.yaml</code>. Back to step 3.</p></div>
+      </li>
+      <li class="flow-step check">
+        <span class="flow-num">5</span>
+        <div><h3>Validate with Z3</h3>
+          <p>Z3 looks for any situation where the rules and requirements cannot all hold.</p>
+          <pre class="code">verification\validate.ps1</pre>
+          <p class="flow-fail">Contradiction found: open the <strong>Issues</strong> tab, read the sentences and the situation Z3 found, and decide which sentence is wrong. Back to step 1.</p></div>
+      </li>
+      <li class="flow-step person">
+        <span class="flow-num">6</span>
+        <div><h3>A person approves the record</h3>
+          <p>Open the requirement on the <strong>Translation</strong> page (the EARS translator's own visualiser) and read the "Read back" line. If it says what the sentence means, set the record's status to <code>approved</code>.</p>
+          <p class="flow-fail">It says something else: the translation is wrong. Back to step 3.</p></div>
+      </li>
+      <li class="flow-step">
+        <span class="flow-num">7</span>
+        <div><h3>Write a failing test, then the code</h3>
+          <p>Write a test named after the requirement id first and see it fail. Then write the code until it passes.</p></div>
+      </li>
+      <li class="flow-step check">
+        <span class="flow-num">8</span>
+        <div><h3>Mutation test</h3>
+          <p>Stryker changes the code in small ways. A change no test notices means a test is missing.</p>
+          <p class="flow-fail">Score under the threshold: add or sharpen tests. Back to step 7.</p></div>
+      </li>
+      <li class="flow-step done">
+        <span class="flow-num">9</span>
+        <div><h3>Merge</h3>
+          <p>The pipeline repeats steps 2, 4, 5 and 8 on every change, so a later edit cannot quietly break this one.</p></div>
+      </li>
+    </ol>
+
+    <h2 style="margin-top:28px">Changing the tools themselves</h2>
+    <ol class="flow">
+      <li class="flow-step">
+        <span class="flow-num">A</span>
+        <div><h3>Change the translator, its visualiser or the validator</h3>
+          <p>The translator, the validator and the translator's visualiser are a separate project in <code>ears/</code>. Ikigai's MCP server and records tool are in <code>verification/src/</code> and this page in <code>verification/web/</code>.</p></div>
+      </li>
+      <li class="flow-step check">
+        <span class="flow-num">B</span>
+        <div><h3>Run the unit tests</h3>
+          <pre class="code">dotnet test ears\EarsTranslator.slnx
+dotnet test verification\Ikigai.SpecTools.slnx
+npm test --prefix ears\web</pre>
+          <p class="flow-fail">A test fails: fix the code, or the test if the behaviour was meant to change. Back to step A.</p></div>
+      </li>
+      <li class="flow-step check">
+        <span class="flow-num">C</span>
+        <div><h3>Run mutation testing</h3>
+          <p>Run <code>dotnet stryker</code> in each test folder, and <code>npm run mutate</code> in <code>ears/web</code>. The translator and validator must score 85 or more, the visualiser's formatting module 80 or more.</p>
+          <p class="flow-fail">Score too low: add tests for the surviving changes. Back to step B.</p></div>
+      </li>
+      <li class="flow-step check">
+        <span class="flow-num">D</span>
+        <div><h3>Validate the real specifications</h3>
+          <pre class="code">verification\validate.ps1</pre>
+          <p class="flow-fail">A new failure: the tool change altered a result. Find out whether the tool or the specification is wrong. Back to step A.</p></div>
+      </li>
+      <li class="flow-step done">
+        <span class="flow-num">E</span>
+        <div><h3>Merge</h3></div>
+      </li>
+    </ol>
+  </section>
+</main>
+<p id="error" class="error" hidden></p>
+<script type="module" src="app.js?v=2"></script>
+</body>
+</html>

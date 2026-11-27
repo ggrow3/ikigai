@@ -1,0 +1,58 @@
+# IKI-3: Deck building and dealing
+
+| Field | Value |
+|---|---|
+| Type | Story |
+| Epic | IKI-1 |
+| Status | To Do |
+| Priority | High |
+| Story points | 3 |
+| Labels | solo, prototyped |
+| Component | Web client (Vue) |
+| Depends on | IKI-2 |
+
+## Summary
+
+A new game shuffles a deck that mixes ready-made cards with question (prompt) cards, and deals one card at a time with visible progress.
+
+## User story
+
+As a player, I want a fresh, varied set of cards each game, so that every game prompts different thoughts.
+
+## Requirements (EARS)
+
+- **IKI-3-R1** (Ubiquitous) The game shall hold a pool of 45 ready-made deck cards, 16 prompt cards (4 per circle) and 6 friend prompts.
+- **IKI-3-R2** (Event-driven) When a new game starts, the game shall draw the mode's number of deck cards at random without repeats from the pool.
+- **IKI-3-R3** (Event-driven) When a new game starts, the game shall draw prompt cards evenly across the four circles, and fill any remainder from randomly chosen circles that still have unused prompts.
+- **IKI-3-R4** (Event-driven) When the deck and prompt cards are drawn, the game shall shuffle them together into one deck order that is fixed for the rest of that game.
+- **IKI-3-R5** (State-driven) While a card is on the table, the game shall show "Card n of total", a progress bar, and the number of kept cards in each circle.
+- **IKI-3-R6** (Event-driven) When the last card has been kept, discarded or skipped, the game shall show a "Deck finished" panel with the number of cards kept and a button to see results.
+
+## Diagram
+
+```mermaid
+flowchart TD
+  A(["New game: mode"]) --> B["Shuffle pool of 45 deck cards"]
+  B --> C["Take 14 (Quick) or 33 (Full)"]
+  A --> D["Shuffle each circle's 4 prompts"]
+  D --> E["Take 1 per circle (Quick) or 3 per circle (Full)"]
+  E --> F{Prompts still needed?}
+  F -- "yes (Quick needs 2 more)" --> G["Take from a random circle with prompts left"]
+  G --> F
+  F -- no --> H["Shuffle deck cards and prompts together"]
+  C --> H
+  H --> I["Deal card at position 0"]
+```
+
+## Acceptance criteria
+
+- Given a Quick game, then the deck has 20 items of which 6 are prompts, with at least one prompt for each circle (IKI-3-R2, IKI-3-R3).
+- Given a Full game, then the deck has 45 items of which 12 are prompts, three for each circle (IKI-3-R3).
+- Given a game in progress, when the page is reloaded and continued, then the remaining cards come in the same order (IKI-3-R4).
+- Given 3 kept cards that include the love circle, then the Love chip reads "Love 3" (IKI-3-R5).
+- Given card 20 of 20 is discarded, then "All 20 cards dealt" and the Deck finished panel are shown (IKI-3-R6).
+
+## Notes and open questions
+
+- Card wording is original to this project.
+- Out of scope: editing the built-in deck.

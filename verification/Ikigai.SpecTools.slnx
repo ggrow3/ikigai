@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ikigai.SpecMcp/Ikigai.SpecMcp.csproj" />
+    <Project Path="src/Ikigai.Records/Ikigai.Records.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ikigai.SpecMcp.Tests/Ikigai.SpecMcp.Tests.csproj" />
+    <Project Path="tests/Ikigai.Records.Tests/Ikigai.Records.Tests.csproj" />
+  </Folder>
+</Solution>

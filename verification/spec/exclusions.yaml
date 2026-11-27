@@ -1,0 +1,12 @@
+# Requirements listed in the formal scope table (IKI-46) that have no record, each with the reason.
+# They stay covered by the other test levels (IKI-28).
+- {id: IKI-8-R1, reason: "Needs one symbol per region; left to the region property tests (IKI-44)."}
+- {id: IKI-8-R2, reason: "Names and notes are wording, not logic."}
+- {id: IKI-21-R6, reason: "Concerns which votes the server waits for, a multi-player property not yet in the vocabulary."}
+- {id: IKI-22-R5, reason: "Ranking compares several players; needs one symbol per player. Left to property tests (IKI-44)."}
+- {id: IKI-25-R1, reason: "About where the caller's identity comes from, not a rule over game state."}
+- {id: IKI-25-R2, reason: "A statement about every command; it is what the per-command records express one by one."}
+- {id: IKI-25-R3, reason: "Privacy of what each client is sent; needs a visibility model not yet in the vocabulary."}
+- {id: IKI-25-R4, reason: "Privacy of what each client is sent; needs a visibility model not yet in the vocabulary."}
+- {id: IKI-40-R19, reason: "Concerns a second player's board; needs per-player symbols."}
+- {id: IKI-40-R21, reason: "Says the variant does not change; the variant is modelled as fixed for the match, so there is nothing to state."}

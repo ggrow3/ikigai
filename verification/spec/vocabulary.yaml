@@ -1,0 +1,98 @@
+# Formal vocabulary (IKI-47-R1). Every symbol a requirement record may use is declared here, once.
+# state: true  -> the symbol also has an "after" form with the suffix _next.
+# output: true -> the symbol is a result, so it may not appear in a when or condition.
+# derived: true -> the rules decide the symbol's value; it is not something a player or the clock supplies.
+types:
+  Phase: [Lobby, Writing, Building, Voting, Reveal, Scores]
+  Variant: [Duo, Standard, LargeGroup]
+  Command: [CreateRoom, JoinRoom, UpdateSettings, StartMatch, SaveSlot, PlaceCard, SubmitBoard, CastVote, PlayAgain,
+            PhaseTimerExpired, EveryoneFinished, VotingEnded, AbandonTimerExpired]
+  Outcome: [Accepted, RoomNotFound, RoomFull, NameTaken, NameInvalid, NotHost, WrongPhase, NotYourSlot, NotYourCard,
+            TextInvalid, CircleInvalid, ChoiceLimitReached, OwnCardVote, CardNotOnBoard, TooFewPlayers, RateLimited]
+
+symbols:
+  # the step being looked at
+  - {name: phase, type: Phase, state: true, meaning: the phase of the match}
+  - {name: command, type: Command, meaning: the command or timer event being handled}
+  - {name: outcome, type: Outcome, output: true, meaning: the result returned to the caller}
+  - {name: callerIsHost, type: Bool, meaning: the caller is the host}
+  # room and lobby
+  - {name: seated, type: Int, state: true, min: 0, meaning: the number of players seated in the room}
+  - {name: connected, type: Int, state: true, min: 0, meaning: the number of seated players currently connected}
+  - {name: canStart, type: Bool, derived: true, meaning: the host's Start button is enabled}
+  - {name: roomExists, type: Bool, meaning: the room code exists}
+  - {name: rateLimited, type: Bool, meaning: the device has made more than 10 failed join attempts in the last minute}
+  - {name: nameLength, type: Int, min: 0, meaning: the length of the display name after trimming}
+  - {name: nameValid, type: Bool, derived: true, meaning: the display name is valid}
+  - {name: nameTaken, type: Bool, meaning: the display name is already used in the room}
+  - {name: playerDisconnectedSeconds, type: Int, min: 0, meaning: how long the player in question has been disconnected}
+  - {name: playerSeated, type: Bool, state: true, meaning: the player in question has a seat}
+  # settings
+  - {name: settingChanged, type: Bool, meaning: the host has changed the timer settings from their defaults}
+  - {name: limitChanged, type: Bool, meaning: the host has changed the choice-limit setting from its default}
+  - {name: writingSeconds, type: Int, derived: true, min: 0, meaning: the Writing time in seconds}
+  - {name: buildingSeconds, type: Int, derived: true, min: 0, meaning: the Building time in seconds}
+  - {name: votingSeconds, type: Int, derived: true, min: 0, meaning: the Voting time per board in seconds}
+  - {name: galleryVotingSeconds, type: Int, derived: true, min: 0, meaning: the whole gallery voting time in seconds (Large group)}
+  - {name: boards, type: Int, min: 0, meaning: the number of boards shown in Voting}
+  # the match and its allocation
+  - {name: players, type: Int, derived: true, min: 0, meaning: the number of players the match started with}
+  - {name: variant, type: Variant, derived: true, meaning: the variant fixed for the match}
+  - {name: slotsPerSubject, type: Int, derived: true, min: 0, meaning: cards each author writes about one subject}
+  - {name: subjectsPerAuthor, type: Int, derived: true, min: 0, meaning: the number of subjects each author writes about}
+  - {name: authorsPerSubject, type: Int, derived: true, min: 0, meaning: the number of authors who write about each subject}
+  - {name: cardsWritten, type: Int, derived: true, min: 0, meaning: cards each author is asked to write}
+  - {name: cardsReceived, type: Int, derived: true, min: 0, meaning: cards each subject can receive}
+  - {name: authorSeat, type: Int, min: 0, max: 15, meaning: the author's seat number}
+  - {name: subjectSeat, type: Int, min: 0, max: 15, meaning: the subject's seat number}
+  - {name: slotIndex, type: Int, min: 0, meaning: the slot's index among the author's slots for that subject}
+  - {name: slotCircle, type: Int, derived: true, min: 0, max: 3, meaning: "the slot's circle: 0 love, 1 good, 2 needs, 3 paid"}
+  # writing
+  - {name: ownSlot, type: Bool, meaning: the slot belongs to the caller}
+  - {name: textLength, type: Int, min: 0, meaning: the length of a stored card or slot text}
+  # building
+  - {name: hand, type: Int, min: 0, meaning: the number of cards in the caller's hand}
+  - {name: chosen, type: Int, state: true, min: 0, meaning: the number of cards the caller has chosen}
+  - {name: limit, type: Int, derived: true, min: 0, meaning: the caller's choice limit}
+  - {name: aboutCaller, type: Bool, meaning: the card was written about the caller}
+  - {name: circlesValid, type: Bool, meaning: the circles sent with the card are valid}
+  - {name: addsChoice, type: Bool, meaning: the command turns a card that was not chosen into a chosen one}
+  - {name: departures, type: Bool, meaning: players leaving has reduced the caller's hand}
+  # voting
+  - {name: onBoard, type: Bool, meaning: the card voted for is on the board being voted on}
+  - {name: wroteCard, type: Bool, meaning: the caller wrote the card voted for}
+  - {name: votesOnOwnBoard, type: Int, derived: true, min: 0, meaning: votes of one category a player gives on their own board}
+  - {name: votesOnOtherBoard, type: Int, derived: true, min: 0, meaning: votes of one category a player gives on any one other player's board}
+  # one card, for regions and scoring
+  - {name: love, type: Bool, meaning: the card is placed in the love circle}
+  - {name: good, type: Bool, meaning: the card is placed in the good-at circle}
+  - {name: needs, type: Bool, meaning: the card is placed in the world-needs circle}
+  - {name: paid, type: Bool, meaning: the card is placed in the paid-for circle}
+  - {name: circlesPlaced, type: Int, min: 0, max: 4, meaning: the number of circles the card is placed in}
+  - {name: cardChosen, type: Bool, meaning: the card was chosen by its subject}
+  - {name: removedByHost, type: Bool, meaning: the host removed the card}
+  - {name: isIkigai, type: Bool, derived: true, meaning: the card's region is Ikigai}
+  - {name: hasDiagramArea, type: Bool, derived: true, meaning: the card's region has an area on the diagram}
+  - {name: funniestVotes, type: Int, min: 0, meaning: funniest votes the card received}
+  - {name: accurateVotes, type: Int, min: 0, meaning: most-accurate votes the card received}
+  - {name: choicePoints, type: Int, derived: true, min: 0, meaning: points the card earns from being placed in circles}
+  - {name: votePoints, type: Int, derived: true, min: 0, meaning: points the card earns from votes}
+  - {name: cardPoints, type: Int, derived: true, min: 0, meaning: total points the card earns for its author}
+
+# Facts that follow from what the symbols mean, not from any one requirement.
+constraints:
+  - id: VOCAB-connected-are-seated
+    expr: connected <= seated
+    meaning: Only seated players can be connected.
+  - id: VOCAB-chosen-from-hand
+    expr: chosen <= hand
+    meaning: A player can only have chosen cards that are in their hand.
+  - id: VOCAB-circles-counted
+    expr: circlesPlaced == ite(love, 1, 0) + ite(good, 1, 0) + ite(needs, 1, 0) + ite(paid, 1, 0)
+    meaning: The number of circles placed is the count of the four circle flags.
+  - id: VOCAB-chosen-means-placed
+    expr: cardChosen == (circlesPlaced >= 1)
+    meaning: A card is chosen exactly when it is placed in at least one circle (IKI-20-R3).
+  - id: VOCAB-timer-events-are-not-refused
+    expr: (command == PhaseTimerExpired or command == EveryoneFinished or command == VotingEnded or command == AbandonTimerExpired) => outcome == Accepted
+    meaning: Timer and phase events come from the server itself, so they are never refused.

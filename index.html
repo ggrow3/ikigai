@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ikigai — a card game</title>
+<style>
+  :root {
+    --bg: #faf5ee;
+    --ink: #2a211c;
+    --muted: #6b5f57;
+    --line: #e2d8cb;
+    --card: #ffffff;
+    --love: #2baa8a;
+    --good: #f9c51d;
+    --needs: #e43f85;
+    --paid: #df5f1e;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 18px 64px; }
+  h1, h2, h3, h4 { line-height: 1.2; margin: 0; }
+  h1 { font-size: clamp(2.2rem, 7vw, 3.4rem); letter-spacing: -0.02em; }
+  p { margin: 0; }
+  .muted { color: var(--muted); }
+  .stack > * + * { margin-top: 16px; }
+  .center { text-align: center; }
+  .narrow { max-width: 560px; margin-left: auto; margin-right: auto; }
+
+  button, .btn {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 999px;
+    padding: 10px 20px;
+    cursor: pointer;
+    min-height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  button:hover:not(:disabled), .btn:hover { border-color: var(--ink); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  button.primary:hover:not(:disabled) { background: #000; }
+  button.quiet { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 3px; padding: 8px 12px; }
+  button.quiet:hover:not(:disabled) { border-color: var(--line); }
+  :focus-visible, .btn:focus-within { outline: 3px solid #1b5fd1; outline-offset: 3px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .row.center { justify-content: center; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Start */
+  .dots { display: flex; justify-content: center; gap: 0; margin-bottom: 8px; }
+  .dots span { width: 44px; height: 44px; border-radius: 50%; margin: 0 -7px; mix-blend-mode: multiply; }
+  .modes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .modes button { border-radius: var(--radius); flex-direction: column; padding: 18px; gap: 2px; }
+  .modes button small { font-weight: 400; color: var(--muted); }
+  .modes button.primary small { color: #d9d2cc; }
+
+  /* Play */
+  .topbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
+  progress { width: 100%; height: 8px; appearance: none; border: 0; border-radius: 999px; overflow: hidden; background: var(--line); }
+  progress::-webkit-progress-bar { background: var(--line); }
+  progress::-webkit-progress-value { background: var(--ink); }
+  progress::-moz-progress-bar { background: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; padding: 3px 10px 3px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+  .swatch { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    box-shadow: 0 2px 0 var(--line), 0 18px 40px -22px rgba(60, 40, 20, 0.45);
+    padding: clamp(20px, 5vw, 36px);
+    max-width: 600px;
+    margin: 22px auto;
+    animation: deal 0.28s ease-out;
+  }
+  @keyframes deal { from { opacity: 0; transform: translateY(14px) rotate(-1.2deg); } to { opacity: 1; transform: none; } }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .card h2 { font-size: clamp(1.5rem, 5vw, 2.1rem); margin: 10px 0 0; }
+  .card .context { margin-top: 8px; }
+  .card label.field { display: block; margin-top: 18px; font-weight: 600; }
+  .card input[type="text"] {
+    display: block; width: 100%; margin-top: 6px;
+    font: inherit; color: inherit;
+    padding: 12px 14px; border: 2px solid var(--line); border-radius: 12px; background: #fffdf9;
+  }
+  .card input[type="text"]:focus-visible { border-color: var(--ink); outline-offset: 1px; }
+  fieldset { border: 0; padding: 0; margin: 22px 0 0; min-width: 0; }
+  legend { padding: 0; font-weight: 600; margin-bottom: 8px; }
+  .toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .toggle { border-radius: 14px; justify-content: flex-start; text-align: left; padding: 10px 12px; font-weight: 600; line-height: 1.25; }
+  .toggle .name { flex: 1; }
+  .toggle .tick { visibility: hidden; font-weight: 800; }
+  .toggle kbd { font: inherit; font-size: 0.75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+  .toggle[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, #fff); box-shadow: inset 0 0 0 1px var(--c); }
+  .toggle[aria-pressed="true"] .tick { visibility: visible; }
+  @media (max-width: 520px) { .toggles { grid-template-columns: 1fr; } }
+  @media (hover: none) { .toggle kbd, .keys { display: none; } }
+  .card .actions { margin-top: 22px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .card .actions .primary { flex: 1 1 160px; }
+  .hint { font-size: 0.88rem; color: var(--muted); margin-top: 10px; min-height: 1.4em; }
+  .under { justify-content: center; }
+
+  /* Results */
+  .results-grid { display: grid; gap: 22px; grid-template-columns: 1fr; align-items: start; }
+  @media (min-width: 820px) { .results-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+  .diagram { width: 100%; height: auto; display: block; touch-action: manipulation; cursor: pointer; }
+  .diagram .discs { isolation: isolate; }
+  .diagram .discs circle { mix-blend-mode: multiply; }
+  .diagram text { font-family: inherit; font-weight: 700; text-anchor: middle; pointer-events: none; }
+  .diagram .lbl { fill: #fff; font-size: 19px; paint-order: stroke; stroke: rgba(45, 22, 8, 0.5); stroke-width: 3.5px; stroke-linejoin: round; }
+  .diagram .lbl.big { font-size: 31px; }
+  .diagram .region { outline: none; }
+  .diagram .badge { fill: #fff; stroke: rgba(45, 22, 8, 0.35); stroke-width: 1.5; }
+  .diagram .count { fill: var(--ink); font-size: 14px; }
+  .diagram .region.zero .badge, .diagram .region.zero .count { opacity: 0.6; }
+  .diagram .region.sel .badge { fill: var(--ink); stroke: #fff; stroke-width: 3; }
+  .diagram .region.sel .count { fill: #fff; }
+  .diagram .region:focus-visible .badge { stroke: #1b5fd1; stroke-width: 4; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .panel h3 { font-size: 1.35rem; }
+  .cardlist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+  .cardlist li { background: #fffdf9; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; display: flex; gap: 8px; align-items: baseline; justify-content: space-between; overflow-wrap: anywhere; }
+  .tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); white-space: nowrap; }
+  .summary section { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 22px; }
+  .summary h3 { font-size: 1.25rem; }
+  .summary h4 { font-size: 1.02rem; margin-top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .summary .groups { display: grid; gap: 4px 22px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .swatches { display: inline-flex; }
+  .swatches .swatch { margin-right: -4px; border: 1.5px solid #fff; width: 16px; height: 16px; }
+  .msg { font-weight: 600; color: #a3211b; }
+
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+  @media print {
+    body { background: #fff; font-size: 12pt; }
+    main { padding: 0; max-width: none; }
+    .no-print { display: none !important; }
+    .results-grid { grid-template-columns: 1fr; }
+    .diagram { max-width: 440px; margin: 0 auto; }
+    .diagram .discs circle, .swatch { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    .panel { display: none; }
+    .cardlist li, .summary h4 { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main id="app"></main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Data ---------- */
+
+  const ORDER = ['love', 'good', 'needs', 'paid'];
+  const R = 180;
+  const CIRCLES = {
+    love:  { label: 'What you love',            short: 'Love',        color: '#2baa8a', cx: 365, cy: 200 },
+    good:  { label: 'What you are good at',     short: 'Good at',     color: '#f9c51d', cx: 238, cy: 350 },
+    needs: { label: 'What the world needs',     short: 'World needs', color: '#e43f85', cx: 492, cy: 350 },
+    paid:  { label: 'What you can be paid for', short: 'Paid for',    color: '#df5f1e', cx: 365, cy: 500 },
+  };
+  const ALL = 'love+good+needs+paid';
+
+  const REGIONS = {
+    'love':  { name: 'What you love', note: 'Pure enjoyment so far. Could it become a skill, help someone, or earn?' },
+    'good':  { name: 'What you are good at', note: 'A strength on its own. Do you enjoy it? Does anyone need it?' },
+    'needs': { name: 'What the world needs', note: 'A need you have noticed. Where could you fit into it?' },
+    'paid':  { name: 'What you can be paid for', note: 'A way to earn. Is there any joy or purpose in it for you?' },
+    'love+good':  { name: 'Passion', note: 'You love it and you are good at it.' },
+    'love+needs': { name: 'Mission', note: 'You love it and the world needs it.' },
+    'good+paid':  { name: 'Profession', note: 'You are good at it and it can pay.' },
+    'needs+paid': { name: 'Vocation', note: 'The world needs it and it can pay.' },
+    'love+good+needs': { name: 'Loved, skilled and needed', note: 'Fulfilling and useful, but nobody is paying for it yet.' },
+    'love+good+paid':  { name: 'Loved, skilled and paid', note: 'Satisfying and it pays, but who else does it help?' },
+    'love+needs+paid': { name: 'Loved, needed and paid', note: 'Exciting and worthwhile, but the skill is still growing.' },
+    'good+needs+paid': { name: 'Skilled, needed and paid', note: 'Dependable and useful, but it does not light you up.' },
+    'love+paid':  { name: 'Loved and paid', note: 'You would enjoy it and it could pay. Are you good at it yet, and who needs it?' },
+    'good+needs': { name: 'Skilled and needed', note: 'You can do it and it matters. Would you enjoy it, and could it pay?' },
+    [ALL]: { name: 'Ikigai', note: 'You love it, you are good at it, the world needs it, and it can pay.' },
+  };
+
+  // Where each region's label and count badge sit on the 730 x 700 diagram.
+  const SPOTS = {
+    'love':  { x: 365, y: 92,  lines: ['What you', 'love'] },
+    'good':  { x: 132, y: 332, lines: ['What you', 'are good at'] },
+    'needs': { x: 598, y: 332, lines: ['What the', 'world needs'] },
+    'paid':  { x: 365, y: 586, lines: ['What you can', 'be paid for'] },
+    'love+good':  { x: 262, y: 232, lines: ['Passion'] },
+    'love+needs': { x: 468, y: 232, lines: ['Mission'] },
+    'good+paid':  { x: 262, y: 456, lines: ['Profession'] },
+    'needs+paid': { x: 468, y: 456, lines: ['Vocation'] },
+    'love+good+needs': { x: 365, y: 266, lines: [] },
+    'good+needs+paid': { x: 365, y: 434, lines: [] },
+    'love+good+paid':  { x: 289, y: 350, lines: [] },
+    'love+needs+paid': { x: 441, y: 350, lines: [] },
+    [ALL]: { x: 365, y: 342, lines: ['Ikigai'], big: true },
+  };
+
+  const DECK = [
+    'Teaching someone a skill', 'Solving a tricky puzzle', 'Cooking for other people',
+    'Making things with my hands', 'Writing something people read', 'Listening when someone needs to talk',
+    'Organising a messy situation', 'Growing plants or food', 'Fixing what is broken',
+    'Working with numbers', 'Speaking in front of a group', 'Caring for children',
+    'Caring for older people', 'Looking after animals', 'Making music',
+    'Drawing, painting or design', 'Building software or websites', 'Starting something from nothing',
+    'Leading a team', 'Being outdoors and active', 'Learning a new language',
+    'Explaining complicated ideas simply', 'Helping people stay healthy', 'Protecting nature',
+    'Standing up for fairness', 'Bringing people together', 'Selling something I believe in',
+    'Researching until I find the answer', 'Planning trips and events', 'Making people laugh',
+    'Coaching someone to improve', 'Running a household or budget', 'Building or repairing homes',
+    'Telling stories', 'Taking photos or making films', 'Keeping things running behind the scenes',
+    'Negotiating a fair deal', 'Welcoming newcomers', 'Playing or coaching sport',
+    'Spotting details others miss', 'Working with tools and machines', 'Helping people through hard times',
+    'Sharing my culture or history', 'Improving how something works', 'Volunteering in my community',
+  ];
+
+  const PROMPTS = {
+    love: [
+      'What do you lose track of time doing?',
+      'What did you love doing as a child that you still miss?',
+      'What would you do on a free day with no obligations?',
+      'What topic could you talk about for hours?',
+    ],
+    good: [
+      'What do people ask you for help with?',
+      'What comes easily to you that others find hard?',
+      'What skill have you worked hardest to build?',
+      'What are you quietly proud of doing well?',
+    ],
+    needs: [
+      'What problem near you do you wish someone would fix?',
+      'Who do you most want to help?',
+      'What would make your neighbourhood better?',
+      'What change in the world would you like to be part of?',
+    ],
+    paid: [
+      'What have you been paid for before?',
+      'What skill of yours would someone hire today?',
+      'What would people pay you to take off their hands?',
+      'What work around you is always in demand?',
+    ],
+  };
+
+  const FRIEND_PROMPTS = [
+    { circle: 'good',  text: 'What are they better at than they realise?' },
+    { circle: 'good',  text: 'What do you go to them for help with?' },
+    { circle: 'love',  text: 'When have you seen them happiest?' },
+    { circle: 'love',  text: 'What do they talk about with the most energy?' },
+    { circle: 'needs', text: 'Who is better off because of them?' },
+    { circle: 'paid',  text: 'What would you pay them to do?' },
+  ];
+
+  const MODES = {
+    quick: { label: 'Quick game', deck: 14, prompts: 6 },
+    full:  { label: 'Full game',  deck: 33, prompts: 12 },
+  };
+  const STORE = 'ikigai-game-v1';
+  const MAXLEN = 80;
+
+  /* ---------- Pure helpers ---------- */
+
+  function shuffle(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const keyOf = circles => ORDER.filter(c => circles.includes(c)).join('+');
+  const regionOf = card => keyOf(card.circles);
+  function groupByRegion(cards) {
+    const groups = {};
+    for (const key of Object.keys(REGIONS)) groups[key] = [];
+    for (const card of cards) groups[regionOf(card)].push(card);
+    return groups;
+  }
+  function circlesAt(x, y) {
+    return ORDER.filter(c => Math.hypot(x - CIRCLES[c].cx, y - CIRCLES[c].cy) <= R);
+  }
+  function buildDeck(mode) {
+    const m = MODES[mode];
+    const items = shuffle(DECK).slice(0, m.deck).map(text => ({ kind: 'deck', text }));
+    // Prompts are dealt evenly across the four circles, then topped up at random.
+    const pools = {};
+    for (const c of ORDER) pools[c] = shuffle(PROMPTS[c]);
+    const prompts = [];
+    let i = 0;
+    while (prompts.length < m.prompts) {
+      const c = i < 4 * Math.floor(m.prompts / 4) ? ORDER[i % 4] : shuffle(ORDER.filter(k => pools[k].length))[0];
+      if (pools[c].length) prompts.push({ kind: 'prompt', circle: c, text: pools[c].pop() });
+      i++;
+    }
+    return shuffle(items.concat(prompts));
+  }
+
+  /* ---------- State ---------- */
+
+  function blankState() {
+    return { v: 1, phase: 'play', mode: 'quick', deck: [], pos: 0, cards: [], history: [], friendQueue: [], pending: [], nextId: 1 };
+  }
+  const PHASES = ['play', 'handover', 'friend', 'handback', 'review', 'results'];
+  const cleanText = t => (typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, MAXLEN) : '');
+
+  // Rebuilds a state object from untrusted JSON (saved game or imported file). Returns null if unusable.
+  function sanitize(raw) {
+    if (!raw || typeof raw !== 'object' || raw.v !== 1 || !Array.isArray(raw.deck) || !Array.isArray(raw.cards)) return null;
+    const s = blankState();
+    s.mode = raw.mode === 'full' ? 'full' : 'quick';
+    for (const it of raw.deck.slice(0, 200)) {
+      const text = cleanText(it && it.text);
+      if (!text) continue;
+      if (it.kind === 'prompt' && ORDER.includes(it.circle)) s.deck.push({ kind: 'prompt', circle: it.circle, text });
+      else if (it.kind === 'deck') s.deck.push({ kind: 'deck', text });
+    }
+    if (!s.deck.length) return null;
+    s.pos = Number.isInteger(raw.pos) ? Math.min(Math.max(raw.pos, 0), s.deck.length) : 0;
+    const seen = new Set();
+    for (const c of raw.cards.slice(0, 500)) {
+      const text = cleanText(c && c.text);
+      const circles = Array.isArray(c && c.circles) ? ORDER.filter(k => c.circles.includes(k)) : [];
+      if (!text || !circles.length) continue;
+      let id = Number.isInteger(c.id) && c.id > 0 && !seen.has(c.id) ? c.id : null;
+      if (id === null) { id = 1; while (seen.has(id)) id++; }
+      seen.add(id);
+      const source = ['deck', 'prompt', 'own', 'friend'].includes(c.source) ? c.source : 'own';
+      s.cards.push({ id, text, source, circles });
+    }
+    s.nextId = Math.max(0, ...seen) + 1;
+    if (Array.isArray(raw.history)) {
+      for (const h of raw.history.slice(-500)) {
+        if (!h || typeof h.adv !== 'boolean') continue;
+        if (h.id === null || seen.has(h.id)) s.history.push({ id: h.id, adv: h.adv });
+      }
+    }
+    const prompts = list => (Array.isArray(list) ? list : []).slice(0, 20)
+      .map(p => ({ circle: p && p.circle, text: cleanText(p && p.text), prompt: cleanText(p && p.prompt) }))
+      .filter(p => p.text && ORDER.includes(p.circle));
+    s.friendQueue = prompts(raw.friendQueue);
+    s.pending = prompts(raw.pending);
+    s.phase = PHASES.includes(raw.phase) ? raw.phase : 'play';
+    if (s.phase === 'friend' && !s.friendQueue.length) s.phase = s.pending.length ? 'handback' : 'play';
+    if ((s.phase === 'review' || s.phase === 'handback') && !s.pending.length) s.phase = 'play';
+    return s;
+  }
+
+  function load() {
+    try { return sanitize(JSON.parse(localStorage.getItem(STORE))) || blankState(); }
+    catch { return blankState(); }
+  }
+  function save() {
+    try {
+      if (state.deck.length) localStorage.setItem(STORE, JSON.stringify(state));
+      else localStorage.removeItem(STORE);
+    } catch { /* storage unavailable: the game still works for this visit */ }
+  }
+
+  let state = load();
+  const ui = { atStart: true, own: false, draft: new Set(), sel: ALL, msg: '', confirmNew: false, actions: null };
+
+  /* ---------- DOM helpers ---------- */
+
+  function build(el, attrs, kids) {
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat(Infinity)) {
+      if (kid == null || kid === false) continue;
+      el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    }
+    return el;
+  }
+  const h = (tag, attrs, ...kids) => build(document.createElement(tag), attrs, kids);
+  const s = (tag, attrs, ...kids) => build(document.createElementNS('http://www.w3.org/2000/svg', tag), attrs, kids);
+  const swatch = c => h('span', { class: 'swatch', style: `background:${CIRCLES[c].color}`, 'aria-hidden': 'true' });
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  const app = document.getElementById('app');
+  function render() {
+    ui.actions = null;
+    app.replaceChildren();
+    if (ui.atStart) renderStart();
+    else ({ play: renderPlay, handover: renderHandover, friend: renderFriend, handback: renderHandback, review: renderReview, results: renderResults })[state.phase]();
+    const focus = app.querySelector('[data-focus]');
+    if (focus) focus.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+  function go(phase) { state.phase = phase; resetDraft(); save(); render(); }
+
+  /* ---------- Start ---------- */
+
+  function startGame(mode) {
+    state = blankState();
+    state.mode = mode;
+    state.deck = buildDeck(mode);
+    ui.atStart = false; ui.own = false; ui.sel = ALL; ui.msg = ''; ui.confirmNew = false;
+    go('play');
+  }
+
+  function importButton() {
+    const input = h('input', { type: 'file', accept: 'application/json,.json', class: 'visually-hidden', onchange: async e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      let next = null;
+      try { if (file.size < 2_000_000) next = sanitize(JSON.parse(await file.text())); } catch { /* handled below */ }
+      if (!next) { ui.msg = 'That file is not a saved Ikigai game.'; render(); return; }
+      state = next;
+      ui.atStart = false; ui.own = false; ui.sel = ALL; ui.msg = ''; ui.confirmNew = false;
+      resetDraft(); save(); render();
+    } });
+    return h('label', { class: 'btn' }, 'Import a saved game', input);
+  }
+
+  function renderStart() {
+    const saved = state.deck.length > 0;
+    const modeBtn = (mode, primary) => {
+      const m = MODES[mode];
+      return h('button', { class: primary ? 'primary' : '', 'data-focus': primary && !saved, onclick: () => startGame(mode) },
+        m.label, ' ', h('small', {}, `${m.deck + m.prompts} cards · about ${mode === 'quick' ? 10 : 25} minutes`));
+    };
+    app.append(h('div', { class: 'stack center narrow', style: 'padding-top:6vh' },
+      h('div', { class: 'dots', 'aria-hidden': 'true' }, ORDER.map(c => h('span', { style: `background:${CIRCLES[c].color}` }))),
+      h('h1', {}, 'Ikigai'),
+      h('p', { class: 'muted' }, 'A card game for finding your reason for being.'),
+      h('p', {}, 'Cards are dealt one at a time. Put each card in every circle it fits: what you love, what you are good at, what the world needs, and what you can be paid for. Some cards ask a question and your answer becomes a card of your own. Cards that land in all four circles are your ikigai.'),
+      saved && h('div', { class: 'stack' },
+        h('button', { class: 'primary', 'data-focus': true, style: 'width:100%', onclick: () => { ui.atStart = false; resetDraft(); render(); } },
+          `Continue your game (${plural(state.cards.length, 'card')} kept)`),
+        h('p', { class: 'muted' }, 'Starting a new game replaces the saved one.')),
+      h('div', { class: 'modes' }, modeBtn('quick', !saved), modeBtn('full', false)),
+      h('div', { class: 'row center' }, importButton()),
+      h('p', { class: 'msg', role: 'status' }, ui.msg),
+      h('p', { class: 'muted', style: 'font-size:.9rem' }, 'Your cards are saved in this browser only. Nothing is sent anywhere.')));
+  }
+
+  /* ---------- The card on the table ---------- */
+
+  function resetDraft() {
+    let pre = null;
+    if (state.phase === 'review' && state.pending[0]) pre = state.pending[0].circle;
+    else if (state.phase === 'play' && !ui.own) { const it = state.deck[state.pos]; if (it && it.kind === 'prompt') pre = it.circle; }
+    ui.draft = new Set(pre ? [pre] : []);
+  }
+
+  // One face-up card with the four circle toggles. opts.input adds a text field (prompt and own cards).
+  function cardView(opts) {
+    const input = opts.input && h('input', { type: 'text', id: 'answer', maxlength: MAXLEN, autocomplete: 'off', placeholder: opts.input.placeholder, 'data-focus': true });
+    const keepBtn = h('button', { class: 'primary', type: 'submit' }, opts.keepLabel || 'Keep card');
+    const hint = h('p', { class: 'hint', role: 'status' });
+    const toggles = {};
+    const sync = () => {
+      const hasText = !input || input.value.trim().length > 0;
+      keepBtn.disabled = !(hasText && ui.draft.size);
+      hint.textContent = !hasText ? 'Write a few words to make this card.' : !ui.draft.size ? `Choose at least one circle, or ${(opts.discardLabel || 'discard').toLowerCase()}.` : '';
+    };
+    const toggle = c => {
+      ui.draft.has(c) ? ui.draft.delete(c) : ui.draft.add(c);
+      toggles[c].setAttribute('aria-pressed', String(ui.draft.has(c)));
+      sync();
+    };
+    const keep = () => {
+      const text = input ? cleanText(input.value) : opts.title;
+      if (!text || !ui.draft.size) return;
+      opts.onKeep(text, ORDER.filter(c => ui.draft.has(c)));
+    };
+    ORDER.forEach((c, i) => {
+      toggles[c] = h('button', { type: 'button', class: 'toggle', style: `--c:${CIRCLES[c].color}`, 'aria-pressed': String(ui.draft.has(c)), onclick: () => toggle(c) },
+        swatch(c), h('span', { class: 'name' }, CIRCLES[c].label), h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓'), h('kbd', { 'aria-hidden': 'true' }, i + 1));
+    });
+    if (input) input.addEventListener('input', sync);
+    sync();
+    ui.actions = { toggle, keep, discard: opts.onDiscard };
+    return h('form', { class: 'card', onsubmit: e => { e.preventDefault(); keep(); } },
+      h('div', { class: 'kicker' }, opts.kickerCircle && swatch(opts.kickerCircle), opts.kicker),
+      input ? h('h2', {}, h('label', { for: 'answer' }, opts.title)) : h('h2', { tabindex: '-1', 'data-focus': true, style: 'outline:none' }, opts.title),
+      opts.context && h('p', { class: 'context muted' }, opts.context),
+      input,
+      h('fieldset', {}, h('legend', {}, opts.legend || 'Which circles does it fit?'), h('div', { class: 'toggles' }, ORDER.map(c => toggles[c]))),
+      h('div', { class: 'actions' }, keepBtn, h('button', { type: 'button', onclick: opts.onDiscard }, opts.discardLabel || 'Discard')),
+      hint);
+  }
+
+  /* ---------- Play ---------- */
+
+  function addCard(text, circles, source) {
+    const card = { id: state.nextId++, text, source, circles };
+    state.cards.push(card);
+    return card;
+  }
+  function advance(cardId) {
+    state.history.push({ id: cardId, adv: true });
+    state.pos++;
+    resetDraft(); save(); render();
+  }
+  function undo() {
+    const last = state.history.pop();
+    if (!last) return;
+    if (last.id !== null) state.cards = state.cards.filter(c => c.id !== last.id);
+    if (last.adv && state.pos > 0) state.pos--;
+    ui.own = false;
+    resetDraft(); save(); render();
+  }
+  function startFriendRound() {
+    state.friendQueue = shuffle(FRIEND_PROMPTS).slice(0, 5);
+    ui.own = false;
+    go('handover');
+  }
+
+  function renderPlay() {
+    const total = state.deck.length;
+    const item = state.deck[state.pos];
+    const counts = ORDER.map(c => state.cards.filter(card => card.circles.includes(c)).length);
+    app.append(h('div', { class: 'topbar' },
+      h('strong', {}, item ? `Card ${state.pos + 1} of ${total}` : `All ${total} cards dealt`),
+      h('ul', { class: 'chips', 'aria-label': 'Cards kept in each circle' },
+        ORDER.map((c, i) => h('li', { class: 'chip' }, swatch(c), `${CIRCLES[c].short} ${counts[i]}`)))),
+      h('progress', { max: total, value: state.pos, 'aria-label': 'Cards dealt', style: 'margin-top:10px' }));
+
+    if (ui.own) {
+      app.append(cardView({
+        kicker: 'Your own card', title: 'Write a card of your own',
+        context: 'Something you do, care about, or could offer.',
+        input: { placeholder: 'For example: restoring old bikes' },
+        discardLabel: 'Cancel',
+        onKeep: (text, circles) => {
+          const card = addCard(text, circles, 'own');
+          state.history.push({ id: card.id, adv: false });
+          ui.own = false; resetDraft(); save(); render();
+        },
+        onDiscard: () => { ui.own = false; resetDraft(); render(); },
+      }));
+    } else if (item && item.kind === 'deck') {
+      app.append(cardView({
+        kicker: 'From the deck', title: item.text,
+        onKeep: (text, circles) => advance(addCard(text, circles, 'deck').id),
+        onDiscard: () => advance(null),
+      }));
+    } else if (item) {
+      app.append(cardView({
+        kicker: CIRCLES[item.circle].label, kickerCircle: item.circle, title: item.text,
+        context: 'Your answer becomes a card. Add any other circles it fits.',
+        input: { placeholder: 'A few words' },
+        legend: 'Which circles does your answer fit?',
+        discardLabel: 'Skip',
+        onKeep: (text, circles) => advance(addCard(text, circles, 'prompt').id),
+        onDiscard: () => advance(null),
+      }));
+    } else {
+      app.append(h('div', { class: 'card stack center', style: 'animation:none' },
+        h('div', { class: 'kicker' }, 'Deck finished'),
+        h('h2', { tabindex: '-1', 'data-focus': true, style: 'outline:none' }, `You kept ${plural(state.cards.length, 'card')}`),
+        h('p', { class: 'muted' }, 'See where they landed, or add more first.'),
+        h('div', { class: 'row center' }, h('button', { class: 'primary', onclick: () => go('results') }, 'See my ikigai'))));
+    }
+
+    app.append(h('div', { class: 'row under' },
+      !ui.own && h('button', { onclick: () => { ui.own = true; resetDraft(); render(); } }, 'Write your own card'),
+      h('button', { onclick: startFriendRound }, 'Friend round'),
+      h('button', { class: 'quiet', disabled: !state.history.length, onclick: undo }, 'Undo last card'),
+      item && h('button', { class: 'quiet', onclick: () => go('results') }, 'Finish and see results')),
+      h('p', { class: 'hint center keys' }, 'Keyboard: 1 to 4 choose circles, Enter keeps, Backspace discards.'));
+  }
+
+  /* ---------- Friend round ---------- */
+
+  function renderHandover() {
+    app.append(h('div', { class: 'card stack center' },
+      h('div', { class: 'kicker' }, 'Friend round'),
+      h('h2', { tabindex: '-1', 'data-focus': true, style: 'outline:none' }, 'Hand this to a friend'),
+      h('p', {}, `They will answer ${state.friendQueue.length} short questions about you. You review their answers afterwards and decide what to keep.`),
+      h('div', { class: 'row center' },
+        h('button', { class: 'primary', onclick: () => go('friend') }, 'I am the friend, start'),
+        h('button', { onclick: () => { state.friendQueue = []; go('play'); } }, 'Cancel'))));
+  }
+
+  function endFriendTurn() { state.friendQueue = []; go(state.pending.length ? 'handback' : 'play'); }
+
+  function renderFriend() {
+    const q = state.friendQueue[0];
+    const next = () => { state.friendQueue.shift(); state.friendQueue.length ? (save(), render()) : endFriendTurn(); };
+    const input = h('input', { type: 'text', id: 'answer', maxlength: MAXLEN, autocomplete: 'off', placeholder: 'A few words', 'data-focus': true });
+    const add = h('button', { class: 'primary', type: 'submit', disabled: true }, 'Add answer');
+    input.addEventListener('input', () => { add.disabled = !input.value.trim(); });
+    app.append(
+      h('p', { class: 'center muted' }, `Friend round · ${plural(state.friendQueue.length, 'question')} left`),
+      h('form', { class: 'card', onsubmit: e => {
+        e.preventDefault();
+        const text = cleanText(input.value);
+        if (!text) return;
+        state.pending.push({ circle: q.circle, text, prompt: q.text });
+        next();
+      } },
+        h('div', { class: 'kicker' }, 'About your friend'),
+        h('h2', {}, h('label', { for: 'answer' }, q.text)),
+        input,
+        h('div', { class: 'actions' }, add, h('button', { type: 'button', onclick: next }, 'Skip'))),
+      h('div', { class: 'row under' }, h('button', { class: 'quiet', onclick: endFriendTurn }, 'Finish and hand back')));
+  }
+
+  function renderHandback() {
+    app.append(h('div', { class: 'card stack center' },
+      h('div', { class: 'kicker' }, 'Friend round'),
+      h('h2', { tabindex: '-1', 'data-focus': true, style: 'outline:none' }, 'Hand it back'),
+      h('p', {}, `Your friend wrote ${plural(state.pending.length, 'card')} about you.`),
+      h('div', { class: 'row center' }, h('button', { class: 'primary', onclick: () => go('review') }, 'Review their cards'))));
+  }
+
+  function renderReview() {
+    const p = state.pending[0];
+    const next = () => { state.pending.shift(); go(state.pending.length ? 'review' : 'play'); };
+    app.append(
+      h('p', { class: 'center muted' }, `From your friend · ${plural(state.pending.length, 'card')} to review`),
+      cardView({
+        kicker: 'From a friend', kickerCircle: p.circle, title: p.text,
+        context: p.prompt ? `They were asked: “${p.prompt}”` : null,
+        onKeep: (text, circles) => { addCard(text, circles, 'friend'); next(); },
+        onDiscard: next,
+      }));
+  }
+
+  /* ---------- Results ---------- */
+
+  const SOURCE_TAG = { own: 'yours', prompt: 'yours', friend: 'friend' };
+  const cardList = cards => h('ul', { class: 'cardlist' }, cards.map(c =>
+    h('li', {}, h('span', {}, c.text), SOURCE_TAG[c.source] && h('span', { class: 'tag' }, SOURCE_TAG[c.source]))));
+
+  function diagram(groups, onSelect) {
+    const svg = s('svg', { class: 'diagram', viewBox: '0 0 730 700', role: 'group', 'aria-label': 'Your Ikigai diagram. Choose a region to list its cards.' },
+      s('g', { class: 'discs' }, ['good', 'love', 'needs', 'paid'].map(c => s('circle', { cx: CIRCLES[c].cx, cy: CIRCLES[c].cy, r: R, fill: CIRCLES[c].color }))));
+    for (const [key, spot] of Object.entries(SPOTS)) {
+      const n = groups[key].length;
+      const badgeY = spot.lines.length ? spot.y + (spot.lines.length - 1) * 23 + (spot.big ? 24 : 22) : spot.y;
+      const g = s('g', { class: `region${n ? '' : ' zero'}${ui.sel === key ? ' sel' : ''}`, role: 'button', tabindex: '0',
+        'aria-label': `${REGIONS[key].name}: ${plural(n, 'card')}`, 'aria-pressed': String(ui.sel === key),
+        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(key); } } },
+        spot.lines.map((line, i) => s('text', { class: `lbl${spot.big ? ' big' : ''}`, x: spot.x, y: spot.y + i * 23 }, line)),
+        s('circle', { class: 'badge', cx: spot.x, cy: badgeY, r: 14 }),
+        s('text', { class: 'count', x: spot.x, y: badgeY + 5 }, n));
+      svg.append(g);
+    }
+    // Clicking anywhere selects the region under the pointer, worked out from the circle geometry.
+    svg.addEventListener('click', e => {
+      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+      const key = keyOf(circlesAt(pt.x, pt.y));
+      if (SPOTS[key]) onSelect(key);
+    });
+    return svg;
+  }
+
+  function exportGame() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+    const a = h('a', { href: url, download: 'ikigai-cards.json' });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function renderResults() {
+    const groups = groupByRegion(state.cards);
+    const ikigai = groups[ALL];
+    const select = key => {
+      ui.sel = key;
+      render();
+      const el = app.querySelector('.region.sel');
+      if (el) el.focus({ preventScroll: true });
+    };
+
+    let lead;
+    if (!state.cards.length) lead = 'You have not kept any cards yet. Go back to the cards and place a few.';
+    else if (ikigai.length) lead = `${plural(ikigai.length, 'card')} landed in all four circles. ${ikigai.length === 1 ? 'This is' : 'These are'} your ikigai ${ikigai.length === 1 ? 'candidate' : 'candidates'}.`;
+    else {
+      const best = Object.keys(REGIONS).filter(k => k.includes('+') && groups[k].length)
+        .sort((a, b) => groups[b].length - groups[a].length || b.split('+').length - a.split('+').length)[0];
+      lead = best
+        ? `No card sits in all four circles yet. Your fullest overlap is ${REGIONS[best].name} (${plural(groups[best].length, 'card')}). Which of those could grow into the missing circles?`
+        : 'No card sits in more than one circle yet. Go back and ask of each card: which other circles could it fit?';
+    }
+
+    const sel = REGIONS[ui.sel];
+    const panel = h('div', { class: 'panel', 'aria-live': 'polite' },
+      h('div', { class: 'kicker' }, h('span', { class: 'swatches' }, ui.sel.split('+').map(swatch)), plural(groups[ui.sel].length, 'card')),
+      h('h3', { style: 'margin-top:6px' }, sel.name),
+      h('p', { class: 'muted' }, sel.note),
+      groups[ui.sel].length ? cardList(groups[ui.sel]) : h('p', { style: 'margin-top:10px' }, 'No cards here.'));
+
+    const section = (title, intro, keys, always) => {
+      const filled = keys.filter(k => groups[k].length);
+      if (!filled.length && !always) return null;
+      return h('section', {}, h('h3', {}, title), intro && h('p', { class: 'muted' }, intro),
+        h('div', { class: 'groups' }, filled.map(k => h('div', {},
+          h('h4', {}, h('span', { class: 'swatches' }, k.split('+').map(swatch)), REGIONS[k].name),
+          keys.length > 1 && h('p', { class: 'muted', style: 'font-size:.92rem' }, REGIONS[k].note),
+          cardList(groups[k])))));
+    };
+
+    app.append(
+      h('div', { class: 'stack' },
+        h('h1', { tabindex: '-1', 'data-focus': true, style: 'outline:none;font-size:clamp(1.8rem,5vw,2.6rem)' }, 'Your ikigai'),
+        h('p', {}, lead),
+        h('div', { class: 'results-grid' }, diagram(groups, select), panel),
+        h('div', { class: 'summary' },
+          section('Ikigai', ikigai.length ? REGIONS[ALL].note : 'Nothing in all four circles yet.', [ALL], true),
+          section('Two circles', null, ['love+good', 'love+needs', 'good+paid', 'needs+paid']),
+          section('One circle away', 'In three circles. Each note says what is missing.', ['love+good+needs', 'love+good+paid', 'love+needs+paid', 'good+needs+paid']),
+          section('Nearly there', 'Two circles that sit opposite each other, so they have no area of their own on the diagram.', ['love+paid', 'good+needs']),
+          section('One circle so far', null, ORDER)),
+        h('div', { class: 'row no-print', style: 'margin-top:26px' },
+          h('button', { class: 'primary', onclick: () => go('play') }, 'Back to the cards'),
+          h('button', { onclick: () => window.print() }, 'Print'),
+          h('button', { onclick: exportGame }, 'Export'),
+          importButton(),
+          ui.confirmNew
+            ? [h('span', {}, 'Erase these cards?'),
+               h('button', { onclick: () => { state = blankState(); ui.atStart = true; ui.confirmNew = false; save(); render(); } }, 'Yes, start over'),
+               h('button', { class: 'quiet', onclick: () => { ui.confirmNew = false; render(); } }, 'No')]
+            : h('button', { class: 'quiet', onclick: () => { ui.confirmNew = true; render(); } }, 'Play again')),
+        h('p', { class: 'msg no-print', role: 'status' }, ui.msg)));
+  }
+
+  /* ---------- Keyboard ---------- */
+
+  document.addEventListener('keydown', e => {
+    if (!ui.actions || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (!(t instanceof Element) || t.matches('input, textarea')) return;
+    if (e.key >= '1' && e.key <= '4') { e.preventDefault(); ui.actions.toggle(ORDER[Number(e.key) - 1]); }
+    else if (e.key === 'Enter' && !t.matches('button, a, label, [role="button"]')) { e.preventDefault(); ui.actions.keep(); }
+    else if (e.key === 'Backspace') { e.preventDefault(); ui.actions.discard(); }
+  });
+
+  ui.atStart = true;
+  render();
+})();
+</script>
+</body>
+</html>

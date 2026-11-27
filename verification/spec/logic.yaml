@@ -1,0 +1,260 @@
+# The drafted logic of each formalised requirement (IKI-47-R4). This file is written by hand.
+# After changing it, or after rewording a formalised sentence in a ticket, run:
+#     verification/records.ps1
+# which copies each sentence from its ticket and writes requirements.yaml.
+# when is the command that triggers the requirement; condition says when it applies and may use inputs only;
+# response says what must then hold; not_formalised says what part of the sentence is left in English.
+
+- id: IKI-5-R7
+  pattern: ubiquitous
+  response: "textLength <= 80"
+  not_formalised: "collapsing whitespace and trimming (string handling, unit tests)"
+
+- id: IKI-8-R3
+  pattern: ubiquitous
+  response: "isIkigai == (love and good and needs and paid)"
+
+- id: IKI-8-R4
+  pattern: ubiquitous
+  response: "((love and paid and not good and not needs) or (good and needs and not love and not paid)) => not hasDiagramArea"
+  not_formalised: "reporting under \"Nearly there\" (user interface)"
+
+- id: IKI-14-R1
+  pattern: ubiquitous
+  response: "command != PlayAgain => ord(phase_next) >= ord(phase)"
+  not_formalised: "that no phase is skipped"
+
+- id: IKI-14-R5
+  pattern: event
+  when: EveryoneFinished
+  condition: "phase == Writing or phase == Building"
+  response: "ord(phase_next) == ord(phase) + 1"
+  not_formalised: "Voting advances board by board (IKI-21-R8)"
+
+- id: IKI-14-R6
+  pattern: event
+  when: PhaseTimerExpired
+  condition: "phase == Writing or phase == Building"
+  response: "ord(phase_next) == ord(phase) + 1"
+  not_formalised: "Voting advances board by board (IKI-21-R8)"
+
+- id: IKI-14-R8
+  pattern: optional
+  condition: "settingChanged"
+  response: "writingSeconds >= 180 and writingSeconds <= 600 and buildingSeconds >= 120 and buildingSeconds <= 300 and votingSeconds >= 20 and votingSeconds <= 90"
+
+- id: IKI-14-R9
+  pattern: event
+  when: PlayAgain
+  condition: "phase == Scores and callerIsHost"
+  response: "outcome == Accepted and phase_next == Lobby"
+  not_formalised: "keeping the same players and clearing scores"
+
+- id: IKI-17-R4
+  pattern: ubiquitous
+  response: "nameValid == (nameLength >= 1 and nameLength <= 20)"
+  not_formalised: "uniqueness regardless of letter case (see nameTaken)"
+
+- id: IKI-17-R5
+  pattern: event
+  when: JoinRoom
+  condition: "not rateLimited and roomExists and nameValid and not nameTaken and phase == Lobby and seated < 16"
+  response: "outcome == Accepted and seated_next == seated + 1"
+  not_formalised: "notifying the room"
+
+- id: IKI-17-R6
+  pattern: unwanted
+  when: JoinRoom
+  condition: "not rateLimited and (not roomExists or not nameValid or nameTaken or seated >= 16)"
+  response: "outcome == ite(not roomExists, RoomNotFound, ite(not nameValid, NameInvalid, ite(nameTaken, NameTaken, RoomFull))) and seated_next == seated"
+  not_formalised: "the client explaining it in plain words"
+
+- id: IKI-17-R7
+  pattern: unwanted
+  when: JoinRoom
+  condition: "rateLimited"
+  response: "outcome == RateLimited and seated_next == seated"
+  not_formalised: "the one-minute duration"
+
+- id: IKI-18-R4
+  pattern: state
+  condition: "connected < 2"
+  response: "not canStart"
+  not_formalised: "button text and the variant shown"
+
+- id: IKI-18-R5
+  pattern: event
+  when: StartMatch
+  condition: "callerIsHost and phase == Lobby and connected >= 2 and connected <= 16"
+  response: "outcome == Accepted and phase_next == Writing and players == connected"
+  not_formalised: "locking the player list and assigning slots (IKI-19-R1)"
+
+- id: IKI-19-R1
+  pattern: event
+  when: StartMatch
+  condition: "callerIsHost and phase == Lobby and connected >= 2 and connected <= 16"
+  response: "variant != LargeGroup => (subjectsPerAuthor == players - 1 and authorsPerSubject == players - 1 and cardsWritten == slotsPerSubject * subjectsPerAuthor and cardsReceived == slotsPerSubject * authorsPerSubject)"
+
+- id: IKI-19-R2
+  pattern: ubiquitous
+  response: "slotCircle == (authorSeat + subjectSeat + slotIndex) mod 4"
+  not_formalised: "the near-even spread, which is a proof obligation (IKI-45)"
+
+- id: IKI-19-R5
+  pattern: ubiquitous
+  response: "textLength <= 80"
+  not_formalised: "collapsing whitespace and trimming"
+
+- id: IKI-19-R9
+  pattern: unwanted
+  when: SaveSlot
+  condition: "phase == Writing and not ownSlot"
+  response: "outcome == NotYourSlot"
+
+- id: IKI-20-R3
+  pattern: event
+  when: PlaceCard
+  condition: "phase == Building and aboutCaller and circlesValid and addsChoice and chosen < limit"
+  response: "outcome == Accepted and chosen_next == chosen + 1"
+  not_formalised: "clearing all circles makes the card not chosen"
+
+- id: IKI-20-R4
+  pattern: ubiquitous
+  response: "(not limitChanged and not (departures and hand < 4) => limit == (hand + 1) div 2) and chosen <= limit"
+
+- id: IKI-20-R5
+  pattern: unwanted
+  when: PlaceCard
+  condition: "phase == Building and aboutCaller and circlesValid and addsChoice and chosen >= limit"
+  response: "outcome == ChoiceLimitReached and chosen_next == chosen"
+  not_formalised: "the client shall say how many choices are in use (user interface wording)"
+
+- id: IKI-20-R9
+  pattern: unwanted
+  when: PlaceCard
+  condition: "phase == Building and not aboutCaller"
+  response: "outcome == NotYourCard and chosen_next == chosen"
+
+- id: IKI-21-R3
+  pattern: ubiquitous
+  condition: "variant == Standard"
+  response: "votesOnOwnBoard == 1 and votesOnOtherBoard == 1"
+  not_formalised: "that both votes may go to the same card"
+
+- id: IKI-21-R4
+  pattern: event
+  when: CastVote
+  condition: "phase == Voting and onBoard and not wroteCard"
+  response: "outcome == Accepted"
+  not_formalised: "replacing the earlier vote"
+
+- id: IKI-21-R5
+  pattern: unwanted
+  when: CastVote
+  condition: "phase == Voting and onBoard and wroteCard"
+  response: "outcome == OwnCardVote"
+
+- id: IKI-21-R9
+  pattern: unwanted
+  when: CastVote
+  condition: "phase == Voting and not onBoard"
+  response: "outcome == CardNotOnBoard"
+
+- id: IKI-22-R1
+  pattern: ubiquitous
+  response: "choicePoints == ite(not cardChosen or removedByHost, 0, circlesPlaced)"
+
+- id: IKI-22-R2
+  pattern: ubiquitous
+  response: "votePoints == ite(not cardChosen or removedByHost, 0, 2 * funniestVotes + 2 * accurateVotes)"
+
+- id: IKI-22-R3
+  pattern: ubiquitous
+  response: "(not cardChosen or removedByHost) => cardPoints == 0"
+
+- id: IKI-22-R4
+  pattern: event
+  when: VotingEnded
+  condition: "phase == Voting"
+  response: "cardPoints == choicePoints + votePoints"
+  not_formalised: "summing the cards into each player total"
+
+- id: IKI-24-R7
+  pattern: unwanted
+  condition: "phase == Lobby and playerDisconnectedSeconds > 60"
+  response: "not playerSeated_next"
+
+- id: IKI-24-R8
+  pattern: unwanted
+  condition: "phase != Lobby and phase != Scores and playerDisconnectedSeconds > 0"
+  response: "playerSeated_next"
+  not_formalised: "their work so far standing"
+
+- id: IKI-24-R9
+  pattern: unwanted
+  when: AbandonTimerExpired
+  condition: "phase != Lobby and connected < 2"
+  response: "phase_next == Scores"
+  not_formalised: "closing the room once the remaining player leaves"
+
+- id: IKI-40-R1
+  pattern: event
+  when: StartMatch
+  condition: "callerIsHost and phase == Lobby and connected >= 2 and connected <= 16"
+  response: "variant == ite(players == 2, Duo, ite(players <= 8, Standard, LargeGroup))"
+
+- id: IKI-40-R3
+  pattern: ubiquitous
+  response: "seated <= 16"
+
+- id: IKI-40-R4
+  pattern: unwanted
+  when: JoinRoom
+  condition: "not rateLimited and roomExists and nameValid and not nameTaken and seated >= 16"
+  response: "outcome == RoomFull and seated_next == seated"
+  not_formalised: "the client suggesting a second room"
+
+- id: IKI-40-R6
+  pattern: ubiquitous
+  condition: "variant == Duo"
+  response: "cardsWritten == 8 and slotsPerSubject == 8"
+  not_formalised: "2 for each circle, which follows from IKI-19-R2 and is a proof obligation"
+
+- id: IKI-40-R8
+  pattern: state
+  condition: "phase == Voting and variant == Duo"
+  response: "votesOnOwnBoard == 1 and votesOnOtherBoard == 0"
+
+- id: IKI-40-R11
+  pattern: ubiquitous
+  condition: "variant == LargeGroup"
+  response: "slotsPerSubject == 3 and subjectsPerAuthor == 4"
+  not_formalised: "which seats the subjects are"
+
+- id: IKI-40-R12
+  pattern: ubiquitous
+  condition: "variant == LargeGroup"
+  response: "cardsReceived == 12 and authorsPerSubject == 4"
+
+- id: IKI-40-R14
+  pattern: ubiquitous
+  condition: "variant == LargeGroup"
+  response: "votesOnOwnBoard <= 1 and votesOnOtherBoard <= 1"
+  not_formalised: "none to a card they wrote (IKI-21-R5)"
+
+- id: IKI-40-R15
+  pattern: ubiquitous
+  condition: "variant == LargeGroup and not settingChanged"
+  response: "votingSeconds == 20 and galleryVotingSeconds == min(20 * boards, 300)"
+
+- id: IKI-40-R20
+  pattern: unwanted
+  condition: "departures and hand < 4"
+  response: "limit == hand"
+
+- id: IKI-40-R22
+  pattern: unwanted
+  when: AbandonTimerExpired
+  condition: "phase != Lobby and connected <= 1"
+  response: "phase_next == Scores"
+  not_formalised: "showing Scores from what has been played and the save offer"
