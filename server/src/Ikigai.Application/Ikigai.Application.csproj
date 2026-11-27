@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Commands, handlers, the message contract and the per-player views. It may reference the domain only. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Ikigai.Domain\Ikigai.Domain.csproj" />
+  </ItemGroup>
+</Project>

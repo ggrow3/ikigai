@@ -20,6 +20,17 @@ Needs Node.js 22 or later. The client runs in demo mode, with no server:
 Then open http://localhost:5175/. `npm run build --prefix web` checks types, layers, design tokens and tests, then
 builds the static files.
 
+## Running a real match on one machine
+
+Needs the .NET 10 SDK or later. Start the game server, then the client against it, each in a terminal of its own:
+
+    dotnet run --project server/src/Ikigai.Api --launch-profile local
+    npm run dev:server --prefix web
+
+Then open http://localhost:5176/play. A match needs 3 to 8 players. To play several players in one browser, give
+each tab a seat name of its own: `http://localhost:5176/play?seat=a`, `?seat=b`, `?seat=c`. The server keeps rooms
+in memory, so a match is lost when the server stops. `dotnet test server/Ikigai.slnx` runs the server's tests.
+
 ## Checking the specifications
 
 The checks use the EARS translator and Z3 validator, a separate project with its own repository. Check it out as a

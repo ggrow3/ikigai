@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:server": "vite --mode server --port 5176",
     "check": "node tools/check.mjs",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
@@ -12,6 +13,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
     "pinia": "^4.1.0",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3"

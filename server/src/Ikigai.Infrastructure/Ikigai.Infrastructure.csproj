@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What stands behind the domain's interfaces: the room store, the clock, the random source, the tokens. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <ProjectReference Include="..\Ikigai.Domain\Ikigai.Domain.csproj" />
+    <ProjectReference Include="..\Ikigai.Application\Ikigai.Application.csproj" />
+  </ItemGroup>
+</Project>

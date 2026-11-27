@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
-import type { ErrorCode } from '@/domain/match/contract';
+import type { ConnectionState, ErrorCode } from '@/domain/match/contract';
 import type { RoomView } from '@/domain/match/roomView';
 
 /** A command the server refused, or one the client could see would be refused. */
@@ -20,8 +20,13 @@ export const useRoomStore = defineStore('room', () => {
   function replace(next: RoomView | null) {
     room.value = next;
   }
+  /** Whether the server can be reached (IKI-15-R3). */
+  const connection = ref<ConnectionState>('connected');
   function refused(refusal: Refusal | null) {
     error.value = refusal;
   }
-  return { room, error, replace, refused };
+  function connected(state: ConnectionState) {
+    connection.value = state;
+  }
+  return { room, error, connection, replace, refused, connected };
 });

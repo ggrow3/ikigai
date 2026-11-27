@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The domain layer. It references no other project and no package (IKI-34-R3). -->
+</Project>

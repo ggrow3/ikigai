@@ -24,6 +24,7 @@ import { updateSettings } from '@/application/useCases/updateSettings';
 import AppButton from '../../components/AppButton.vue';
 import { messages } from '../../i18n/messages.en';
 import BuildingScreen from './BuildingScreen.vue';
+import ConnectionNotice from './ConnectionNotice.vue';
 import CreateJoinScreen from './CreateJoinScreen.vue';
 import DemoPanel from './DemoPanel.vue';
 import LobbyScreen from './LobbyScreen.vue';
@@ -76,6 +77,7 @@ async function leave() {
 </script>
 
 <template>
+  <ConnectionNotice />
   <p v-if="opening" role="status">{{ text.opening }}</p>
 
   <CreateJoinScreen v-else-if="!room" :code="normaliseRoomCode(code) ?? code" :error="store.error" @join="(typed, name) => joinRoom(typed, name)" />
@@ -88,7 +90,8 @@ async function leave() {
 
   <template v-else>
     <DemoPanel v-if="app.demo" :phase="room.phase" :can-add="room.phase === 'Lobby' && room.isHost" @add-player="addSimulatedPlayer()" @jump="(phase) => jumpToPhase(phase)" />
-    <LobbyScreen v-if="room.phase === 'Lobby'" :room="room" :error="store.error" @update-settings="(settings) => updateSettings(settings)"
+    <p v-if="room.me.spectator && (room.phase === 'Writing' || room.phase === 'Building')" class="panel" role="status">{{ text.spectator }}</p>
+    <LobbyScreen v-else-if="room.phase === 'Lobby'" :room="room" :error="store.error" @update-settings="(settings) => updateSettings(settings)"
       @remove-player="(id) => removePlayer(id)" @start="startMatch()" @leave="leave" />
     <WritingScreen v-else-if="room.phase === 'Writing'" :room="room" @save="(slotId, words) => saveSlot(slotId, words)" @ready="(ready) => setReady(ready)" />
     <BuildingScreen v-else-if="room.phase === 'Building'" :room="room" :error="store.error" @place="(cardId, circles) => placeCard(cardId, circles)" @submit="submitBoard()" />

@@ -1,0 +1,30 @@
+{
+  "about": "Cases for the Shared Kernel rules that exist in both C# and TypeScript (IKI-28-R5, IKI-34-R11). Both sides read this file in a test.",
+  "regions": [
+    { "circles": ["love"], "key": "love", "name": "What you love" },
+    { "circles": ["good"], "key": "good", "name": "What you are good at" },
+    { "circles": ["needs"], "key": "needs", "name": "What the world needs" },
+    { "circles": ["paid"], "key": "paid", "name": "What you can be paid for" },
+    { "circles": ["good", "love"], "key": "love+good", "name": "Passion" },
+    { "circles": ["needs", "love"], "key": "love+needs", "name": "Mission" },
+    { "circles": ["paid", "good"], "key": "good+paid", "name": "Profession" },
+    { "circles": ["paid", "needs"], "key": "needs+paid", "name": "Vocation" },
+    { "circles": ["love", "paid"], "key": "love+paid", "name": "Loved and paid" },
+    { "circles": ["needs", "good"], "key": "good+needs", "name": "Skilled and needed" },
+    { "circles": ["love", "good", "needs"], "key": "love+good+needs", "name": "Loved, skilled and needed" },
+    { "circles": ["paid", "good", "love"], "key": "love+good+paid", "name": "Loved, skilled and paid" },
+    { "circles": ["love", "needs", "paid"], "key": "love+needs+paid", "name": "Loved, needed and paid" },
+    { "circles": ["good", "needs", "paid"], "key": "good+needs+paid", "name": "Skilled, needed and paid" },
+    { "circles": ["paid", "needs", "good", "love"], "key": "love+good+needs+paid", "name": "Ikigai" }
+  ],
+  "cardText": [
+    { "raw": "growing veg", "clean": "growing veg" },
+    { "raw": "  growing   veg ", "clean": "growing veg" },
+    { "raw": "a\tb\nc", "clean": "a b c" },
+    { "raw": "<img src=x onerror=alert(1)>", "clean": "<img src=x onerror=alert(1)>" },
+    { "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "clean": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" },
+    { "raw": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "clean": null },
+    { "raw": "", "clean": null },
+    { "raw": "   ", "clean": null }
+  ]
+}

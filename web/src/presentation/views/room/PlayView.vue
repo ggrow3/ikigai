@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { useRoomStore } from '@/application/stores/roomStore';
 import { createRoom } from '@/application/useCases/createRoom';
 import { joinRoom } from '@/application/useCases/joinRoom';
+import ConnectionNotice from './ConnectionNotice.vue';
 import CreateJoinScreen from './CreateJoinScreen.vue';
 
 // Create a room or join one (IKI-26-R2). Either way the player ends up at the room's own address.
@@ -25,5 +26,6 @@ async function join(typed: string, name: string) {
 </script>
 
 <template>
+  <ConnectionNotice />
   <CreateJoinScreen :error="store.error" :error-on="tried" @create="create" @join="join" />
 </template>

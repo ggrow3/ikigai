@@ -4,7 +4,9 @@
 
 import type { Ports } from '@/application/ports';
 import { DemoMatchServer, type Scheduler } from './demo/demoMatchServer';
+import { IdentityClient, identityKey } from './identityClient';
 import { LocalSoloGameRepository } from './localSoloGameRepository';
+import { SignalRMatchGateway } from './signalRMatchGateway';
 
 export interface Settings {
   demo: boolean;
@@ -29,11 +31,18 @@ const timers: Scheduler = {
 };
 
 /**
- * Chooses what stands behind each port. The solo game is kept in the browser. With no server yet, the match hub is
- * always the demo stand-in, which also supplies the demo controls (IKI-51-R4).
+ * Chooses what stands behind each port (IKI-30-R11). The solo game is kept in the browser. In demo mode the match
+ * hub is the in-memory stand-in, which also supplies the demo controls (IKI-51-R4). Otherwise it is the real hub,
+ * reached with this browser's anonymous identity (IKI-33), and there are no demo controls. `seat` names one of
+ * several identities in the same browser, for trying a match in several tabs.
  */
-export function createPorts(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): Ports {
+export function createPorts(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, settings: Settings = { demo: true, apiBaseUrl: '', hubBaseUrl: '' }, seat: string | null = null): Ports {
   const random = { next: () => Math.random() };
-  const demo = new DemoMatchServer({ random, now: () => new Date(), scheduler: timers });
-  return { soloGames: new LocalSoloGameRepository(storage), random, match: demo, demo };
+  const soloGames = new LocalSoloGameRepository(storage);
+  if (settings.demo) {
+    const demo = new DemoMatchServer({ random, now: () => new Date(), scheduler: timers });
+    return { soloGames, random, match: demo, demo };
+  }
+  const identity = new IdentityClient(settings.apiBaseUrl, storage, identityKey(seat));
+  return { soloGames, random, match: new SignalRMatchGateway(settings.hubBaseUrl, identity) };
 }

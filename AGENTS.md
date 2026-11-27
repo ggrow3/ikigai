@@ -1,7 +1,8 @@
 # Working in this repository
 
-Ikigai is a card game. Today the repository holds the solo prototype (`index.html`), the tickets (`specs/`) and
-the tools that check the tickets (`verification/`). The game itself is not built yet.
+Ikigai is a card game. The repository holds the solo prototype (`index.html`), the tickets (`specs/`), the tools
+that check the tickets (`verification/`), the web client (`web/`) and the game server (`server/`). Rule cases that
+both the client and the server must pass are in `shared/`.
 
 ## Tickets
 
@@ -26,6 +27,9 @@ wherever the environment variable `EARS_HOME` points.
     dotnet test verification\Ikigai.SpecTools.slnx
     npm run dev --prefix web                   the client in demo mode at http://localhost:5175/
     npm run build --prefix web                 types, layer and token checks, tests, then the build
+    dotnet test server\Ikigai.slnx              the server's rule tests and hub tests
+    dotnet run --project server\src\Ikigai.Api --launch-profile local    the game server at http://localhost:5080/
+    npm run dev:server --prefix web            the client against that server at http://localhost:5176/
 
 - Run `validate.ps1` after changing any ticket. It must end with `RESULT: PASSED`.
 - Stage 5 sometimes times out at random. A timeout is a failure, not a pass: run it again.

@@ -35,6 +35,30 @@
         "dev"
       ],
       "port": 5175
+    },
+    {
+      "name": "server",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "server/src/Ikigai.Api",
+        "--launch-profile",
+        "local"
+      ],
+      "port": 5080,
+      "url": "http://localhost:5080"
+    },
+    {
+      "name": "web-server",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev:server"
+      ],
+      "port": 5176
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { checkDisplayName, normaliseRoomCode } from '@/domain/match/joining';
 import { useRoomStore } from '../stores/roomStore';
-import { listenToRoom, refuseLocally } from './matchSession';
+import { reach, refuseLocally } from './matchSession';
 
 /**
  * Joins a room with a display name (IKI-17-R3). The code may be typed in lower case and with spaces (IKI-17-R8).
@@ -13,7 +13,8 @@ export async function joinRoom(typedCode: string, displayName: string): Promise<
     refuseLocally(invalid ?? 'RoomNotFound');
     return null;
   }
-  const result = await listenToRoom().joinRoom(roomCode, displayName.trim());
+  const result = await reach((gateway) => gateway.joinRoom(roomCode, displayName.trim()));
+  if (!result) return null;
   useRoomStore().refused(result.ok ? null : { errorCode: result.errorCode, message: result.message });
   return result.ok ? result.roomCode : null;
 }

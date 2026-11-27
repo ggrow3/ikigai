@@ -1,0 +1,225 @@
+// The small types of the Match context (IKI-34): its value objects, entities and enumerations.
+using System.Text;
+using Ikigai.Domain.Identity;
+using Ikigai.Domain.Shared;
+
+namespace Ikigai.Domain.Matches;
+
+/// <summary>The phases of a room, in the only order a match moves through them (IKI-14-R1).</summary>
+public enum Phase
+{
+    Lobby,
+    Writing,
+    Building,
+    Voting,
+    Reveal,
+    Scores,
+}
+
+/// <summary>The rule set chosen from the player count when a match starts (IKI-40).</summary>
+public enum Variant
+{
+    Duo,
+    Standard,
+    LargeGroup,
+}
+
+public enum VoteCategory
+{
+    Funniest,
+    Accurate,
+}
+
+/// <summary>The error codes of the message contract (IKI-16).</summary>
+public enum ErrorCode
+{
+    RoomNotFound,
+    RoomFull,
+    NameTaken,
+    NameInvalid,
+    NotHost,
+    WrongPhase,
+    NotYourSlot,
+    NotYourCard,
+    TextInvalid,
+    CircleInvalid,
+    ChoiceLimitReached,
+    OwnCardVote,
+    CardNotOnBoard,
+    TooFewPlayers,
+    RateLimited,
+}
+
+/// <summary>Why a method refused to change the room. The room is unchanged (IKI-34-R7).</summary>
+public sealed record RuleViolation(ErrorCode Code);
+
+/// <summary>A room's code: 5 characters from an alphabet without 0, O, 1 and I, which are easy to misread (IKI-17-R1).</summary>
+public readonly record struct RoomCode
+{
+    public const string Alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    public const int Length = 5;
+
+    private RoomCode(string value) => Value = value;
+
+    public string Value { get; }
+
+    /// <summary>Reads a typed code. Lower case and surrounding spaces are fine (IKI-17-R8).</summary>
+    public static bool TryCreate(string? typed, out RoomCode code)
+    {
+        var value = new string((typed ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray()).ToUpperInvariant();
+        var valid = value.Length == Length && value.All(Alphabet.Contains);
+        code = valid ? new RoomCode(value) : default;
+        return valid;
+    }
+
+    public static RoomCode Generate(IRandomSource random)
+    {
+        var letters = new char[Length];
+        for (var i = 0; i < Length; i++) letters[i] = Alphabet[Math.Min(Alphabet.Length - 1, (int)(random.Next() * Alphabet.Length))];
+        return new RoomCode(new string(letters));
+    }
+
+    public override string ToString() => Value;
+}
+
+/// <summary>The name a player goes by in one room: 1 to 20 characters once cleaned (IKI-17-R4, IKI-25-R5).</summary>
+public sealed record DisplayName
+{
+    public const int MaxLength = 20;
+
+    private DisplayName(string value) => Value = value;
+
+    public string Value { get; }
+
+    public static bool TryCreate(string? typed, out DisplayName name)
+    {
+        var cleaned = new StringBuilder();
+        foreach (var letter in (typed ?? "").Trim())
+            if (!char.IsControl(letter)) cleaned.Append(letter);
+        var value = cleaned.ToString().Trim();
+        var valid = value.Length is >= 1 and <= MaxLength;
+        name = valid ? new DisplayName(value) : null!;
+        return valid;
+    }
+
+    /// <summary>Names are unique within a room whatever their letter case.</summary>
+    public bool SameAs(DisplayName other) => string.Equals(Value, other.Value, StringComparison.OrdinalIgnoreCase);
+
+    public override string ToString() => Value;
+}
+
+/// <summary>The settings a host can change in the lobby, with the limits of IKI-14.</summary>
+public sealed record MatchSettings(int WritingSeconds, int BuildingSeconds, int VotingSeconds, int ChoicePercent, bool ShowAuthors)
+{
+    public static readonly MatchSettings Default = new(360, 180, 45, 50, true);
+
+    public bool IsWithinLimits =>
+        WritingSeconds is >= 180 and <= 600 && BuildingSeconds is >= 120 and <= 300 && VotingSeconds is >= 20 and <= 90 && ChoicePercent is >= 25 and <= 100;
+}
+
+/// <summary>A player with a seat in a room.</summary>
+public sealed class SeatedPlayer(PlayerId id, DisplayName name, int seat, bool spectator)
+{
+    public PlayerId Id { get; } = id;
+    public DisplayName Name { get; } = name;
+    public int Seat { get; } = seat;
+    public bool Connected { get; internal set; } = true;
+    public bool Ready { get; internal set; }
+
+    /// <summary>Someone who joined after the match started. They play from the next match (IKI-40-R17).</summary>
+    public bool Spectator { get; internal set; } = spectator;
+}
+
+/// <summary>A card an author has been asked to write about a subject for a circle.</summary>
+public sealed class WritingSlot(string id, PlayerId author, PlayerId subject, Circle circle)
+{
+    public string Id { get; } = id;
+    public PlayerId Author { get; } = author;
+    public PlayerId Subject { get; } = subject;
+    public Circle Circle { get; } = circle;
+
+    /// <summary>What the author has written so far, cleaned. Empty until they write something.</summary>
+    public string Text { get; internal set; } = "";
+}
+
+/// <summary>A card in a match: who wrote it, who it is about, and where its subject placed it.</summary>
+public sealed class MatchCard(string id, PlayerId author, PlayerId subject, Circle suggestedCircle, CardText text)
+{
+    public string Id { get; } = id;
+    public PlayerId Author { get; } = author;
+    public PlayerId Subject { get; } = subject;
+    public Circle SuggestedCircle { get; } = suggestedCircle;
+    public CardText Text { get; } = text;
+
+    /// <summary>The circles its subject placed it in, or null while it is not chosen.</summary>
+    public CircleSet? Circles { get; private set; }
+
+    /// <summary>Removed by the host: it neither shows nor scores (IKI-25-R8).</summary>
+    public bool Removed { get; private set; }
+
+    public bool IsChosen => Circles is not null && !Removed;
+
+    public void Place(CircleSet? circles) => Circles = circles;
+
+    public void Remove() => Removed = true;
+}
+
+/// <summary>The cards a subject chose from their hand.</summary>
+public sealed class Board(PlayerId subject, int choiceLimit)
+{
+    public PlayerId Subject { get; } = subject;
+
+    /// <summary>How many cards of their hand the subject may choose (IKI-20-R4).</summary>
+    public int ChoiceLimit { get; } = choiceLimit;
+
+    public bool Submitted { get; internal set; }
+}
+
+/// <summary>One player's choice of funniest or most accurate card on a board.</summary>
+public sealed record Vote(PlayerId Voter, PlayerId Subject, VoteCategory Category, string Card);
+
+/// <summary>One player's line on the leaderboard (IKI-22-R6).</summary>
+public sealed record ScoreLine(PlayerId Player, int FromChoices, int FromFunniest, int FromAccurate, int Total, int Rank);
+
+/// <summary>The result of a match (IKI-22). Compared by value.</summary>
+public sealed class Scoreboard(IReadOnlyList<ScoreLine> lines, IReadOnlyList<string> funniestCards, IReadOnlyList<string> mostAccurateCards)
+{
+    /// <summary>Highest total first.</summary>
+    public IReadOnlyList<ScoreLine> Lines { get; } = lines;
+    public IReadOnlyList<PlayerId> Winners { get; } = lines.Where(l => l.Rank == 1).Select(l => l.Player).ToList();
+    public IReadOnlyList<string> FunniestCards { get; } = funniestCards;
+    public IReadOnlyList<string> MostAccurateCards { get; } = mostAccurateCards;
+}
+
+/// <summary>Something that happened in a room (IKI-34-R6). The application layer turns these into messages.</summary>
+public abstract record DomainEvent;
+public sealed record PlayerSeated(PlayerId Player) : DomainEvent;
+public sealed record PlayerUnseated(PlayerId Player) : DomainEvent;
+public sealed record PlayerConnectionChanged(PlayerId Player) : DomainEvent;
+public sealed record HostChanged(PlayerId Host) : DomainEvent;
+public sealed record SettingsChanged : DomainEvent;
+public sealed record MatchStarted : DomainEvent;
+public sealed record PhaseAdvanced(Phase Phase) : DomainEvent;
+public sealed record SlotSaved(PlayerId Author) : DomainEvent;
+public sealed record PlayerReadyChanged(PlayerId Player) : DomainEvent;
+public sealed record HandsDealt : DomainEvent;
+public sealed record CardPlaced(PlayerId Subject) : DomainEvent;
+public sealed record BoardSubmitted(PlayerId Subject) : DomainEvent;
+public sealed record VoteCast(PlayerId Voter) : DomainEvent;
+public sealed record VotingBoardAdvanced : DomainEvent;
+public sealed record CardRemoved(string Card) : DomainEvent;
+public sealed record BoardRevealed : DomainEvent;
+public sealed record MatchScored : DomainEvent;
+public sealed record RoomClosed(string Reason) : DomainEvent;
+
+/// <summary>Where rooms are kept. Each is loaded and saved whole (IKI-34-R8). The infrastructure layer implements it.</summary>
+public interface IRoomRepository
+{
+    Task<Room?> Get(RoomCode code);
+    Task<bool> Add(Room room);
+    Task Save(Room room, int expectedVersion);
+    Task Remove(RoomCode code);
+
+    /// <summary>The rooms whose phase timer has run out.</summary>
+    Task<IReadOnlyList<RoomCode>> FindDue(DateTimeOffset now);
+}

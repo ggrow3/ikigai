@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- The adapters: the match hub, the REST endpoints, the deadline service and start-up (IKI-15-R4). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Ikigai.Application\Ikigai.Application.csproj" />
+    <ProjectReference Include="..\Ikigai.Infrastructure\Ikigai.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ikigai.Api.Tests" />
+  </ItemGroup>
+</Project>

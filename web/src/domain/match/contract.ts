@@ -170,3 +170,12 @@ export type RoomEvent = { version: number } & (
   | { type: 'RoomClosed'; reason: string }
 );
 export type RoomEventType = RoomEvent['type'];
+
+/** The name of every event, as the hub sends them (IKI-16-R2). */
+export const roomEventTypes: readonly RoomEventType[] = [
+  'RoomSnapshot', 'PlayerJoined', 'PlayerLeft', 'PlayerConnectionChanged', 'HostChanged', 'SettingsChanged', 'PhaseChanged', 'SlotsAssigned',
+  'ProgressChanged', 'HandDealt', 'VotingBoardShown', 'VoteProgressChanged', 'BoardRevealed', 'CardRemoved', 'ScoresPublished', 'RoomClosed',
+];
+
+/** Whether the server can be reached: connected, trying again after a drop, or given up (IKI-15-R3). */
+export type ConnectionState = 'connected' | 'reconnecting' | 'disconnected';

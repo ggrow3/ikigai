@@ -1,5 +1,5 @@
 import type { Circle } from '../shared/circle';
-import type { CommandResult, RoomEvent, RoomResult, Settings, VoteCategory } from './contract';
+import type { CommandResult, ConnectionState, RoomEvent, RoomResult, Settings, VoteCategory } from './contract';
 
 /**
  * How the client reaches the match hub: one typed method for each command of IKI-16, and the events that come
@@ -25,4 +25,9 @@ export interface MatchGateway {
   playAgain(): Promise<CommandResult>;
   /** Hears every event the server sends this client. Gives back a function that stops listening. */
   onEvent(listener: (event: RoomEvent) => void): () => void;
+  /**
+   * Hears when the connection to the server drops, is being tried again, or comes back. A gateway whose connection
+   * cannot drop, such as the demo stand-in, need not offer it.
+   */
+  onConnection?(listener: (state: ConnectionState) => void): () => void;
 }

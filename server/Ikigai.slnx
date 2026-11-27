@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ikigai.Domain/Ikigai.Domain.csproj" />
+    <Project Path="src/Ikigai.Application/Ikigai.Application.csproj" />
+    <Project Path="src/Ikigai.Infrastructure/Ikigai.Infrastructure.csproj" />
+    <Project Path="src/Ikigai.Api/Ikigai.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ikigai.Domain.Tests/Ikigai.Domain.Tests.csproj" />
+    <Project Path="tests/Ikigai.Api.Tests/Ikigai.Api.Tests.csproj" />
+  </Folder>
+</Solution>

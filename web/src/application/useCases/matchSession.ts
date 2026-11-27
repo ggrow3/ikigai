@@ -6,17 +6,31 @@ import { matchGateway } from '../ports';
 import { useRoomStore } from '../stores/roomStore';
 
 let heard: MatchGateway | null = null;
-let stop: (() => void) | null = null;
+let stop: (() => void)[] = [];
 
-/** Starts hearing the server's events, once for each gateway (IKI-26-R4). */
+/** Starts hearing the server's events and the state of the connection, once for each gateway (IKI-26-R4). */
 export function listenToRoom(): MatchGateway {
   const gateway = matchGateway();
   if (heard !== gateway) {
-    stop?.();
+    stop.forEach((end) => end());
     heard = gateway;
-    stop = gateway.onEvent(receiveRoomEvent);
+    stop = [gateway.onEvent(receiveRoomEvent), gateway.onConnection?.((state) => useRoomStore().connected(state)) ?? (() => undefined)];
   }
   return gateway;
+}
+
+/**
+ * Asks the server for something. If the server cannot be reached at all, that is not a refusal of the command:
+ * the store is told the connection is gone, and null comes back (IKI-15-R3).
+ */
+export async function reach<T>(ask: (gateway: MatchGateway) => Promise<T>): Promise<T | null> {
+  const gateway = listenToRoom();
+  try {
+    return await ask(gateway);
+  } catch {
+    useRoomStore().connected('disconnected');
+    return null;
+  }
 }
 
 /**
@@ -49,7 +63,9 @@ export async function sendCommand(
 ): Promise<ErrorCode | null> {
   const store = useRoomStore();
   if (!store.room) return 'WrongPhase';
-  const result = await send(listenToRoom(), store.room);
+  const room = store.room;
+  const result = await reach((gateway) => send(gateway, room));
+  if (!result) return 'RateLimited';
   if (!result.ok) {
     store.refused({ errorCode: result.errorCode, message: result.message });
     return result.errorCode;
