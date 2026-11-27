@@ -39,6 +39,9 @@ export const tokens = {
 
   'size.page': '980px',
   'size.measure': '560px',
+  'size.card': '600px',
+  'size.progress': '8px',
+  'size.dot': '14px',
   'size.swatch': '56px',
   'size.tile': '150px',
   'size.icon': '20px',
@@ -51,6 +54,9 @@ export const tokens = {
   'type.card': '1.25rem',
   'type.title': '1.6rem',
   'type.root': '17px',
+  'type.tracking': '0.08em',
+
+  'shadow.card': '0 2px 0 #e2d8cb, 0 18px 40px -22px rgba(60, 40, 20, 0.45)',
 
   'motion.fast': '150ms',
   'motion.slow': '300ms',

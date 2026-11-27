@@ -2,6 +2,9 @@
 // implementations here and nowhere else. Until a server exists there is nothing to swap, and the client always
 // runs in demo mode.
 
+import type { Ports } from '@/application/ports';
+import { LocalSoloGameRepository } from './localSoloGameRepository';
+
 export interface Settings {
   demo: boolean;
   apiBaseUrl: string;
@@ -15,4 +18,9 @@ export function compose(env: { VITE_DEMO?: string; VITE_API_BASE_URL?: string; V
     apiBaseUrl: env.VITE_API_BASE_URL ?? '',
     hubBaseUrl: env.VITE_HUB_BASE_URL ?? '',
   };
+}
+
+/** Chooses what stands behind each port. With no server yet, the solo game is kept in the browser. */
+export function createPorts(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>): Ports {
+  return { soloGames: new LocalSoloGameRepository(storage), random: { next: () => Math.random() } };
 }

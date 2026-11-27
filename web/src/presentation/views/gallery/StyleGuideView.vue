@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import AppButton from '../../components/AppButton.vue';
 import CircleBadge from '../../components/CircleBadge.vue';
+import CircleToggles from '../../components/CircleToggles.vue';
 import DemoMarker from '../../components/DemoMarker.vue';
+import GameCard from '../../components/GameCard.vue';
 import { messages } from '../../i18n/messages.en';
 import { contrast } from '../../tokens/contrast';
 import { blend, circleTokens, cssName, tokens, type TokenName } from '../../tokens/tokens';
@@ -10,6 +13,7 @@ import WidthSwitch from './WidthSwitch.vue';
 
 // Every design token and every shared component, side by side (IKI-53-R13, IKI-53-R14).
 const text = messages.styleGuide;
+const sampleCircles = ref<(keyof typeof circleTokens)[]>(['love', 'paid']);
 const names = Object.keys(tokens) as TokenName[];
 const starting = (prefix: string) => names.filter((n) => n.startsWith(prefix));
 const variable = (name: TokenName) => `var(${cssName(name)})`;
@@ -113,7 +117,7 @@ const regions = Array.from({ length: 15 }, (_, i) => circles.filter((_, bit) => 
         <section class="panel stack" aria-labelledby="sg-other">
           <h2 id="sg-other">{{ text.sizes }} · {{ text.motion }}</h2>
           <ul class="rows">
-            <li v-for="name in [...starting('size.'), ...starting('motion.')]" :key="name" class="row">
+            <li v-for="name in [...starting('size.'), ...starting('motion.'), ...starting('shadow.')]" :key="name" class="row">
               <code>{{ name }}</code>
               <span class="muted small">{{ tokens[name] }}</span>
             </li>
@@ -132,6 +136,10 @@ const regions = Array.from({ length: 15 }, (_, i) => circles.filter((_, bit) => 
           <p class="line"><CircleBadge v-for="circle in circles" :key="circle" :circle="circle" /></p>
           <h3><code>DemoMarker</code></h3>
           <p class="line"><DemoMarker /></p>
+          <h3><code>GameCard</code> · <code>CircleToggles</code></h3>
+          <GameCard :kicker="text.cardKicker" :title="text.cardSample">
+            <CircleToggles v-model="sampleCircles" :legend="text.togglesNote" />
+          </GameCard>
         </section>
       </div>
     </PreviewFrame>

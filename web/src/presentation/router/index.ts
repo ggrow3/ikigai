@@ -5,6 +5,7 @@ import HomeView from '../views/HomeView.vue';
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: HomeView },
   { path: '/solo', name: 'solo', component: () => import('../views/solo/SoloView.vue') },
+  { path: '/solo/results', name: 'solo-results', component: () => import('../views/solo/SoloResultsView.vue') },
   { path: '/play', name: 'play', component: () => import('../views/room/PlayView.vue') },
   { path: '/room/:code', name: 'room', component: () => import('../views/room/RoomView.vue'), props: true },
   { path: '/gallery', name: 'gallery', component: () => import('../views/gallery/GalleryView.vue') },

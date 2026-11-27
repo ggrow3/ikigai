@@ -1,6 +1,7 @@
 // Requirements: IKI-51-R10, IKI-51-R13, IKI-53-R15
 import { describe, expect, it } from 'vitest';
-import { galleryEntries, missingEntries, plannedScreens, sharedComponentEntries, unplannedEntries } from './screens';
+import { builtScreens, galleryEntries, missingEntries, plannedScreens, sharedComponentEntries, unplannedEntries } from './screens';
+import { galleryStates } from './states';
 
 const ticketNumbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `IKI-${from + i}`);
 
@@ -44,6 +45,22 @@ describe('gallery entries', () => {
 
   it('are reported by name when one has no planned screen', () => {
     expect(unplannedEntries(plannedScreens, { ...galleryEntries, 'secret-screen': { built: false } })).toEqual(['secret-screen']);
+  });
+});
+
+describe('gallery states', () => {
+  it('exist for every built screen, each with a name of its own, and for no screen that is not built (IKI-51-R10, IKI-51-R11)', () => {
+    expect(Object.keys(galleryStates).sort()).toEqual([...builtScreens].sort());
+    for (const id of builtScreens) {
+      const names = galleryStates[id]!.map((s) => s.name);
+      expect(names.length).toBeGreaterThan(0);
+      expect(new Set(names).size).toBe(names.length);
+    }
+  });
+
+  it('mark as built exactly the screens that are built', () => {
+    expect(Object.entries(galleryEntries).filter(([, e]) => e.built).map(([id]) => id).sort()).toEqual([...builtScreens].sort());
+    for (const id of builtScreens) expect(plannedScreens.some((s) => s.id === id)).toBe(true);
   });
 });
 
