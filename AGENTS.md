@@ -1,0 +1,60 @@
+# Working in this repository
+
+Ikigai is a card game. Today the repository holds the solo prototype (`index.html`), the tickets (`specs/`) and
+the tools that check the tickets (`verification/`). The game itself is not built yet.
+
+## Tickets
+
+- Tickets are Markdown files in `specs/`, one per ticket. They are never created in Jira or any other tracker.
+- A requirement is one line: `- **IKI-12-R3** (Event-driven) When ..., the game shall ...`. The label must be one
+  of Ubiquitous, Event-driven, State-driven, Optional feature, Unwanted behaviour, and the sentence must have that
+  pattern's shape.
+- A new requirement takes the next free number in its ticket. Never renumber or reuse an id.
+- Every ticket keeps its sections: Summary, User story, Requirements (EARS), Diagram, Acceptance criteria, Notes.
+  Each acceptance criterion cites the requirement ids it checks.
+- When a change makes two tickets disagree, fix both in the same change.
+- A new ticket is added to the index table and the points total in `specs/README.md`.
+
+## Checking the tickets
+
+The checks use the EARS tools, a separate repository expected in a folder named `ears` beside this one, or
+wherever the environment variable `EARS_HOME` points.
+
+    verification\validate.ps1 -ApprovedOnly    sentence shapes, then contradictions with Z3
+    verification\records.ps1                   rewrites requirements.yaml after logic.yaml or a ticket changes
+    verification\serve.ps1                     the EARS page at http://127.0.0.1:5174/
+    dotnet test verification\Ikigai.SpecTools.slnx
+
+- Run `validate.ps1` after changing any ticket. It must end with `RESULT: PASSED`.
+- Stage 5 sometimes times out at random. A timeout is a failure, not a pass: run it again.
+- The logic of a requirement is written in `verification/spec/logic.yaml`. Never edit
+  `verification/spec/requirements.yaml` by hand except its `status` lines; run `records.ps1` instead.
+- After rewording a sentence that has logic, run `records.ps1`. Its record goes back to draft.
+
+## Approval is a person's decision
+
+- You may draft or change a record's logic. You must never set a record's `status` to `approved`, in the file
+  or through the page. Leave it as draft and say which records need review.
+
+## Design rules for the game's code
+
+- Both the server (.NET) and the client (Vue, TypeScript) use domain-driven design with one shared language.
+  Use the terms in the ubiquitous language table of `specs/IKI-34-domain-model-ddd.md` for every name.
+- Domain code imports nothing from any other layer, framework, browser or network.
+- The server alone decides what happens in a match. The client's Match context is a read model: it never
+  scores, deals or advances a phase.
+- Components and views take every colour, size and spacing from a design token (IKI-53).
+- Work in the order of the delivery slices in `specs/IKI-51-fast-ui-feedback-delivery-slices.md`.
+
+## Tests
+
+- Tests for a rule are written and merged before the code that makes them pass, then frozen (IKI-42).
+  Never change, skip or delete a frozen test to make code pass. If a test is wrong, say so and stop.
+- Screen journeys (Playwright) are the exception: they are written once a screen has been seen and accepted.
+- Find elements in screen tests by role and visible name, never by CSS class or id.
+
+## Working habits
+
+- Write in plain English, in short sentences. No jargon the tickets do not already use.
+- Commit only when asked. Do not create resources in Azure, and never delete one unless told exactly which.
+- Report a check that failed as failed, with its output.
