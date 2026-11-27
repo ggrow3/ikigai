@@ -57,8 +57,8 @@ As a developer, I want to know which lines my tests would not notice being wrong
 | `Ikigai.Application` | Stryker.NET | handlers, view builders | 85 | 75 | 70 |
 | `Ikigai.Infrastructure`, `Ikigai.Api` | Stryker.NET | not mutated in pull requests; nightly, report only | — | — | — |
 | `web/src/domain` | StrykerJS | all | 95 | 90 | 85 |
-| `web/src/stores` | StrykerJS | all | 85 | 75 | 70 |
-| `web/src/components`, `views` | StrykerJS | script logic only; nightly, report only | — | — | — |
+| `web/src/application` | StrykerJS | all | 85 | 75 | 70 |
+| `web/src/presentation` | StrykerJS | script logic only; nightly, report only | — | — | — |
 
 ### Configuration sketches
 
@@ -81,7 +81,7 @@ As a developer, I want to know which lines my tests would not notice being wrong
 ```json
 {
   "testRunner": "vitest",
-  "mutate": ["src/domain/**/*.ts", "src/stores/**/*.ts", "!src/**/*.spec.ts"],
+  "mutate": ["src/domain/**/*.ts", "src/application/**/*.ts", "!src/**/*.spec.ts"],
   "reporters": ["html", "json", "clear-text", "progress"],
   "thresholds": { "high": 95, "low": 90, "break": 85 },
   "incremental": true

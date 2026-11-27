@@ -13,7 +13,9 @@
 
 ## Summary
 
-The domain model for the whole game, designed with domain-driven design: the shared language, the bounded contexts and how they relate, the aggregates with their rules, the domain events, and the layering of the .NET solution. Class diagrams show each context.
+The domain model for the whole game, designed with domain-driven design on both sides: the game server and the web client. It sets out the shared language, the bounded contexts and how they relate, the aggregates with their rules, the domain events, and the layering of the .NET solution and of the Vue client. Class diagrams show each context.
+
+The two sides use one model but do not play the same part in it. The server owns the rules of the Match context and is the only place a match changes. The client owns the Reflection rules, so the solo game works offline, and for the Match context it holds a read model built from what the server sends.
 
 ## User story
 
@@ -33,6 +35,20 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 - **IKI-34-R10** (Ubiquitous) Calculations that span entities and hold no state — slot allocation, scoring, deck building — shall be domain services.
 - **IKI-34-R11** (Ubiquitous) The Shared Kernel shall be implemented in C# and in TypeScript and kept identical by the shared test cases of IKI-28-R5.
 - **IKI-34-R12** (Ubiquitous) Time, randomness and identifier generation shall be supplied to the domain through interfaces so that tests are deterministic.
+
+### Domain-driven design on the client
+
+- **IKI-34-R13** (Ubiquitous) The game server and the web client shall both be built with domain-driven design, using the same ubiquitous language, the same bounded contexts and the same names for the same things.
+- **IKI-34-R14** (Ubiquitous) The web client shall have the layers in the client layering table, and its domain layer shall import nothing from Vue, Pinia, the browser, the network or any other layer.
+- **IKI-34-R15** (Ubiquitous) The client's domain layer shall be divided into one folder for each of the Shared Kernel and the Reflection, Match and Identity contexts, and no context folder shall import from another except from the Shared Kernel.
+- **IKI-34-R16** (Ubiquitous) The client's Reflection context shall hold the SoloGame aggregate with every rule of the solo game, changed only through methods on its root as IKI-34-R4 requires.
+- **IKI-34-R17** (Ubiquitous) The client's Match context shall hold a read model of the room, built only from the snapshots and events the server sends, and shall decide no outcome of a match.
+- **IKI-34-R18** (Ubiquitous) The client's Match context may check a command before it is sent, using the Shared Kernel and the limits in the latest snapshot, only so that a player sees a problem sooner; the server's answer shall always be the one shown as final.
+- **IKI-34-R19** (Ubiquitous) The client's value objects shall be immutable, compared by value and impossible to construct in an invalid state, as IKI-34-R5 requires of the server's.
+- **IKI-34-R20** (Ubiquitous) The client's application layer shall hold one use case for each command a player can give, and each use case shall call the domain and the interfaces of the domain layer and nothing else.
+- **IKI-34-R21** (Ubiquitous) The client's domain layer shall define the interfaces through which games are saved and the server is reached, and the infrastructure layer shall implement them.
+- **IKI-34-R22** (Ubiquitous) Stores, components and views shall hold no rule of the game, and shall reach the domain only through use cases and the read model.
+- **IKI-34-R23** (Unwanted behaviour) If a term names different things in the C# and the TypeScript code, or one thing has different names, then the architecture test of the side that departs from the ubiquitous language table shall fail.
 
 ### Ubiquitous language
 
@@ -103,6 +119,28 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | `Ikigai.Infrastructure` | Infrastructure | Cosmos DB repositories, clock, random source, token service | Domain, Application |
 | `Ikigai.Api` | Adapters | `MatchHub`, REST controllers, deadline background service, start-up | Application, Infrastructure |
 | `Ikigai.Domain.Tests`, `Ikigai.Api.Tests` | Tests | Unit and integration tests (IKI-28) | as needed |
+
+### Layering of the web client
+
+| Folder under `web/src` | Layer | Contains | May import |
+|---|---|---|---|
+| `domain/shared/` | Domain | Circle, CircleSet, Region, CardText | nothing |
+| `domain/reflection/` | Domain | SoloGame aggregate, SoloCard, DeckBuilder, the `SoloGameRepository` interface | `domain/shared` |
+| `domain/match/` | Domain | RoomView read model, its hand, board and score views, pre-send checks, the `MatchGateway` interface | `domain/shared` |
+| `domain/identity/` | Domain | PlayerId, the `IdentityProvider` interface | `domain/shared` |
+| `application/` | Application | Use cases, one per command; the Pinia stores that hold what the screens show; `Clock` and `RandomSource` interfaces | Domain |
+| `infrastructure/` | Infrastructure | REST client, SignalR connection, local cache, identity storage, and the demo-mode stand-in (IKI-51), each implementing a domain interface | Domain, Application |
+| `presentation/` | Presentation | Components, views, router, messages | Application, Domain types |
+| `data/` | Content | Deck cards, prompts, friend prompts | nothing |
+
+### What each side owns
+
+| Context | Game server (C#) | Web client (TypeScript) |
+|---|---|---|
+| Shared Kernel | Full implementation | Full implementation, kept identical by shared test cases (IKI-34-R11) |
+| Reflection | Checks a saved solo game with the same rules (IKI-11-R6) | Owns the rules: the SoloGame aggregate runs in the browser |
+| Match | Owns the rules: the Room aggregate is the only place a match changes | Read model and pre-send checks only (IKI-34-R17, IKI-34-R18) |
+| Identity | Issues and checks player tokens | Stores the token and presents it |
 
 ## Diagram
 
@@ -366,7 +404,56 @@ classDiagram
   IRoomRepository ..> Room
 ```
 
-Layers and the flow of a command:
+Layers of the web client and the flow of a command:
+
+```mermaid
+classDiagram
+  class BuildingView {
+    <<presentation>>
+  }
+  class RoomStore {
+    <<application>>
+    +RoomView room
+    +ConnectionState connection
+  }
+  class PlaceCard {
+    <<use case>>
+    +execute(cardId, circles) CommandResult
+  }
+  class RoomView {
+    <<domain read model>>
+    +Phase phase
+    +HandView hand
+    +BoardView board
+    +apply(event) RoomView
+    +canPlace(cardId, circleSet) Check
+  }
+  class CircleSet {
+    <<value object>>
+  }
+  class MatchGateway {
+    <<domain interface>>
+    +send(command) CommandResult
+    +onEvent(handler)
+  }
+  class SignalRMatchGateway {
+    <<infrastructure>>
+  }
+  class DemoMatchGateway {
+    <<demo infrastructure>>
+  }
+  BuildingView ..> RoomStore : reads
+  BuildingView ..> PlaceCard : calls
+  PlaceCard ..> RoomView : pre-send check
+  PlaceCard ..> MatchGateway : sends
+  PlaceCard ..> RoomStore : updates
+  RoomStore *-- RoomView
+  RoomView ..> CircleSet
+  SignalRMatchGateway ..|> MatchGateway
+  DemoMatchGateway ..|> MatchGateway
+```
+
+Layers of the server and the flow of a command:
 
 ```mermaid
 classDiagram
@@ -427,10 +514,20 @@ classDiagram
 - Given a fixed random source and clock, then `SlotAllocator` and `DeckBuilder` return the same result on every run (IKI-34-R12).
 - Given any command handler, then it loads and saves exactly one aggregate (IKI-34-R9).
 - Given the names of public domain types and methods, then each appears in or is built from the ubiquitous language table (IKI-34-R1).
+- Given the client's `domain` folder, then a lint rule fails the build if a file in it imports `vue`, `pinia`, a browser global, or anything from `application`, `infrastructure` or `presentation` (IKI-34-R14).
+- Given `domain/match`, then a lint rule fails the build if it imports from `domain/reflection` or `domain/identity` (IKI-34-R15).
+- Given the solo game with the network turned off, then every solo scenario of IKI-2 to IKI-10 still passes, because the rules are in the client's Reflection context (IKI-34-R16).
+- Given a room snapshot and a list of events, when they are applied to RoomView, then the result equals the server's next snapshot for that player, and RoomView has no method that scores, deals or advances a phase (IKI-34-R17).
+- Given a card placed beyond the choice limit, when the pre-send check passes it by mistake, then the server's `ChoiceLimitReached` is what the player sees and the board is unchanged (IKI-34-R18).
+- Given `CircleSet.of` with no circles in TypeScript, then construction fails as it does in C# (IKI-34-R19).
+- Given any component or store, then it contains no comparison against a rule number such as the choice limit or the 80-character limit; those live in the domain layer (IKI-34-R22).
+- Given the public type names of the C# and TypeScript domain layers, then an architecture test on each side fails for a name that is not in the ubiquitous language table (IKI-34-R23).
 
 ## Notes and open questions
 
 - Match is an entity inside the Room aggregate, not a separate aggregate, because every match rule needs the room's players and phase, and the two are stored and versioned as one document (IKI-32).
-- Reflection rules run in the browser (TypeScript, `web/src/domain`) so the solo game works offline; the server validates saved solo games with the same rules in C# (IKI-11-R6).
+- Reflection rules run in the browser (TypeScript, `web/src/domain/reflection`) so the solo game works offline; the server validates saved solo games with the same rules in C# (IKI-11-R6).
 - The Print context is a supporting context with no aggregates of its own.
+- The client does not copy the Room aggregate. Two copies of the match rules would drift apart, and the server must decide in any case (IKI-25). The client's Match context is therefore a read model, and the only match logic it runs is the pre-send checks, which use Shared Kernel rules that are already kept identical on both sides.
+- Pinia stores are application state, not domain objects: a store holds the current SoloGame or RoomView and exposes it to the screens, and the use cases are the only code that replaces what a store holds.
 - Open question: if matches become long-lived or rooms host many matches, Match may need to become its own aggregate.

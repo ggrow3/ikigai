@@ -77,7 +77,7 @@ Story points total 242 across 47 stories and tasks.
 
 | Diagram | Ticket |
 |---|---|
-| Class diagrams: Shared Kernel and Reflection, Match, layers | IKI-34 |
+| Class diagrams: Shared Kernel and Reflection, Match, layers of the server and of the client | IKI-34 |
 | DDD context map | IKI-34 |
 | Azure infrastructure diagram and provisioning steps | IKI-31 |
 | Runtime architecture and SignalR negotiate sequence | IKI-15 |
@@ -97,7 +97,7 @@ Story points total 242 across 47 stories and tasks.
 | How Ikigai uses the standalone EARS translator and its visualiser | IKI-52 |
 | Data model (entity relationship) and concurrency sequence | IKI-32 |
 | Hub contract types | IKI-16 |
-| Vue module dependencies and store classes | IKI-30 |
+| Vue layer dependencies, stores and use cases | IKI-30 |
 | Tabletop game flow | IKI-38 |
 
 ## Suggested build order

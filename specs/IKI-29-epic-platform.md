@@ -13,7 +13,7 @@
 
 ## Summary
 
-The foundation both game epics stand on: a Vue and TypeScript web application, a .NET (C#) backend designed with domain-driven design, low-cost hosting on Azure with the game server's own SignalR hub holding persistent connections, and a low-cost NoSQL store.
+The foundation both game epics stand on: a Vue and TypeScript web application, a .NET (C#) backend, both designed with domain-driven design from one domain model, low-cost hosting on Azure with the game server's own SignalR hub holding persistent connections, and a low-cost NoSQL store.
 
 ## User story
 
@@ -21,13 +21,14 @@ As the owner of the game, I want a small, cheap, well-structured platform, so th
 
 ## Requirements (EARS)
 
-- **IKI-29-R1** (Ubiquitous) The web client shall be a Vue 3 and TypeScript application built with Vite into static files (IKI-30).
+- **IKI-29-R1** (Ubiquitous) The web client shall be a Vue 3 and TypeScript application built with Vite into static files, structured by the domain model in IKI-34 (IKI-30).
 - **IKI-29-R2** (Ubiquitous) The backend shall be a .NET (C#) ASP.NET Core application structured by the domain model in IKI-34.
 - **IKI-29-R3** (Ubiquitous) All production resources shall run on Azure and shall be created from infrastructure-as-code in the repository (IKI-31).
 - **IKI-29-R4** (Ubiquitous) Persistent client connections shall be held by the game server's SignalR hub, with Azure SignalR Service as an option that configuration turns on for scale (IKI-15).
 - **IKI-29-R5** (Ubiquitous) All persistent data shall be stored in one NoSQL database chosen for low cost at low traffic (IKI-32).
 - **IKI-29-R6** (Ubiquitous) Players shall be identified anonymously, without accounts (IKI-33).
 - **IKI-29-R7** (Ubiquitous) A developer shall be able to run the whole system on one machine without an Azure subscription.
+- **IKI-29-R8** (Ubiquitous) Both the backend and the web client shall be designed with domain-driven design, sharing one ubiquitous language and one set of bounded contexts (IKI-34-R13).
 
 ## Diagram
 
