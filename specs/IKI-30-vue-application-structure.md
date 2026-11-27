@@ -154,4 +154,4 @@ classDiagram
 ## Notes and open questions
 
 - This replaces the single-file delivery of the prototype. The prototype is kept only as a reference.
-- Open question: is a component library wanted, or hand-written styles carried over from the prototype? This ticket assumes the prototype's styles are carried over.
+- Open question: is a component library wanted, or hand-written styles carried over from the prototype? This ticket assumes the prototype's styles are carried over, as the design tokens of IKI-53.

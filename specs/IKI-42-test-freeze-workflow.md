@@ -53,6 +53,7 @@ As a reviewer, I want to know that the tests were written from the requirement a
 
 - **IKI-42-R17** (Ubiquitous) Freezing shall apply to example tests, FsCheck properties (IKI-44), the shared rule cases (IKI-28-R5), the Z3 proof files (IKI-45), and the formal specification files and generated test cases (IKI-46).
 - **IKI-42-R18** (Ubiquitous) Test helpers, builders and fixtures used by frozen tests shall be frozen with them.
+- **IKI-42-R19** (Ubiquitous) Screen journey tests and saved diagram images (IKI-28-R9, IKI-28-R15) shall be exempt from being merged before the implementation they test, shall be written when IKI-28-R12 says, and shall be frozen from the moment they are merged.
 
 ### Path classification
 

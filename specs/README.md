@@ -68,8 +68,9 @@ Each ticket has the same sections: a field table, Summary, User story, Requireme
 | [IKI-50](IKI-50-dynamic-rule-sets.md) | Story | Dynamic rule sets injected into the game | IKI-29 | To Do | 5 |
 | [IKI-51](IKI-51-fast-ui-feedback-delivery-slices.md) | Story | Fast UI feedback — delivery slices, demo mode and previews | IKI-29 | To Do | 5 |
 | [IKI-52](IKI-52-ears-translator-standalone-project.md) | Story | EARS translator as a standalone project with its own visualiser | IKI-41 | In Progress | 5 |
+| [IKI-53](IKI-53-visual-design-tokens-and-style-guide.md) | Story | Visual design — tokens, style guide and review | IKI-29 | To Do | 5 |
 
-Story points total 242 across 47 stories and tasks.
+Story points total 247 across 48 stories and tasks.
 
 **Order of work:** follow the delivery slices in IKI-51, which put something visible in the browser at every step.
 
@@ -95,6 +96,7 @@ Story points total 242 across 47 stories and tasks.
 | Rule set interface and how a rule set is validated before use | IKI-50 |
 | Delivery slices, demo mode and the feedback loop | IKI-51 |
 | How Ikigai uses the standalone EARS translator and its visualiser | IKI-52 |
+| How tokens, the style guide and review keep the screens consistent | IKI-53 |
 | Data model (entity relationship) and concurrency sequence | IKI-32 |
 | Hub contract types | IKI-16 |
 | Vue layer dependencies, stores and use cases | IKI-30 |
@@ -107,6 +109,7 @@ flowchart LR
   subgraph P["Platform IKI-29"]
     I34["IKI-34 Domain model"]
     I30["IKI-30 Vue app"]
+    I53["IKI-53 Visual design"]
     I32["IKI-32 NoSQL store"]
     I33["IKI-33 Identity"]
     I31["IKI-31 Azure infrastructure"]

@@ -25,7 +25,7 @@ Each slice is delivered in this order and is done when the "What you can see" co
 
 | Slice | What you can see and click | Tickets | Needs a server |
 |---|---|---|---|
-| 0 | The application shell, navigation, and a gallery listing every planned screen as a placeholder | IKI-30 | No |
+| 0 | The application shell, navigation, a gallery listing every planned screen as a placeholder, and the style guide page with the tokens | IKI-30, IKI-53 | No |
 | 1 | Solo: start a game and sort dealt cards into the four circles | IKI-2, IKI-3, IKI-4, IKI-8 | No |
 | 2 | Solo: the results diagram and summary | IKI-9, IKI-10 | No |
 | 3 | Solo: prompt cards, own cards, undo, friend round, keyboard and layout | IKI-5, IKI-6, IKI-7, IKI-12 | No |
@@ -121,6 +121,7 @@ flowchart LR
 
 ## Notes and open questions
 
+- A screen is accepted in a preview only after the visual review of IKI-53-R17, and its screen journeys are written then (IKI-28-R12).
 - This ticket changes the order of work, not what is built. No rule or screen in another ticket changes.
 - The solo game (slices 1 to 3) needs no sign-in step and no server call to be seen: the anonymous identity (IKI-33) is only needed once games are saved in slice 6, and the stand-in supplies a fixed one before then.
 - Previews use the preview environments of Azure Static Web Apps (IKI-31). They are the one Azure resource needed before slice 7, and they hold no player data because demo mode stores nothing on a server.
