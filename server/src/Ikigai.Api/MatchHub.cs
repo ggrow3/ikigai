@@ -21,6 +21,8 @@ public sealed class ConnectionRegistry
         return (entry.Player, entry.Room, !_connections.Values.Any(other => other == entry));
     }
 
+    public bool Has(string connectionId) => _connections.ContainsKey(connectionId);
+
     public IReadOnlyList<string> ConnectionsOf(PlayerId player, RoomCode room) =>
         _connections.Where(c => c.Value == (player, room)).Select(c => c.Key).ToList();
 }
@@ -70,12 +72,13 @@ public sealed class MatchHub(
     ConnectionRegistry connections, CreateRoomHandler createRoom, JoinRoomHandler joinRoom, RejoinHandler rejoin, LeaveRoomHandler leaveRoom,
     UpdateSettingsHandler updateSettings, RemovePlayerHandler removePlayer, StartMatchHandler startMatch, SaveSlotHandler saveSlot,
     SetReadyHandler setReady, PlaceCardHandler placeCard, SubmitBoardHandler submitBoard, CastVoteHandler castVote, NextRevealHandler nextReveal,
-    RemoveCardHandler removeCard, PlayAgainHandler playAgain, MarkConnectionHandler markConnection) : Hub
+    RemoveCardHandler removeCard, PlayAgainHandler playAgain, MarkConnectionHandler markConnection, IRoomRepository rooms) : Hub
 {
     private const string RoomKey = "room";
 
     private PlayerId Caller => new(Context.UserIdentifier ?? throw new HubException("No player."));
-    private RoomCode? Room => Context.Items.TryGetValue(RoomKey, out var room) ? (RoomCode?)room : null;
+    /// <summary>The room this connection is in. A connection whose seat has moved to a newer one is in no room (IKI-24-R12).</summary>
+    private RoomCode? Room => Context.Items.TryGetValue(RoomKey, out var room) && connections.Has(Context.ConnectionId) ? (RoomCode?)room : null;
 
     private static readonly Task<CommandResult> NoRoom = Task.FromResult(Refusals.Command(ErrorCode.RoomNotFound));
 
@@ -159,6 +162,18 @@ public sealed class MatchHub(
     {
         if (!RoomCode.TryCreate(roomCode, out var code)) return;
         if (Room is { } before && before != code) await Exit();
+        // The same player in a second tab: the seat moves to this connection, and the older one is told (IKI-24-R12).
+        var olderOnes = connections.ConnectionsOf(Caller, code).Where(id => id != Context.ConnectionId).ToList();
+        if (olderOnes.Count > 0)
+        {
+            var version = (await rooms.Get(code))?.Version ?? 0;
+            foreach (var older in olderOnes)
+            {
+                connections.Remove(older);
+                await Groups.RemoveFromGroupAsync(older, code.Value);
+                await Clients.Client(older).SendAsync("ConnectionReplaced", new ConnectionReplacedEvent(version, code.Value));
+            }
+        }
         Context.Items[RoomKey] = code;
         connections.Add(Context.ConnectionId, Caller, code);
         await Groups.AddToGroupAsync(Context.ConnectionId, code.Value);

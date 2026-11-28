@@ -7,6 +7,8 @@ import { DemoMatchServer, type Scheduler } from './demo/demoMatchServer';
 import { IdentityClient, identityKey } from './identityClient';
 import { LocalSoloGameRepository } from './localSoloGameRepository';
 import { SignalRMatchGateway } from './signalRMatchGateway';
+import { SoloGameApi } from './soloGameApi';
+import { SyncedSoloGameRepository } from './syncedSoloGameRepository';
 
 export interface Settings {
   demo: boolean;
@@ -31,18 +33,20 @@ const timers: Scheduler = {
 };
 
 /**
- * Chooses what stands behind each port (IKI-30-R11). The solo game is kept in the browser. In demo mode the match
- * hub is the in-memory stand-in, which also supplies the demo controls (IKI-51-R4). Otherwise it is the real hub,
- * reached with this browser's anonymous identity (IKI-33), and there are no demo controls. `seat` names one of
+ * Chooses what stands behind each port (IKI-30-R11). In demo mode the solo game is kept in the browser only, and
+ * the match hub is the in-memory stand-in, which also supplies the demo controls (IKI-51-R4). Otherwise the solo
+ * game is kept in the browser and saved to the server (IKI-11), the match hub is the real one, both reached with
+ * this browser's anonymous identity (IKI-33), and there are no demo controls. `seat` names one of
  * several identities in the same browser, for trying a match in several tabs.
  */
 export function createPorts(storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>, settings: Settings = { demo: true, apiBaseUrl: '', hubBaseUrl: '' }, seat: string | null = null): Ports {
   const random = { next: () => Math.random() };
-  const soloGames = new LocalSoloGameRepository(storage);
+  const kept = new LocalSoloGameRepository(storage);
   if (settings.demo) {
     const demo = new DemoMatchServer({ random, now: () => new Date(), scheduler: timers });
-    return { soloGames, random, match: demo, demo };
+    return { soloGames: kept, random, match: demo, demo };
   }
   const identity = new IdentityClient(settings.apiBaseUrl, storage, identityKey(seat));
-  return { soloGames, random, match: new SignalRMatchGateway(settings.hubBaseUrl, identity) };
+  const soloGames = new SyncedSoloGameRepository(kept, new SoloGameApi(settings.apiBaseUrl, identity), storage, timers);
+  return { soloGames, soloSync: soloGames, random, match: new SignalRMatchGateway(settings.hubBaseUrl, identity) };
 }

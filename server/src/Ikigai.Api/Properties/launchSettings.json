@@ -3,7 +3,7 @@
     "local": {
       "commandName": "Project",
       "applicationUrl": "http://localhost:5080",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "Store__Kind": "file" }
     }
   }
 }

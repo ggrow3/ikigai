@@ -5,6 +5,7 @@ using Ikigai.Api;
 using Ikigai.Application;
 using Ikigai.Domain.Identity;
 using Ikigai.Domain.Matches;
+using Ikigai.Domain.Reflection;
 using Ikigai.Domain.Shared;
 using Ikigai.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -20,15 +21,33 @@ if (builder.Configuration.GetValue("Server:Instances", 1) > 1)
 var services = builder.Services;
 services.AddSingleton<IClock, SystemClock>();
 services.AddSingleton<IRandomSource, SystemRandom>();
-services.AddSingleton<IRoomRepository, InMemoryRoomRepository>();
-services.AddSingleton<IPlayerRepository, InMemoryPlayerRepository>();
+
+// Where documents are kept is chosen here and nowhere else (IKI-32-R9): in memory, or in files under a folder so
+// that games outlive a restart on one machine. The Cosmos DB store comes with the Azure slice.
+var storeKind = builder.Configuration.GetValue("Store:Kind", "memory")!.ToLowerInvariant();
+var dataFolder = Path.GetFullPath(builder.Configuration.GetValue("Store:Path", ".data")!, builder.Environment.ContentRootPath);
+services.AddSingleton<IDocumentStore>(provider => storeKind switch
+{
+    "memory" => new MemoryDocumentStore(provider.GetRequiredService<IClock>()),
+    "file" => new FileDocumentStore(dataFolder, provider.GetRequiredService<IClock>()),
+    _ => throw new InvalidOperationException($"Store:Kind is '{storeKind}'. This build knows 'memory' and 'file'."),
+});
+services.AddSingleton<DocumentRoomRepository>();
+services.AddSingleton<IRoomRepository>(provider => provider.GetRequiredService<DocumentRoomRepository>());
+services.AddSingleton<IPlayerRepository, DocumentPlayerRepository>();
+services.AddSingleton<ISoloGameRepository, DocumentSoloGameRepository>();
+services.AddSingleton<SoloGameService>();
 services.AddSingleton<IEventPublisher, SignalREventPublisher>();
 services.AddSingleton<ConnectionRegistry>();
 services.AddSingleton<RoomCommandPipeline>();
 foreach (var handler in typeof(RoomCommandPipeline).Assembly.GetTypes().Where(t => t.IsClass && t.Name.EndsWith("Handler", StringComparison.Ordinal)))
     services.AddSingleton(handler);
 
-var tokens = new TokenService(builder.Configuration.GetSection("Identity").Get<TokenOptions>() ?? new TokenOptions(), new SystemClock());
+var tokenOptions = builder.Configuration.GetSection("Identity").Get<TokenOptions>() ?? new TokenOptions();
+// With the file store and no key configured, the key is made once and kept beside the data, so that players are
+// still known after a restart. It never enters source control (IKI-33-R8).
+if (storeKind == "file" && tokenOptions.SigningKeys.Length == 0) tokenOptions.SigningKeys = [LocalSigningKey.Ensure(dataFolder)];
+var tokens = new TokenService(tokenOptions, new SystemClock());
 services.AddSingleton(tokens);
 services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
 {
@@ -93,7 +112,40 @@ app.MapGet("/api/identity", async (HttpContext http, IPlayerRepository players, 
     return Results.Ok(new IdentityResponse(id.Value, token, expiresAt));
 }).RequireAuthorization();
 
+// The saved solo game of the caller: one for each player (IKI-11). The player is taken from the token only.
+const int LargestSoloGame = 2_000_000;
+static PlayerId CallerOf(HttpContext http) => new(http.User.FindFirst("sub")!.Value);
+
+app.MapGet("/api/games/solo", async (HttpContext http, SoloGameService games) =>
+    await games.Get(CallerOf(http)) is { } game ? Results.Text(game, "application/json") : Results.NotFound()).RequireAuthorization();
+
+app.MapPut("/api/games/solo", async (HttpContext http, SoloGameService games) =>
+{
+    if (http.Request.ContentLength is null or > LargestSoloGame) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+    try
+    {
+        using var body = await System.Text.Json.JsonDocument.ParseAsync(http.Request.Body);
+        // A game that fails the checks is refused and nothing is stored (IKI-11-R6).
+        return await games.Save(CallerOf(http), body.RootElement) ? Results.NoContent() : Results.BadRequest();
+    }
+    catch (System.Text.Json.JsonException)
+    {
+        return Results.BadRequest();
+    }
+}).RequireAuthorization();
+
+app.MapDelete("/api/games/solo", async (HttpContext http, SoloGameService games) =>
+{
+    await games.Erase(CallerOf(http));
+    return Results.NoContent();
+}).RequireAuthorization();
+
 app.MapHub<MatchHub>("/hubs/match");
+
+// This server holds every connection itself, so when it starts nobody is connected. Each stored room is told so:
+// its players have their grace periods from now, and its timers are watched again (IKI-15-R9, IKI-24-R3).
+foreach (var code in await app.Services.GetRequiredService<DocumentRoomRepository>().All())
+    await app.Services.GetRequiredService<MarkEveryoneGoneHandler>().Handle(new MarkEveryoneGoneCommand(code));
 
 app.Run();
 

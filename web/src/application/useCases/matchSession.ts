@@ -28,9 +28,18 @@ export async function reach<T>(ask: (gateway: MatchGateway) => Promise<T>): Prom
   try {
     return await ask(gateway);
   } catch {
-    useRoomStore().connected('disconnected');
+    // A connection that is already being tried again, or whose seat has moved, goes on saying so.
+    const store = useRoomStore();
+    if (store.connection === 'connected') store.connected('disconnected');
     return null;
   }
+}
+
+const whenReceived: (() => Promise<void>)[] = [];
+
+/** Asks to be run each time the room is received whole, which is what happens when a connection comes back (IKI-16-R5). */
+export function afterRoomReceived(run: () => Promise<void>): void {
+  whenReceived.push(run);
 }
 
 /**
@@ -39,7 +48,14 @@ export async function reach<T>(ask: (gateway: MatchGateway) => Promise<T>): Prom
  */
 export function receiveRoomEvent(event: RoomEvent): void {
   const store = useRoomStore();
-  if (event.type === 'RoomSnapshot') return store.replace(RoomView.fromSnapshot(event.snapshot));
+  if (event.type === 'RoomSnapshot') {
+    // The server's clock is measured against this device's whenever a snapshot arrives (IKI-24-R2).
+    const serverTime = event.snapshot.serverTime ? Date.parse(event.snapshot.serverTime) : NaN;
+    if (!Number.isNaN(serverTime)) store.clockAhead(serverTime - Date.now());
+    store.replace(RoomView.fromSnapshot(event.snapshot));
+    for (const run of whenReceived) void run();
+    return;
+  }
   if (!store.room) return;
   const next = store.room.apply(event);
   if (next) store.replace(next);

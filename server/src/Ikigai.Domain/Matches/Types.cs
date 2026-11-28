@@ -48,6 +48,7 @@ public enum ErrorCode
     CardNotOnBoard,
     TooFewPlayers,
     RateLimited,
+    TryAgain,
 }
 
 /// <summary>Why a method refused to change the room. The room is unchanged (IKI-34-R7).</summary>
@@ -124,6 +125,9 @@ public sealed class SeatedPlayer(PlayerId id, DisplayName name, int seat, bool s
     public DisplayName Name { get; } = name;
     public int Seat { get; } = seat;
     public bool Connected { get; internal set; } = true;
+
+    /// <summary>When their connection went, or null while they are connected (IKI-24-R4).</summary>
+    public DateTimeOffset? DisconnectedAt { get; internal set; }
     public bool Ready { get; internal set; }
 
     /// <summary>Someone who joined after the match started. They play from the next match (IKI-40-R17).</summary>
@@ -210,16 +214,35 @@ public sealed record VotingBoardAdvanced : DomainEvent;
 public sealed record CardRemoved(string Card) : DomainEvent;
 public sealed record BoardRevealed : DomainEvent;
 public sealed record MatchScored : DomainEvent;
+public sealed record MatchEndedEarly : DomainEvent;
 public sealed record RoomClosed(string Reason) : DomainEvent;
+
+// A room written down whole, as plain data (IKI-34-R8). The store keeps this and nothing else; Room.Restore reads
+// it back. These types hold no rule.
+public sealed record PlayerState(string Id, string Name, int Seat, bool Connected, bool Ready, bool Spectator, DateTimeOffset? DisconnectedAt);
+public sealed record SlotState(string Id, string Author, string Subject, Circle Circle, string Text);
+public sealed record CardState(string Id, string Author, string Subject, Circle SuggestedCircle, string Text, IReadOnlyList<Circle>? Circles, bool Removed);
+public sealed record BoardState(string Subject, int ChoiceLimit, bool Submitted);
+public sealed record VoteState(string Voter, string Subject, VoteCategory Category, string Card);
+public sealed record MatchState(
+    Variant Variant, IReadOnlyList<PlayerState> Players, IReadOnlyList<SlotState> Slots, IReadOnlyList<CardState> Cards, IReadOnlyList<BoardState> Boards,
+    IReadOnlyList<VoteState> Votes, IReadOnlyList<string> VotingOrder, int VotingIndex, int RevealIndex, bool Scored);
+public sealed record RoomState(
+    string Code, int Version, Phase Phase, DateTimeOffset? Deadline, string HostId, MatchSettings Settings, IReadOnlyList<PlayerState> Players, int NextSeat,
+    MatchState? Match, DateTimeOffset LastActivity, DateTimeOffset? ShortSince);
+
+/// <summary>Another server instance saved the room first, so this change was made to an old copy (IKI-32-R5).</summary>
+public sealed class RoomChangedElsewhereException() : Exception("The room was changed by someone else first.");
 
 /// <summary>Where rooms are kept. Each is loaded and saved whole (IKI-34-R8). The infrastructure layer implements it.</summary>
 public interface IRoomRepository
 {
     Task<Room?> Get(RoomCode code);
     Task<bool> Add(Room room);
+    /// <summary>Saves a room that was loaded at a version. Throws RoomChangedElsewhereException if the stored room has moved on since (IKI-32-R4).</summary>
     Task Save(Room room, int expectedVersion);
     Task Remove(RoomCode code);
 
-    /// <summary>The rooms whose phase timer has run out.</summary>
+    /// <summary>The rooms that need looking at: a phase timer or a grace period has run out (IKI-24-R3).</summary>
     Task<IReadOnlyList<RoomCode>> FindDue(DateTimeOffset now);
 }

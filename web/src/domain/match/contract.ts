@@ -11,7 +11,7 @@ export const voteCategories: readonly VoteCategory[] = ['funniest', 'accurate'];
 
 export type ErrorCode =
   | 'RoomNotFound' | 'RoomFull' | 'NameTaken' | 'NameInvalid' | 'NotHost' | 'WrongPhase' | 'NotYourSlot' | 'NotYourCard'
-  | 'TextInvalid' | 'CircleInvalid' | 'ChoiceLimitReached' | 'OwnCardVote' | 'CardNotOnBoard' | 'TooFewPlayers' | 'RateLimited';
+  | 'TextInvalid' | 'CircleInvalid' | 'ChoiceLimitReached' | 'OwnCardVote' | 'CardNotOnBoard' | 'TooFewPlayers' | 'RateLimited' | 'TryAgain';
 
 /** The answer to a command (IKI-16-R3, IKI-16-R4). */
 export type CommandResult = { ok: true } | { ok: false; errorCode: ErrorCode; message: string };
@@ -148,6 +148,11 @@ export interface RoomSnapshot {
   voting: VotingBoardDto | null;
   reveal: RevealedBoardDto | null;
   scores: ScoresDto | null;
+  /**
+   * The server's clock when it made the snapshot, in UTC, so that the countdown does not depend on this device's
+   * clock (IKI-24-R2). The demo stand-in leaves it out: its clock is this device's.
+   */
+  serverTime?: string;
 }
 
 /** What the server sends. Every event carries the room's version (IKI-16-R6). */
@@ -168,6 +173,8 @@ export type RoomEvent = { version: number } & (
   | { type: 'CardRemoved'; cardId: string }
   | { type: 'ScoresPublished'; scores: ScoresDto }
   | { type: 'RoomClosed'; reason: string }
+  // Sent to one connection only: the same player has opened the room elsewhere, and the seat has moved there (IKI-24-R12).
+  | { type: 'ConnectionReplaced'; roomCode: string }
 );
 export type RoomEventType = RoomEvent['type'];
 
@@ -175,7 +182,12 @@ export type RoomEventType = RoomEvent['type'];
 export const roomEventTypes: readonly RoomEventType[] = [
   'RoomSnapshot', 'PlayerJoined', 'PlayerLeft', 'PlayerConnectionChanged', 'HostChanged', 'SettingsChanged', 'PhaseChanged', 'SlotsAssigned',
   'ProgressChanged', 'HandDealt', 'VotingBoardShown', 'VoteProgressChanged', 'BoardRevealed', 'CardRemoved', 'ScoresPublished', 'RoomClosed',
+  'ConnectionReplaced',
 ];
 
-/** Whether the server can be reached: connected, trying again after a drop, or given up (IKI-15-R3). */
-export type ConnectionState = 'connected' | 'reconnecting' | 'disconnected';
+/**
+ * Whether the server can be reached: connected, trying again after a drop, or given up (IKI-15-R3). "replaced"
+ * means the same player has opened the room in another tab, which now has the seat (IKI-24-R12).
+ */
+export type ConnectionState = 'connected' | 'reconnecting' | 'disconnected' | 'replaced';
+

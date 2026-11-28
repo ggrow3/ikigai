@@ -217,6 +217,8 @@ export class RoomView {
         };
       case 'RoomClosed':
         return { closed: event.reason };
+      case 'ConnectionReplaced':
+        return {}; // The room is as it was; it is this connection that has lost its seat (IKI-24-R12).
     }
   }
 }

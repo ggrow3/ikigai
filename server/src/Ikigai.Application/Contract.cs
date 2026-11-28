@@ -43,11 +43,14 @@ public sealed record AwardsDto(AwardDto[] Funniest, AwardDto[] Accurate);
 
 public sealed record ScoresDto(ScoreRowDto[] Leaderboard, AwardsDto Awards);
 
-/// <summary>The whole room as one player may see it (IKI-16-R5).</summary>
+/// <summary>
+/// The whole room as one player may see it (IKI-16-R5). ServerTime is the server's clock when it was made, so that
+/// the client can count down to the deadline whatever its own clock says (IKI-24-R2).
+/// </summary>
 public sealed record RoomSnapshot(
     string RoomCode, int Version, string Phase, DateTimeOffset? Deadline, string HostId, string ViewerId, SettingsDto Settings, PlayerSummary[] Players,
     ProgressDto[] Progress, SlotDto[] MySlots, CardDto[] MyHand, int ChoiceLimit, BoardDto[] Boards, VotingBoardDto? Voting, RevealedBoardDto? Reveal,
-    ScoresDto? Scores);
+    ScoresDto? Scores, DateTimeOffset ServerTime);
 
 // The events. Each carries the room's version (IKI-16-R6). The name of the record, without "Event", is the name
 // of the event on the hub.
@@ -67,3 +70,6 @@ public sealed record BoardRevealedEvent(int Version, RevealedBoardDto Board);
 public sealed record CardRemovedEvent(int Version, string CardId);
 public sealed record ScoresPublishedEvent(int Version, ScoresDto Scores);
 public sealed record RoomClosedEvent(int Version, string Reason);
+
+/// <summary>Sent to one connection: the same player has opened the room elsewhere, and the seat has moved there (IKI-24-R12).</summary>
+public sealed record ConnectionReplacedEvent(int Version, string RoomCode);

@@ -40,6 +40,7 @@ public static class Refusals
         [ErrorCode.CardNotOnBoard] = "That card is not on this board.",
         [ErrorCode.TooFewPlayers] = "There are too few players to start. This version plays with 3 to 8.",
         [ErrorCode.RateLimited] = "Too many requests. Wait a moment.",
+        [ErrorCode.TryAgain] = "That did not go through. Try again.",
     };
 
     public static CommandResult Command(ErrorCode code) => new(false, code.ToString(), Words[code]);
@@ -61,7 +62,9 @@ public sealed class RoomCommandPipeline(IRoomRepository rooms, IEventPublisher p
 
     /// <summary>
     /// Runs one change to one room. `change` gives back the rule that refused it, or null. `afterwards` adds messages
-    /// that are not events of the room, such as a snapshot for the player who has just joined.
+    /// that are not events of the room, such as a snapshot for the player who has just joined. If another server
+    /// instance saved the room first, the room is loaded again and the change is made once more; if that fails too,
+    /// the caller is told to try again (IKI-32-R5).
     /// </summary>
     public async Task<CommandResult> Run(RoomCode code, Func<Room, RuleViolation?> change, Func<Room, IEnumerable<Outgoing>>? afterwards = null)
     {
@@ -69,13 +72,27 @@ public sealed class RoomCommandPipeline(IRoomRepository rooms, IEventPublisher p
         await gate.WaitAsync();
         try
         {
-            var room = await rooms.Get(code);
-            if (room is null) return Refusals.Command(ErrorCode.RoomNotFound);
-            var expected = room.Version;
-            var refused = change(room);
-            if (refused is not null) return Refusals.Command(refused.Code);
-            var events = room.TakeEvents();
-            if (room.Version != expected) await rooms.Save(room, expected);
+            Room? room = null;
+            IReadOnlyList<DomainEvent> events = [];
+            for (var attempt = 0; attempt < 2; attempt++)
+            {
+                room = await rooms.Get(code);
+                if (room is null) return Refusals.Command(ErrorCode.RoomNotFound);
+                var expected = room.Version;
+                var refused = change(room);
+                if (refused is not null) return Refusals.Command(refused.Code);
+                events = room.TakeEvents();
+                try
+                {
+                    if (room.Version != expected) await rooms.Save(room, expected);
+                    break;
+                }
+                catch (RoomChangedElsewhereException)
+                {
+                    room = null;
+                }
+            }
+            if (room is null) return Refusals.Command(ErrorCode.TryAgain);
             var messages = ViewBuilder.Translate(room, events).Concat(afterwards?.Invoke(room) ?? []).ToList();
             foreach (var message in messages)
             {
@@ -95,8 +112,8 @@ public sealed class RoomCommandPipeline(IRoomRepository rooms, IEventPublisher p
         }
     }
 
-    public static Outgoing SnapshotFor(Room room, PlayerId viewer) =>
-        new(viewer, "RoomSnapshot", new RoomSnapshotEvent(room.Version, ViewBuilder.SnapshotFor(room, viewer)));
+    public Outgoing SnapshotFor(Room room, PlayerId viewer) =>
+        new(viewer, "RoomSnapshot", new RoomSnapshotEvent(room.Version, ViewBuilder.SnapshotFor(room, viewer, clock.Now)));
 }
 
 public sealed record CreateRoomCommand(PlayerId Caller, string DisplayName);
@@ -116,6 +133,7 @@ public sealed record RemoveCardCommand(RoomCode Room, PlayerId Caller, string Ca
 public sealed record PlayAgainCommand(RoomCode Room, PlayerId Caller);
 public sealed record MarkConnectionCommand(RoomCode Room, PlayerId Player, bool Connected);
 public sealed record AdvanceIfDueCommand(RoomCode Room);
+public sealed record MarkEveryoneGoneCommand(RoomCode Room);
 
 public sealed class CreateRoomHandler(RoomCommandPipeline pipeline, IEventPublisher publisher)
 {
@@ -127,7 +145,7 @@ public sealed class CreateRoomHandler(RoomCommandPipeline pipeline, IEventPublis
         {
             var room = Room.Create(RoomCode.Generate(pipeline.Random), command.Caller, name, pipeline.Clock.Now);
             if (!await pipeline.Rooms.Add(room)) continue;
-            var snapshot = RoomCommandPipeline.SnapshotFor(room, command.Caller);
+            var snapshot = pipeline.SnapshotFor(room, command.Caller);
             await publisher.ToPlayer(command.Caller, snapshot.Name, snapshot.Payload);
             return new RoomResult(true, room.Code.Value);
         }
@@ -150,7 +168,7 @@ public sealed class JoinRoomHandler(RoomCommandPipeline pipeline)
                 if (refused is null) room.MarkConnection(command.Caller, true, pipeline.Random, pipeline.Clock.Now);
                 return refused;
             },
-            room => [RoomCommandPipeline.SnapshotFor(room, command.Caller)]);
+            room => [pipeline.SnapshotFor(room, command.Caller)]);
         return result.Ok ? new RoomResult(true, code.Value) : new RoomResult(false, null, result.ErrorCode, result.Message);
     }
 }
@@ -169,7 +187,7 @@ public sealed class RejoinHandler(RoomCommandPipeline pipeline)
                 room.MarkConnection(command.Caller, true, pipeline.Random, pipeline.Clock.Now);
                 return null;
             },
-            room => [RoomCommandPipeline.SnapshotFor(room, command.Caller)]);
+            room => [pipeline.SnapshotFor(room, command.Caller)]);
     }
 }
 
@@ -275,6 +293,20 @@ public sealed class AdvanceIfDueHandler(RoomCommandPipeline pipeline)
     public Task<CommandResult> Handle(AdvanceIfDueCommand command) => pipeline.Run(command.Room, room =>
     {
         room.AdvanceIfDue(pipeline.Random, pipeline.Clock.Now);
+        return null;
+    });
+}
+
+public sealed class MarkEveryoneGoneHandler(RoomCommandPipeline pipeline)
+{
+    /// <summary>
+    /// Marks every player of a room as not connected. The server asks for this for each stored room when it starts:
+    /// it holds every connection itself (IKI-15-R8), so after a restart nobody is connected until they come back,
+    /// and the grace periods run from now (IKI-24-R7, IKI-24-R9).
+    /// </summary>
+    public Task<CommandResult> Handle(MarkEveryoneGoneCommand command) => pipeline.Run(command.Room, room =>
+    {
+        foreach (var player in room.Players.ToList()) room.MarkConnection(player.Id, false, pipeline.Random, pipeline.Clock.Now);
         return null;
     });
 }

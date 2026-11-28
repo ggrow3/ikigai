@@ -72,4 +72,8 @@ sequenceDiagram
 
 - The prototype saves to browser storage under the key `ikigai-game-v1`; the local cache keeps that key so prototype games carry over.
 - The saved-game shape is the prototype's state object: `v`, `phase`, `mode`, `deck`, `pos`, `cards`, `history`, `friendQueue`, `pending`, `nextId`.
+- The checks of IKI-11-R6 are written once as cases in `shared/rule-cases.json`, and the client and the API are each tested against them.
+- A game that is not a saved game at all is refused: wrong version, unknown mode, a deck or card list that is not a list or is over its limit, or a deck item that is neither a card nor a prompt. Everything else is cleaned as IKI-11-R6 says. A card whose id cannot be right is given the next free id.
+- "Newer" in IKI-11-R5 means the browser has a change the API has not yet accepted. The client notes this in browser storage when it changes the game and clears the note when the save succeeds, so no clocks are compared.
+- Export and Import are on the start screen (IKI-2).
 - Open question: should a player be able to move their game to another device (for example with a transfer code)? Not in this ticket.

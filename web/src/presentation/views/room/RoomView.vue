@@ -88,7 +88,8 @@ async function leave() {
     <div class="actions"><AppButton kind="primary" to="/play">{{ text.backToPlay }}</AppButton></div>
   </section>
 
-  <template v-else>
+  <!-- While the server cannot be reached nothing can be sent, but what has been typed stays (IKI-24-R10). -->
+  <fieldset v-else class="phase" :disabled="store.connection !== 'connected'">
     <DemoPanel v-if="app.demo" :phase="room.phase" :can-add="room.phase === 'Lobby' && room.isHost" @add-player="addSimulatedPlayer()" @jump="(phase) => jumpToPhase(phase)" />
     <p v-if="room.me.spectator && (room.phase === 'Writing' || room.phase === 'Building')" class="panel" role="status">{{ text.spectator }}</p>
     <LobbyScreen v-else-if="room.phase === 'Lobby'" :room="room" :error="store.error" @update-settings="(settings) => updateSettings(settings)"
@@ -98,5 +99,9 @@ async function leave() {
     <VotingScreen v-else-if="room.phase === 'Voting'" :room="room" :error="store.error" @vote="(category, cardId) => castVote(category, cardId)" @remove-card="(cardId) => removeCard(cardId)" />
     <RevealScreen v-else-if="room.phase === 'Reveal'" :room="room" @next="nextReveal()" @remove-card="(cardId) => removeCard(cardId)" />
     <ScoresScreen v-else :room="room" :saved="saved" @play-again="playAgain()" @save-to-solo="saved = saveBoardToSoloGame()" @leave="leave" />
-  </template>
+  </fieldset>
 </template>
+
+<style scoped>
+.phase { border: 0; margin: 0; padding: 0; min-width: 0; }
+</style>

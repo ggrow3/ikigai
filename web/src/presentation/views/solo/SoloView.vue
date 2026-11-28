@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import { useAppStore } from '@/application/stores/appStore';
 import { useSoloStore } from '@/application/stores/soloStore';
 import { answerPrompt } from '@/application/useCases/answerPrompt';
 import { discardCard } from '@/application/useCases/discardCard';
+import { exportFileName, exportSoloGame } from '@/application/useCases/exportSoloGame';
+import { importSoloGame } from '@/application/useCases/importSoloGame';
 import {
   addFriendAnswer, beginFriendAnswers, beginReview, cancelFriendRound, discardReviewedCard, endFriendTurn, keepReviewedCard,
   skipFriendQuestion, startFriendRound,
@@ -11,12 +14,15 @@ import {
 import { keepCard } from '@/application/useCases/keepCard';
 import { keepOwnCard } from '@/application/useCases/keepOwnCard';
 import { loadSoloGame } from '@/application/useCases/loadSoloGame';
+import { refreshSoloGame } from '@/application/useCases/refreshSoloGame';
 import { startSoloGame } from '@/application/useCases/startSoloGame';
 import { undoLastCard } from '@/application/useCases/undoLastCard';
+import { maxSavedGameSize } from '@/application/queries/savedGame';
 import type { Circle } from '@/domain/shared/circle';
 import FriendAnswerScreen from './FriendAnswerScreen.vue';
 import FriendPassScreen from './FriendPassScreen.vue';
 import FriendReviewScreen from './FriendReviewScreen.vue';
+import SaveNotice from './SaveNotice.vue';
 import SortingScreen from './SortingScreen.vue';
 import StartScreen from './StartScreen.vue';
 
@@ -24,7 +30,10 @@ import StartScreen from './StartScreen.vue';
 // continued. Which screen is shown follows the game's phase, so a reload during a friend round comes back to the
 // same screen (IKI-7). The screens only show and ask; every change goes through a use case (IKI-30-R4).
 const solo = useSoloStore();
+const app = useAppStore();
 loadSoloGame();
+// The game saved on the server is asked for too. What the browser has is shown meanwhile (IKI-11-R3).
+void refreshSoloGame();
 // Coming back from the results goes straight to the table.
 const playing = ref(useRoute().query.at === 'table' && solo.game !== null);
 // Writing an own card is a moment on the screen, not a part of the saved game (IKI-5-R5).
@@ -48,10 +57,28 @@ function friendRound() {
   own.value = false;
   startFriendRound();
 }
+
+// Export hands the browser a file to download (IKI-11-R7).
+function exportGame() {
+  const fileText = exportSoloGame();
+  if (fileText === null) return;
+  const address = URL.createObjectURL(new Blob([fileText], { type: 'application/json' }));
+  const link = Object.assign(document.createElement('a'), { href: address, download: exportFileName });
+  link.click();
+  URL.revokeObjectURL(address);
+}
+
+// Import replaces the game with the one in the file, if it is a saved game (IKI-11-R8, IKI-2-R6).
+const importError = ref(false);
+async function importGame(file: File) {
+  importError.value = !(file.size < maxSavedGameSize && importSoloGame(await file.text()));
+}
 </script>
 
 <template>
-  <StartScreen v-if="!playing || !game" :saved-cards="game ? game.cards.length : null" @start="start" @continue="playing = true" />
+  <SaveNotice />
+  <StartScreen v-if="!playing || !game" :saved-cards="game ? game.cards.length : null" :on-server="!app.demo" :import-error="importError"
+    @start="start" @continue="playing = true" @export="exportGame" @import="importGame" />
 
   <SortingScreen v-else-if="game.phase === 'play'" :position="game.position" :total="game.total" :item="game.current" :kept-in="game.keptIn"
     :kept-cards="game.cards.length" :own="own" :can-undo="game.canUndo"

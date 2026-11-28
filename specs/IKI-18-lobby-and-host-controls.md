@@ -57,4 +57,5 @@ stateDiagram-v2
 ## Notes and open questions
 
 - A removed player may rejoin with the code; there is no ban list.
+- The grace period of IKI-18-R7 is 60 seconds. In the Lobby a host gone that long is unseated like any other player (IKI-24-R7); during a match they keep their seat and only the role moves. While nobody else is connected the role stays where it is.
 - Open question: should guests have a "ready" indicator in the lobby?

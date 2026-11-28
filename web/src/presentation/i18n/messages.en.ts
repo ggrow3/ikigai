@@ -42,6 +42,13 @@ export const messages = {
       full: 'Full game',
       fullDetail: '45 cards · about 25 minutes',
       saved: 'Your cards are saved in this browser only. Nothing is sent anywhere.',
+      savedOnServer: 'Your cards are saved for you without an account, in this browser and on the game server.',
+      export: 'Export my cards',
+      import: 'Import saved cards',
+      notASavedGame: 'That file is not a saved Ikigai game.',
+    },
+    saving: {
+      unsaved: 'Not saved yet. Your cards are safe in this browser, and saving is being tried again.',
     },
     play: {
       cardOf: (position: number, total: number) => `Card ${position} of ${total}`,
@@ -153,6 +160,7 @@ export const messages = {
       CardNotOnBoard: 'That card is not on this board.',
       TooFewPlayers: 'There are too few players to start.',
       RateLimited: 'Too many tries. Wait a minute and try again.',
+      TryAgain: 'That did not go through. Try again.',
     },
   },
   room: {
@@ -160,6 +168,7 @@ export const messages = {
     opening: 'Opening the room…',
     reconnecting: 'The connection dropped. Trying again…',
     disconnected: 'The game server cannot be reached. Check your connection and try again.',
+    replaced: 'This game is open in another tab. Carry on there, or reload this page to play here.',
     spectator: 'You joined after the match started. You can watch from the voting round, and you play in the next match.',
     removed: 'You were removed from the room',
     closed: 'This room has closed',

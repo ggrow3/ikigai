@@ -51,7 +51,7 @@ As the owner of the game, I want storage that costs almost nothing at low traffi
   "phase": "Building",
   "deadlineUtc": "2026-11-25T19:42:00Z",
   "hostId": "p_1",
-  "settings": { "writingSeconds": 360, "buildingSeconds": 180, "votingSeconds": 45, "choiceFraction": 0.5, "showAuthors": true },
+  "settings": { "writingSeconds": 360, "buildingSeconds": 180, "votingSeconds": 45, "choicePercent": 50, "showAuthors": true },
   "players": [ { "playerId": "p_1", "displayName": "Ana", "seat": 0, "connected": true, "ready": true } ],
   "match": {
     "slots": [ { "slotId": "s_1", "authorId": "p_1", "subjectId": "p_2", "circle": "good", "text": "Fixing everyone's wifi" } ],
@@ -144,3 +144,6 @@ sequenceDiagram
 - Why Cosmos DB serverless: it bills per request and per stored gigabyte with no hourly minimum, fits whole-document aggregates, has built-in expiry, and works with managed identity. If the subscription's free-tier discount is unused, a provisioned free-tier account is an equally cheap alternative.
 - Cheaper still but more limited: Azure Table Storage. It lacks nested documents and per-item expiry, so each aggregate would be stored as a serialised blob with a cleanup job. The repository interface in IKI-34 allows that swap without touching the domain.
 - The whole room is one document because it is small (IKI-27-R6) and always read and written together.
+- For IKI-32-R9 the server has two local stores behind the same interface as the Cosmos DB one, chosen with the `Store:Kind` setting: `memory`, used by the tests, and `file`, which keeps each document as a file so that a game on one machine outlives a restart. With `file` the token signing key is made once and kept in the same folder, outside source control (IKI-33-R8). The Cosmos DB store itself is built with IKI-31, when there is an account to run it against.
+- The example document is a sketch. The stored document puts the room's own state under a `room` property, beside `id`, `roomCode`, `schemaVersion`, `deadlineUtc` and `ttl`, and also keeps when each disconnected player went (IKI-24).
+- No query is needed to find rooms whose timer has run out: each instance remembers the next time each room it has loaded needs looking at, and learns it again when a room is loaded after a restart.

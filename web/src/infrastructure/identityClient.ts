@@ -42,6 +42,17 @@ export class IdentityClient implements IdentityProvider {
     }
   }
 
+  async refused(): Promise<boolean> {
+    const stored = this.stored();
+    if (!stored) return false;
+    try {
+      const response = await this.fetcher(`${this.apiBaseUrl}/api/identity`, { headers: { Authorization: `Bearer ${stored.token}` } });
+      return response.status === 401;
+    } catch {
+      return false; // The server cannot be reached, which says nothing about the identity.
+    }
+  }
+
   private async find(): Promise<string> {
     const stored = this.stored();
     if (!stored) return this.create();

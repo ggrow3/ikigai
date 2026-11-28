@@ -82,4 +82,8 @@ sequenceDiagram
 
 - Deadlines are checked by a background service on each instance; the room document's version check (IKI-32) makes the advance happen exactly once.
 - Host handover on disconnect is specified in IKI-18-R7.
+- The room document keeps when each player's connection went, and since when fewer than 2 players have been connected, so the grace periods of IKI-24-R7 and IKI-24-R9 survive a restart. The same background service that checks deadlines checks them.
+- While one server instance holds every connection (IKI-15-R8), a server that starts again marks every player of every stored room as disconnected, and the grace periods run from then. Players are marked connected as their clients reconnect.
+- A match ended under IKI-24-R9 sends each player a fresh `RoomSnapshot`, because its boards were never revealed one at a time.
+- The older tab of IKI-24-R12 is told with the `ConnectionReplaced` event (IKI-16). Reloading it takes the seat back.
 - How a match carries on when the number of players changes is specified in IKI-40-R17 to IKI-40-R23.

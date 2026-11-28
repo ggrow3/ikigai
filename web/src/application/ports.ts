@@ -2,7 +2,7 @@
 // (IKI-30-R11), through interfaces the domain layer defines (IKI-34-R21).
 import type { Phase } from '@/domain/match/contract';
 import type { MatchGateway } from '@/domain/match/matchGateway';
-import type { SoloGameRepository } from '@/domain/reflection/soloGameRepository';
+import type { SoloGameRepository, SoloGameSync } from '@/domain/reflection/soloGameRepository';
 import type { RandomSource } from '@/domain/shared/randomSource';
 
 /** What demo mode adds: players that play on their own, and a jump to any phase (IKI-51-R6, IKI-51-R7). */
@@ -13,6 +13,8 @@ export interface DemoControls {
 
 export interface Ports {
   soloGames: SoloGameRepository;
+  /** Present when the solo game is also saved to the server (IKI-11). */
+  soloSync?: SoloGameSync;
   random: RandomSource;
   /** How the match hub is reached. Not needed by the solo game. */
   match?: MatchGateway;

@@ -28,5 +28,10 @@ export const useRoomStore = defineStore('room', () => {
   function connected(state: ConnectionState) {
     connection.value = state;
   }
-  return { room, error, connection, replace, refused, connected };
+  /** How far the server's clock is ahead of this device's, in milliseconds (IKI-24-R2). */
+  const clockOffset = ref(0);
+  function clockAhead(ms: number) {
+    clockOffset.value = ms;
+  }
+  return { room, error, connection, clockOffset, replace, refused, connected, clockAhead };
 });

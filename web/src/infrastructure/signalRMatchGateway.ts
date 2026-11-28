@@ -17,13 +17,24 @@ export interface HubLink {
 export type HubLinkFactory = (url: string, token: () => Promise<string>) => Promise<HubLink>;
 
 /**
+ * How long to wait before each new try after the connection drops: at once, then a little longer each time, then
+ * every 10 seconds for as long as the page is open. It never gives up, so a player gets their seat back however
+ * long the server or their network was away (IKI-24-R5).
+ */
+export function reconnectDelay(triesSoFar: number): number {
+  return [0, 2000, 5000][triesSoFar] ?? 10000;
+}
+
+/**
  * The real connection: the `@microsoft/signalr` library, loaded only when a multiplayer route first needs it
  * (IKI-26-R9), on whatever transport it negotiates, WebSockets first, with automatic reconnect (IKI-15-R2,
  * IKI-15-R3).
  */
 export const signalRLink: HubLinkFactory = async (url, token) => {
   const signalR = await import('@microsoft/signalr');
-  return new signalR.HubConnectionBuilder().withUrl(url, { accessTokenFactory: token }).withAutomaticReconnect().configureLogging(signalR.LogLevel.Warning).build();
+  return new signalR.HubConnectionBuilder().withUrl(url, { accessTokenFactory: token })
+    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (attempt) => reconnectDelay(attempt.previousRetryCount) })
+    .configureLogging(signalR.LogLevel.Warning).build();
 };
 
 /**
@@ -36,6 +47,8 @@ export class SignalRMatchGateway implements MatchGateway {
   private readonly watchers = new Set<(state: ConnectionState) => void>();
   /** The room this connection is in, so that it can be asked for again after a drop. */
   private roomCode: string | null = null;
+  /** The same player has opened the room in another tab, which has the seat now (IKI-24-R12). */
+  private replaced = false;
 
   constructor(
     private readonly hubBaseUrl: string,
@@ -91,6 +104,8 @@ export class SignalRMatchGateway implements MatchGateway {
   }
 
   private async send<T>(method: string, ...args: unknown[]): Promise<T> {
+    // A tab whose seat has moved sends nothing more until the page is loaded again (IKI-24-R12).
+    if (this.replaced) throw new Error('This game is open in another tab.');
     const link = await this.open();
     return link.invoke<T>(method, ...args);
   }
@@ -108,20 +123,23 @@ export class SignalRMatchGateway implements MatchGateway {
   private async start(): Promise<HubLink> {
     const link = await this.connect(`${this.hubBaseUrl}/hubs/match`, () => this.identity.token());
     for (const type of roomEventTypes) link.on(type, (payload) => this.hear({ ...payload, type } as RoomEvent));
-    link.onreconnecting(() => this.tell('reconnecting'));
+    link.onreconnecting(() => this.tell(this.replaced ? 'replaced' : 'reconnecting'));
     // After a drop the room may have moved on: ask for it again (IKI-16-R5).
     link.onreconnected(() => {
+      if (this.replaced) return;
       this.tell('connected');
       if (this.roomCode) void link.invoke('Rejoin', this.roomCode).catch(() => undefined);
     });
     link.onclose(() => {
       this.link = null;
-      this.tell('disconnected');
+      if (!this.replaced) this.tell('disconnected');
     });
     try {
       await link.start();
-    } catch {
-      // A token the server no longer accepts is thrown away, and a new identity is tried once (IKI-33-R5).
+    } catch (problem) {
+      // A token the server no longer accepts is thrown away, and a new identity is tried once (IKI-33-R5). A
+      // server that cannot be reached is another matter: the identity is kept, and with it the player's seat.
+      if (this.identity.refused && !(await this.identity.refused())) throw problem;
       this.identity.forget();
       await link.start();
     }
@@ -130,6 +148,10 @@ export class SignalRMatchGateway implements MatchGateway {
   }
 
   private hear(event: RoomEvent): void {
+    if (event.type === 'ConnectionReplaced') {
+      this.replaced = true;
+      this.tell('replaced');
+    }
     for (const listener of [...this.listeners]) listener(event);
   }
 

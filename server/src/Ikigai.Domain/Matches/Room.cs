@@ -18,6 +18,15 @@ public sealed class Room
     public const int MinToStart = 3;
     public const int MaxToStart = 8;
 
+    /// <summary>How long a dropped player keeps their seat in the lobby (IKI-24-R7).</summary>
+    public static readonly TimeSpan LobbyGrace = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long a dropped host keeps the host's role (IKI-18-R7).</summary>
+    public static readonly TimeSpan HostGrace = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long a match goes on with fewer than 2 players connected (IKI-24-R9).</summary>
+    public static readonly TimeSpan AloneGrace = TimeSpan.FromMinutes(2);
+
     private readonly List<SeatedPlayer> _players = [];
     private readonly List<DomainEvent> _events = [];
     private int _nextSeat;
@@ -43,6 +52,53 @@ public sealed class Room
     public Match? Match { get; private set; }
     public bool IsClosed { get; private set; }
     public DateTimeOffset LastActivity { get; private set; }
+
+    /// <summary>Since when fewer than 2 of the match's players have been connected, or null (IKI-24-R9).</summary>
+    public DateTimeOffset? ShortSince { get; private set; }
+
+    /// <summary>
+    /// When the room next needs looking at without anyone asking: the earliest of its phase timer and its grace
+    /// periods, or null when there is none (IKI-24-R1). AdvanceIfDue is what looks.
+    /// </summary>
+    public DateTimeOffset? NextDue
+    {
+        get
+        {
+            if (IsClosed) return null;
+            var times = new List<DateTimeOffset>();
+            if (Deadline is { } deadline) times.Add(deadline);
+            if (Phase == Phase.Lobby) times.AddRange(_players.Where(p => p.DisconnectedAt is not null).Select(p => p.DisconnectedAt!.Value + LobbyGrace));
+            else if (Player(HostId)?.DisconnectedAt is { } hostWent && NextHost() is not null) times.Add(hostWent + HostGrace);
+            if (ShortSince is { } since) times.Add(since + AloneGrace);
+            return times.Count == 0 ? null : times.Min();
+        }
+    }
+
+    /// <summary>Reads a room back from what was written down (IKI-34-R8).</summary>
+    public static Room Restore(RoomState state)
+    {
+        if (!RoomCode.TryCreate(state.Code, out var code)) throw new ArgumentException("That is not a room code.", nameof(state));
+        var room = new Room(code, new PlayerId(state.HostId), state.LastActivity)
+        {
+            Version = state.Version, Phase = state.Phase, Deadline = state.Deadline, Settings = state.Settings, ShortSince = state.ShortSince,
+            _nextSeat = state.NextSeat,
+        };
+        room._players.AddRange(state.Players.Select(PlayerFrom));
+        if (state.Match is not null) room.Match = new Match(state.Match, room.Player);
+        return room;
+    }
+
+    /// <summary>The room written down whole, so that a store can keep it (IKI-34-R8).</summary>
+    public RoomState ToState() => new(
+        Code.Value, Version, Phase, Deadline, HostId.Value, Settings, _players.Select(StateOf).ToList(), _nextSeat, Match?.ToState(), LastActivity, ShortSince);
+
+    internal static PlayerState StateOf(SeatedPlayer p) => new(p.Id.Value, p.Name.Value, p.Seat, p.Connected, p.Ready, p.Spectator, p.DisconnectedAt);
+
+    internal static SeatedPlayer PlayerFrom(PlayerState state)
+    {
+        if (!DisplayName.TryCreate(state.Name, out var name)) throw new ArgumentException("That is not a display name.", nameof(state));
+        return new SeatedPlayer(new PlayerId(state.Id), name, state.Seat, state.Spectator) { Connected = state.Connected, Ready = state.Ready, DisconnectedAt = state.DisconnectedAt };
+    }
 
     /// <summary>Creates a room and seats its creator as host (IKI-17-R1).</summary>
     public static Room Create(RoomCode code, PlayerId host, DisplayName name, DateTimeOffset now)
@@ -87,6 +143,7 @@ public sealed class Room
         if (Match is not null && Match.IsPlaying(player) && Phase != Phase.Scores)
         {
             leaving.Connected = false;
+            leaving.DisconnectedAt = now;
             _events.Add(new PlayerConnectionChanged(player));
         }
         else
@@ -219,21 +276,47 @@ public sealed class Room
     }
 
     /// <summary>
-    /// Moves on when the phase's time has run out, with whatever each player has done so far (IKI-14-R6). True if the
-    /// room changed.
+    /// Does what has fallen due. A phase whose time has run out moves on with whatever each player has done so far
+    /// (IKI-14-R6). In the lobby a player gone for more than 60 seconds is unseated (IKI-24-R7). A host gone beyond
+    /// the grace period hands the role on (IKI-18-R7). A match with fewer than 2 players connected for more than 2
+    /// minutes ends with its scores (IKI-24-R9, IKI-40-R22). True if the room changed.
     /// </summary>
     public bool AdvanceIfDue(IRandomSource random, DateTimeOffset now)
     {
-        if (IsClosed || Deadline is null || now < Deadline) return false;
-        switch (Phase)
+        if (IsClosed) return false;
+        var changed = false;
+        if (Deadline is not null && now >= Deadline)
         {
-            case Phase.Writing: BeginBuilding(random, now); break;
-            case Phase.Building: BeginVoting(now); break;
-            case Phase.Voting: ShowNextBoard(now); break;
-            default: return false;
+            switch (Phase)
+            {
+                case Phase.Writing: BeginBuilding(random, now); changed = true; break;
+                case Phase.Building: BeginVoting(now); changed = true; break;
+                case Phase.Voting: ShowNextBoard(now); changed = true; break;
+            }
         }
-        Accept(now);
-        return true;
+        if (Phase == Phase.Lobby)
+        {
+            foreach (var gone in _players.Where(p => p.DisconnectedAt is { } went && now - went > LobbyGrace).ToList())
+            {
+                _players.Remove(gone);
+                _events.Add(new PlayerUnseated(gone.Id));
+                changed = true;
+            }
+            if (_players.Count == 0) Close("Everyone has left the room.");
+            else if (Player(HostId) is null) PassHostOn();
+        }
+        else if (Player(HostId)?.DisconnectedAt is { } hostWent && now - hostWent > HostGrace && NextHost() is not null)
+        {
+            PassHostOn();
+            changed = true;
+        }
+        if (ShortSince is { } since && now - since > AloneGrace)
+        {
+            EndEarly();
+            changed = true;
+        }
+        if (changed) Accept(now);
+        return changed;
     }
 
     /// <summary>
@@ -245,6 +328,7 @@ public sealed class Room
         var seated = Player(player);
         if (IsClosed || seated is null || seated.Connected == connected) return false;
         seated.Connected = connected;
+        seated.DisconnectedAt = connected ? null : now;
         _events.Add(new PlayerConnectionChanged(player));
         if (!connected) MoveOnIfNobodyIsWaitedFor(random, now);
         Accept(now);
@@ -317,10 +401,23 @@ public sealed class Room
         _events.Add(new BoardRevealed());
     }
 
+    /// <summary>Ends a match that cannot go on, and scores what has been played (IKI-40-R22).</summary>
+    private void EndEarly()
+    {
+        Match!.Score();
+        Phase = Phase.Scores;
+        Deadline = null;
+        _events.Add(new PhaseAdvanced(Phase.Scores));
+        _events.Add(new MatchScored());
+        _events.Add(new MatchEndedEarly());
+    }
+
+    private SeatedPlayer? NextHost() => _players.Where(p => p.Connected && p.Id != HostId).OrderBy(p => p.Seat).FirstOrDefault();
+
     /// <summary>The longest-seated connected player becomes host (IKI-18-R7).</summary>
     private void PassHostOn()
     {
-        var next = _players.Where(p => p.Connected).OrderBy(p => p.Seat).FirstOrDefault();
+        var next = NextHost();
         if (next is null) return;
         HostId = next.Id;
         _events.Add(new HostChanged(next.Id));
@@ -340,6 +437,9 @@ public sealed class Room
         _events.AddRange(happened);
         Version++;
         LastActivity = now;
+        // A match with fewer than 2 of its players connected is on borrowed time (IKI-24-R9).
+        var playing = Match is not null && Phase is not (Phase.Lobby or Phase.Scores) && !IsClosed;
+        ShortSince = playing && Match!.Players.Count(p => p.Connected) < 2 ? ShortSince ?? now : null;
         return null;
     }
 }

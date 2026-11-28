@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
-import { shallowRef } from 'vue';
+import { ref, shallowRef } from 'vue';
 import type { SoloGame } from '@/domain/reflection/soloGame';
+import type { SaveState } from '@/domain/reflection/soloGameRepository';
 
 /**
  * Holds the solo game the screens show. A game is never changed in place, so the store only ever swaps one
@@ -11,5 +12,10 @@ export const useSoloStore = defineStore('solo', () => {
   function replace(next: SoloGame | null) {
     game.value = next;
   }
-  return { game, replace };
+  /** Whether the latest game has reached the server (IKI-11-R4). Always "saved" where nothing is sent. */
+  const saveState = ref<SaveState>('saved');
+  function saving(state: SaveState) {
+    saveState.value = state;
+  }
+  return { game, saveState, replace, saving };
 });

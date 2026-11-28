@@ -75,6 +75,7 @@ const words: Record<ErrorCode, string> = {
   CardNotOnBoard: 'That card is not on this board.',
   TooFewPlayers: 'Demo mode plays the standard game, which needs at least 3 players. Add a simulated player.',
   RateLimited: 'Too many requests. Wait a moment.',
+  TryAgain: 'That did not go through. Try again.',
 };
 const done: CommandResult = { ok: true };
 const refuse = (errorCode: ErrorCode): { ok: false; errorCode: ErrorCode; message: string } => ({ ok: false, errorCode, message: words[errorCode] });

@@ -95,7 +95,7 @@ public static class ViewBuilder
             new AwardsDto(Awards(board.FunniestCards, VoteCategory.Funniest), Awards(board.MostAccurateCards, VoteCategory.Accurate)));
     }
 
-    public static RoomSnapshot SnapshotFor(Room room, PlayerId viewer)
+    public static RoomSnapshot SnapshotFor(Room room, PlayerId viewer, DateTimeOffset serverTime)
     {
         var match = room.Match;
         var shown = match is null ? 0 : room.Phase == Phase.Scores ? match.Players.Count : room.Phase == Phase.Reveal ? match.RevealIndex + 1 : 0;
@@ -104,7 +104,7 @@ public static class ViewBuilder
             room.Players.Select(p => Summary(room, p)).ToArray(), Progress(room), SlotsOf(room, viewer),
             room.Phase >= Phase.Building ? HandOf(room, viewer) : [], ChoiceLimit(room, viewer),
             Enumerable.Range(0, shown).Select(index => RevealedBoard(room, index)).Select(b => new BoardDto(b.SubjectId, b.Cards, true)).ToArray(),
-            VotingBoard(room, viewer), room.Phase == Phase.Reveal && match is not null ? RevealedBoard(room, match.RevealIndex) : null, Scores(room));
+            VotingBoard(room, viewer), room.Phase == Phase.Reveal && match is not null ? RevealedBoard(room, match.RevealIndex) : null, Scores(room), serverTime);
     }
 
     /// <summary>
@@ -143,7 +143,7 @@ public static class ViewBuilder
                     break;
                 case PhaseAdvanced { Phase: Phase.Lobby }:
                     // A new match: everyone starts again from a fresh snapshot.
-                    ToEach("RoomSnapshot", viewer => new RoomSnapshotEvent(version, SnapshotFor(room, viewer)));
+                    ToEach("RoomSnapshot", viewer => new RoomSnapshotEvent(version, SnapshotFor(room, viewer, room.LastActivity)));
                     break;
                 case PhaseAdvanced e:
                     ToRoom("PhaseChanged", new PhaseChangedEvent(version, e.Phase.ToString(), e.Phase == room.Phase ? room.Deadline : null));
@@ -176,6 +176,10 @@ public static class ViewBuilder
                     break;
                 case MatchScored when Scores(room) is { } scores:
                     ToRoom("ScoresPublished", new ScoresPublishedEvent(version, scores));
+                    break;
+                case MatchEndedEarly:
+                    // The boards were never revealed one by one, so everyone is sent the room whole (IKI-40-R22).
+                    ToEach("RoomSnapshot", viewer => new RoomSnapshotEvent(version, SnapshotFor(room, viewer, room.LastActivity)));
                     break;
                 case RoomClosed e:
                     ToRoom("RoomClosed", new RoomClosedEvent(version, e.Reason));

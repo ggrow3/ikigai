@@ -25,6 +25,40 @@ public sealed class Match
         _slots = SlotAllocator.Allocate(Players.Select((p, index) => (p.Id, index)).ToList(), variant);
     }
 
+    /// <summary>Reads a match back from what was written down. A player who still has a seat is the room's own object.</summary>
+    internal Match(MatchState state, Func<PlayerId, SeatedPlayer?> seated)
+    {
+        Players = state.Players.Select(p => seated(new PlayerId(p.Id)) ?? Room.PlayerFrom(p)).ToList();
+        Variant = state.Variant;
+        _slots = state.Slots.Select(s => new WritingSlot(s.Id, new PlayerId(s.Author), new PlayerId(s.Subject), s.Circle) { Text = s.Text }).ToList();
+        foreach (var saved in state.Cards)
+        {
+            var card = new MatchCard(saved.Id, new PlayerId(saved.Author), new PlayerId(saved.Subject), saved.SuggestedCircle, CardText.Create(saved.Text));
+            if (saved.Circles is { Count: > 0 }) card.Place(CircleSet.Of(saved.Circles));
+            if (saved.Removed) card.Remove();
+            _cards.Add(card);
+        }
+        _boards.AddRange(state.Boards.Select(b => new Board(new PlayerId(b.Subject), b.ChoiceLimit) { Submitted = b.Submitted }));
+        _votes.AddRange(state.Votes.Select(v => new Vote(new PlayerId(v.Voter), new PlayerId(v.Subject), v.Category, v.Card)));
+        _votingOrder = state.VotingOrder.Select(id => new PlayerId(id)).ToList();
+        VotingIndex = state.VotingIndex;
+        RevealIndex = state.RevealIndex;
+        if (state.Scored) Score();
+    }
+
+    /// <summary>The match written down whole.</summary>
+    internal MatchState ToState() => new(
+        Variant,
+        Players.Select(Room.StateOf).ToList(),
+        _slots.Select(s => new SlotState(s.Id, s.Author.Value, s.Subject.Value, s.Circle, s.Text)).ToList(),
+        _cards.Select(c => new CardState(c.Id, c.Author.Value, c.Subject.Value, c.SuggestedCircle, c.Text.Value, c.Circles?.Circles.ToList(), c.Removed)).ToList(),
+        _boards.Select(b => new BoardState(b.Subject.Value, b.ChoiceLimit, b.Submitted)).ToList(),
+        _votes.Select(v => new VoteState(v.Voter.Value, v.Subject.Value, v.Category, v.Card)).ToList(),
+        _votingOrder.Select(id => id.Value).ToList(),
+        VotingIndex,
+        RevealIndex,
+        Scoreboard is not null);
+
     /// <summary>The players of this match, in seat order. The list is fixed when the match starts (IKI-18-R5).</summary>
     public IReadOnlyList<SeatedPlayer> Players { get; }
     public Variant Variant { get; }

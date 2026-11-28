@@ -70,10 +70,11 @@ As a developer on either side of the hub, I want a fixed contract, so that I can
 | `CardRemoved` | room | cardId |
 | `ScoresPublished` | room | leaderboard and awards |
 | `RoomClosed` | room | reason |
+| `ConnectionReplaced` | one connection | roomCode |
 
 ### Error codes
 
-`RoomNotFound`, `RoomFull`, `NameTaken`, `NameInvalid`, `NotHost`, `WrongPhase`, `NotYourSlot`, `NotYourCard`, `TextInvalid`, `CircleInvalid`, `ChoiceLimitReached`, `OwnCardVote`, `CardNotOnBoard`, `TooFewPlayers`, `RateLimited`.
+`RoomNotFound`, `RoomFull`, `NameTaken`, `NameInvalid`, `NotHost`, `WrongPhase`, `NotYourSlot`, `NotYourCard`, `TextInvalid`, `CircleInvalid`, `ChoiceLimitReached`, `OwnCardVote`, `CardNotOnBoard`, `TooFewPlayers`, `RateLimited`, `TryAgain`.
 
 ## Diagram
 
@@ -101,6 +102,7 @@ classDiagram
     +VotingBoardDto voting
     +RevealedBoardDto reveal
     +ScoresDto scores
+    +datetime serverTime
   }
   class Settings {
     +int writingMinutes
@@ -221,6 +223,8 @@ classDiagram
 - Given a match starts, then `PhaseChanged` and `SlotsAssigned` carry the same version, one above the lobby's last, and the client applies both (IKI-16-R6, IKI-16-R9).
 - Given a client at version 5 receives an event of version 4, then its view of the room does not change and it requests nothing (IKI-16-R10).
 - Given a server type is changed without regenerating client types, then the build fails (IKI-16-R8).
+- Given a player opens the room in a second tab, then the first tab's connection receives `ConnectionReplaced` and no other connection does (IKI-16-R2, IKI-24-R12).
+- Given two server instances save the same room at the same moment and the second fails twice, then its caller's result is `ok: false` with `TryAgain` and no event is sent (IKI-16-R4, IKI-32-R5).
 
 ## Notes and open questions
 
@@ -231,8 +235,11 @@ classDiagram
   - `choiceLimit` is how many cards of their hand the viewer may choose (IKI-20-R4).
   - `voting` is set only in Voting, `reveal` only in Reveal and `scores` only in Scores. `boards` holds the boards revealed so far.
   - In `VotingBoardDto`, `myFunniestVote` and `myAccurateVote` are the viewer's own votes, and `myCardIds` are the cards on the board that the viewer wrote and may not vote for (IKI-21-R5). No other player's votes and no author are sent before Reveal (IKI-25-R3, IKI-25-R4).
+  - `serverTime` is the server's clock when it made the snapshot. The client measures its own clock against it and counts down to the deadline on the server's clock (IKI-24-R2).
   - `choicePercent` in `Settings` is the share of a hand a player may choose, from 25 to 100 (IKI-14 settings table).
 - The diagram is the contract in outline. The client's types in `web/src/domain/match/contract.ts` follow it; they group the two own votes and the two award lists by category.
 - One command can send several events, for example `PhaseChanged` and `SlotsAssigned` when a match starts. They carry the same version (IKI-16-R6), so a client applies an event whose version is the one it has or one above (IKI-16-R9). A `RoomSnapshot` is taken whatever its version.
+- `ConnectionReplaced` is sent to one connection, not to a room: the same player has opened the room on a newer connection, which now has the seat (IKI-24-R12). It carries the room's version like every event (IKI-16-R6) and changes nothing in the room.
+- `TryAgain` is the retryable error of IKI-32-R5: another server instance saved the room first, twice. The command changed nothing and may be sent again. It is checked last, since it is found only when the room is saved.
 - Data transfer types here are separate from the domain classes in IKI-34; the application layer maps between them.
 - Out of scope: versioning the contract across deployed releases; client and server ship together.

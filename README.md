@@ -28,8 +28,12 @@ Needs the .NET 10 SDK or later. Start the game server, then the client against i
     npm run dev:server --prefix web
 
 Then open http://localhost:5176/play. A match needs 3 to 8 players. To play several players in one browser, give
-each tab a seat name of its own: `http://localhost:5176/play?seat=a`, `?seat=b`, `?seat=c`. The server keeps rooms
-in memory, so a match is lost when the server stops. `dotnet test server/Ikigai.slnx` runs the server's tests.
+each tab a seat name of its own: `http://localhost:5176/play?seat=a`, `?seat=b`, `?seat=c`.
+
+Started this way the server keeps rooms, players and saved solo games as files in `server/src/Ikigai.Api/.data`,
+with the key that signs player tokens beside them, so a match and a solo game are still there after the server
+restarts. The folder is not in source control; delete it to start afresh. Without the `local` profile the server
+keeps everything in memory. `dotnet test server/Ikigai.slnx` runs the server's tests.
 
 ## Checking the specifications
 
