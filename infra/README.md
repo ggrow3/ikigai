@@ -8,7 +8,7 @@ or Contributor together with Role Based Access Control Administrator.
 
 ## What gets made
 
-For an environment `dev` or `prod`, in the resource group `rg-ikigai-<env>`:
+There is one environment, `dev`. In the resource group `rg-ikigai-<env>`:
 
 | Resource | Name | Notes |
 |---|---|---|
@@ -64,14 +64,14 @@ And once, in `rg-ikigai-shared`: the App Service plan `plan-ikigai` (Linux, B1) 
 
 ## The pipeline
 
-The files in `.github/workflows/` do the same on every merge to main, to `dev` and then, after approval, to `prod`.
+The files in `.github/workflows/` do the same on every merge to main, to `dev`.
 They need this once:
 
-1. An app registration with a federated credential for the repository: one for the `dev` environment, one for
-   `prod`, and one for pull requests.
+1. An app registration with a federated credential for the repository's `dev` environment. The what-if and
+   preview workflows of a pull request need one more, for pull requests; it has not been made.
 2. For that app: the roles Contributor and Role Based Access Control Administrator on the subscription.
 3. In the GitHub repository, the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and
-   `AZURE_LOCATION`, the environments `dev` and `prod`, and "Required reviewers" on `prod`. Optionally the secret
+   `AZURE_LOCATION`, and the environment `dev`. Optionally the secret
    `ALERT_EMAIL`. No Azure client secret and no publish profile is stored (IKI-31-R9).
 
 ## Later

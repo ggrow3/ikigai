@@ -27,7 +27,7 @@ As the owner of the game, I want it to feel instant, cope with a busy evening an
 - **IKI-27-R4** (Event-driven) When concurrent connections exceed 80 percent of the connection limit of the server's App Service plan for 5 minutes, the system shall raise an alert.
 - **IKI-27-R5** (Ubiquitous) Each accepted command shall cost no more than one read and one write of a single room document.
 - **IKI-27-R6** (Ubiquitous) A room document shall stay under 100 KB for an 8-player match.
-- **IKI-27-R7** (Ubiquitous) The monthly cost of the production environment with no players shall stay within the budget agreed in IKI-31, and an Azure budget alert shall fire at 80 percent of it.
+- **IKI-27-R7** (Ubiquitous) The monthly cost of the `dev` environment with no players shall stay within the budget agreed in IKI-31, and an Azure budget alert shall fire at 80 percent of it.
 - **IKI-27-R8** (Ubiquitous) The server shall record, for each command, its name, room code, duration, result code and request units consumed, and shall not record player text (IKI-25-R10).
 - **IKI-27-R9** (Ubiquitous) The system shall publish a dashboard of active rooms, connected players, command rate, error rate, latency and store request units.
 - **IKI-27-R10** (Event-driven) When the server error rate exceeds 2 percent over 5 minutes, or the health check fails twice in a row, the system shall raise an alert.

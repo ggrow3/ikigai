@@ -1,13 +1,13 @@
 // Everything the game runs on in Azure (IKI-31). One deployment at subscription scope makes one environment:
 //   az deployment sub create --location <region> --template-file infra/main.bicep --parameters infra/dev.bicepparam
-// It also makes the one App Service plan that both environments share, if it is not there yet (IKI-31-R13).
+// It also makes the one App Service plan, in a group of its own, if it is not there yet (IKI-31-R13).
 targetScope = 'subscription'
 
-@description('The environment: dev or prod (IKI-31-R3).')
-@allowed(['dev', 'prod'])
+@description('The environment. There is one, dev (IKI-31-R3).')
+@allowed(['dev'])
 param env string
 
-@description('The region of every resource. Both environments and the shared plan must be in the same one.')
+@description('The region of every resource. The environment and the shared plan must be in the same one.')
 param location string = deployment().location
 
 @description('The region of the Static Web App. The Free tier is offered in a few regions only.')

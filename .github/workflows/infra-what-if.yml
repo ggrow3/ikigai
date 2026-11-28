@@ -26,12 +26,12 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - name: Lint
         run: az bicep build --file infra/main.bicep --stdout > /dev/null
-      - name: What-if for dev and prod
+      - name: What-if for dev
         env:
           IKIGAI_ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
           {
-            for env in dev prod; do
+            for env in dev; do
               echo "### What a deployment to \`$env\` would change"
               echo
               echo '```'

@@ -1,6 +1,5 @@
-# When a change is merged to main: infrastructure, then the server, then the web client go to dev, and then to prod
-# after a person approves (IKI-31-R8). The approval is the "Required reviewers" rule of the GitHub environment
-# named prod.
+# When a change is merged to main: infrastructure, then the server, then the web client go to dev (IKI-31-R8).
+# dev is the one environment the game has.
 name: Deploy
 
 on:
@@ -43,12 +42,4 @@ jobs:
     uses: ./.github/workflows/deploy-environment.yml
     with:
       env: dev
-    secrets: inherit
-
-  prod:
-    name: Deploy to prod
-    needs: dev
-    uses: ./.github/workflows/deploy-environment.yml
-    with:
-      env: prod
     secrets: inherit

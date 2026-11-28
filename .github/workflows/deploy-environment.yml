@@ -23,7 +23,7 @@ jobs:
   deploy:
     name: ${{ inputs.env }}
     runs-on: ubuntu-latest
-    # For prod this waits for a person's approval.
+    # The pipeline's Azure sign-in is tied to this GitHub environment.
     environment: ${{ inputs.env }}
     steps:
       - uses: actions/checkout@v4
