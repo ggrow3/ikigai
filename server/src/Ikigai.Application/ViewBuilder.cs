@@ -52,36 +52,81 @@ public static class ViewBuilder
 
     private static string[] Circles(MatchCard card) => card.Circles?.Circles.Select(Name).ToArray() ?? [];
 
-    /// <summary>A card with no author on it.</summary>
-    private static CardDto Hidden(MatchCard card) => new(card.Id, card.Text.Value, Name(card.SuggestedCircle), Circles(card), "");
+    /// <summary>In Duo nothing hides an author: each player knows who wrote their cards (IKI-40-R7).</summary>
+    private static bool AuthorsKnown(Room room) => room.Match?.Variant == Variant.Duo;
+
+    /// <summary>A card before the reveal: with no author on it, except in Duo.</summary>
+    private static CardDto Hidden(Room room, MatchCard card) =>
+        new(card.Id, card.Text.Value, Name(card.SuggestedCircle), Circles(card), AuthorsKnown(room) ? card.Author.Value : "");
 
     private static RevealedCardDto Revealed(Room room, MatchCard card) => new(
-        card.Id, card.Text.Value, Name(card.SuggestedCircle), Circles(card), room.Settings.ShowAuthors ? card.Author.Value : "",
+        card.Id, card.Text.Value, Name(card.SuggestedCircle), Circles(card), room.Settings.ShowAuthors || AuthorsKnown(room) ? card.Author.Value : "",
         room.Match!.VotesFor(card.Id, VoteCategory.Funniest), room.Match.VotesFor(card.Id, VoteCategory.Accurate));
 
-    public static CardDto[] HandOf(Room room, PlayerId subject) => room.Match?.HandOf(subject).Select(Hidden).ToArray() ?? [];
+    public static CardDto[] HandOf(Room room, PlayerId subject) => room.Match?.HandOf(subject).Select(card => Hidden(room, card)).ToArray() ?? [];
 
     public static int ChoiceLimit(Room room, PlayerId subject) => room.Match?.BoardFor(subject)?.ChoiceLimit ?? 0;
 
-    /// <summary>The board being voted on, with the viewer's own votes and no one else's (IKI-21-R2, IKI-21-R7).</summary>
+    /// <summary>One board to vote on, with the viewer's own votes and no one else's (IKI-21-R2, IKI-21-R7).</summary>
+    private static VotingBoardDto BoardToVoteOn(Room room, PlayerId viewer, PlayerId subject, int number, int count, int votersDone, int votersExpected)
+    {
+        var match = room.Match!;
+        var board = match.BoardOf(subject);
+        string? Mine(VoteCategory category) => match.Votes.FirstOrDefault(v => v.Voter == viewer && v.Subject == subject && v.Category == category)?.Card;
+        return new VotingBoardDto(
+            subject.Value, board.Select(card => Hidden(room, card)).ToArray(), number, count, votersDone, votersExpected,
+            new MyVotesDto(Mine(VoteCategory.Funniest), Mine(VoteCategory.Accurate)), board.Where(c => c.Author == viewer).Select(c => c.Id).ToArray());
+    }
+
+    /// <summary>Where every board is open together: how many players have given every vote they may, and how many have any to give.</summary>
+    public static (int Done, int Expected) VotersTogether(Room room)
+    {
+        var voters = room.Match!.Players.Where(p => room.Match.BoardsOpenTo(p.Id).Count > 0).ToList();
+        return (voters.Count(p => room.Match.HasUsedAllVotes(p.Id)), voters.Count);
+    }
+
+    /// <summary>
+    /// The one board the viewer votes on now: in the Standard variant the board being shown, in Duo the viewer's own
+    /// board, on which they give their stars (IKI-40-R8). Null in a large group, which has a gallery.
+    /// </summary>
     public static VotingBoardDto? VotingBoard(Room room, PlayerId viewer)
     {
         var match = room.Match;
-        if (room.Phase != Phase.Voting || match?.VotingSubject is not { } subject) return null;
-        var board = match.BoardOf(subject);
-        string? Mine(VoteCategory category) => match.Votes.FirstOrDefault(v => v.Voter == viewer && v.Subject == subject && v.Category == category)?.Card;
+        if (room.Phase != Phase.Voting || match is null) return null;
+        if (match.Variant == Variant.Duo)
+        {
+            if (!match.OpenBoards.Contains(viewer)) return null;
+            var (done, expected) = VotersTogether(room);
+            return BoardToVoteOn(room, viewer, viewer, 1, 1, done, expected);
+        }
+        if (match.VotingSubject is not { } subject) return null;
         var boardsWithCards = match.VotingOrder.Where(s => match.BoardOf(s).Count > 0).ToList();
-        return new VotingBoardDto(
-            subject.Value, board.Select(Hidden).ToArray(), boardsWithCards.IndexOf(subject) + 1, boardsWithCards.Count, match.VotersDone(subject),
-            match.ExpectedVoters(subject).Count, new MyVotesDto(Mine(VoteCategory.Funniest), Mine(VoteCategory.Accurate)),
-            board.Where(c => c.Author == viewer).Select(c => c.Id).ToArray());
+        return BoardToVoteOn(room, viewer, subject, boardsWithCards.IndexOf(subject) + 1, boardsWithCards.Count, match.VotersDone(subject), match.ExpectedVoters(subject).Count);
     }
 
+    /// <summary>Every board of a large group, to vote on together (IKI-40-R13). Null in the other variants.</summary>
+    public static VotingBoardDto[]? Gallery(Room room, PlayerId viewer)
+    {
+        var match = room.Match;
+        if (room.Phase != Phase.Voting || match?.Variant != Variant.LargeGroup) return null;
+        var (done, expected) = VotersTogether(room);
+        var open = match.OpenBoards;
+        return open.Select((subject, index) => BoardToVoteOn(room, viewer, subject, index + 1, open.Count, done, expected)).ToArray();
+    }
+
+    public static VotesLeftDto? VotesLeft(Room room, PlayerId viewer) =>
+        room.Phase == Phase.Voting && room.Match is { Variant: Variant.LargeGroup } match
+            ? new VotesLeftDto(match.VotesLeft(viewer, VoteCategory.Funniest), match.VotesLeft(viewer, VoteCategory.Accurate))
+            : null;
+
+    /// <summary>The board of the player at a place in seat order, numbered among the boards that are shown (IKI-40-R19).</summary>
     public static RevealedBoardDto RevealedBoard(Room room, int index)
     {
         var match = room.Match!;
         var subject = match.Players[index].Id;
-        return new RevealedBoardDto(subject.Value, match.BoardOf(subject).Select(c => Revealed(room, c)).ToArray(), index + 1, match.Players.Count);
+        var order = match.RevealOrder;
+        return new RevealedBoardDto(
+            subject.Value, match.BoardOf(subject).Select(c => Revealed(room, c)).ToArray(), Math.Max(1, order.ToList().IndexOf(subject) + 1), Math.Max(1, order.Count));
     }
 
     public static ScoresDto? Scores(Room room)
@@ -89,22 +134,28 @@ public static class ViewBuilder
         var match = room.Match;
         if (match?.Scoreboard is not { } board) return null;
         AwardDto[] Awards(IReadOnlyList<string> cards, VoteCategory category) => cards.Select(id => match.Cards.First(c => c.Id == id)).Select(card => new AwardDto(
-            card.Id, card.Text.Value, room.Settings.ShowAuthors ? card.Author.Value : "", card.Subject.Value, match.VotesFor(card.Id, category))).ToArray();
+            card.Id, card.Text.Value, room.Settings.ShowAuthors || AuthorsKnown(room) ? card.Author.Value : "", card.Subject.Value, match.VotesFor(card.Id, category))).ToArray();
         return new ScoresDto(
-            board.Lines.Select(l => new ScoreRowDto(l.Player.Value, l.Rank, l.Rank == 1, l.Total, l.FromChoices, l.FromFunniest, l.FromAccurate)).ToArray(),
+            board.Lines.Select(l => new ScoreRowDto(
+                l.Player.Value, l.Rank, l.Rank == 1, l.Total, l.FromChoices, l.FromFunniest, l.FromAccurate, l.CardsWritten,
+                l.CardsWritten == 0 ? 0 : Math.Round((double)l.Total / l.CardsWritten, 1))).ToArray(),
             new AwardsDto(Awards(board.FunniestCards, VoteCategory.Funniest), Awards(board.MostAccurateCards, VoteCategory.Accurate)));
     }
 
     public static RoomSnapshot SnapshotFor(Room room, PlayerId viewer, DateTimeOffset serverTime)
     {
         var match = room.Match;
-        var shown = match is null ? 0 : room.Phase == Phase.Scores ? match.Players.Count : room.Phase == Phase.Reveal ? match.RevealIndex + 1 : 0;
+        // The boards shown so far: all of them with the scores, and at the reveal those up to the one being shown.
+        // A board that is passed over is never among them (IKI-40-R19).
+        var upTo = match is null ? 0 : room.Phase == Phase.Scores ? match.Players.Count : room.Phase == Phase.Reveal ? match.RevealIndex + 1 : 0;
+        var shown = Enumerable.Range(0, upTo).Where(index => !(match!.BoardFor(match.Players[index].Id)?.Skipped ?? false)).ToList();
         return new RoomSnapshot(
             room.Code.Value, room.Version, room.Phase.ToString(), room.Deadline, room.HostId.Value, viewer.Value, Settings(room.Settings),
             room.Players.Select(p => Summary(room, p)).ToArray(), Progress(room), SlotsOf(room, viewer),
             room.Phase >= Phase.Building ? HandOf(room, viewer) : [], ChoiceLimit(room, viewer),
-            Enumerable.Range(0, shown).Select(index => RevealedBoard(room, index)).Select(b => new BoardDto(b.SubjectId, b.Cards, true)).ToArray(),
-            VotingBoard(room, viewer), room.Phase == Phase.Reveal && match is not null ? RevealedBoard(room, match.RevealIndex) : null, Scores(room), serverTime);
+            shown.Select(index => RevealedBoard(room, index)).Select(b => new BoardDto(b.SubjectId, b.Cards, true)).ToArray(),
+            VotingBoard(room, viewer), room.Phase == Phase.Reveal && match is not null ? RevealedBoard(room, match.RevealIndex) : null, Scores(room), serverTime,
+            match?.Variant.ToString(), Gallery(room, viewer), VotesLeft(room, viewer), room.RevealPaused);
     }
 
     /// <summary>
@@ -146,7 +197,7 @@ public static class ViewBuilder
                     ToEach("RoomSnapshot", viewer => new RoomSnapshotEvent(version, SnapshotFor(room, viewer, room.LastActivity)));
                     break;
                 case PhaseAdvanced e:
-                    ToRoom("PhaseChanged", new PhaseChangedEvent(version, e.Phase.ToString(), e.Phase == room.Phase ? room.Deadline : null));
+                    ToRoom("PhaseChanged", new PhaseChangedEvent(version, e.Phase.ToString(), e.Phase == room.Phase ? room.Deadline : null, room.Match?.Variant.ToString()));
                     if (e.Phase == Phase.Writing)
                     {
                         // Each author is sent their own slots and nobody else's (IKI-15-R6).
@@ -162,14 +213,30 @@ public static class ViewBuilder
                 case PlayerReadyChanged e when room.Phase == Phase.Writing: ProgressOf(e.Player); break;
                 case CardPlaced e: ProgressOf(e.Subject); break;
                 case BoardSubmitted e when room.Phase == Phase.Building: ProgressOf(e.Subject); break;
+                case VotingBoardAdvanced when room.Phase == Phase.Voting && room.Match?.Variant == Variant.LargeGroup:
+                    // A large group votes on every board together: each player is sent their own gallery (IKI-40-R13).
+                    ToEach("VotingGalleryShown", viewer => new VotingGalleryShownEvent(version, Gallery(room, viewer)!, VotesLeft(room, viewer)!, room.Deadline));
+                    break;
                 case VotingBoardAdvanced when room.Phase == Phase.Voting:
-                    ToEach("VotingBoardShown", viewer => new VotingBoardShownEvent(version, VotingBoard(room, viewer)!, room.Deadline));
+                    // In Duo each player is sent their own board; someone watching has none (IKI-40-R8).
+                    foreach (var player in room.Players)
+                        if (VotingBoard(room, player.Id) is { } board)
+                            messages.Add(new Outgoing(player.Id, "VotingBoardShown", new VotingBoardShownEvent(version, board, room.Deadline)));
                     break;
                 case VoteCast when room.Phase == Phase.Voting && room.Match?.VotingSubject is { } subject:
                     ToRoom("VoteProgressChanged", new VoteProgressChangedEvent(version, room.Match.VotersDone(subject)));
                     break;
+                case VoteCast e when room.Phase == Phase.Voting && room.Match is { } together && together.Variant != Variant.Standard:
+                    ToRoom("VoteProgressChanged", new VoteProgressChangedEvent(version, VotersTogether(room).Done));
+                    // A fourth vote moves the earliest, so the voter is sent their gallery as it now stands.
+                    if (together.Variant == Variant.LargeGroup)
+                        messages.Add(new Outgoing(e.Voter, "VotingGalleryShown", new VotingGalleryShownEvent(version, Gallery(room, e.Voter)!, VotesLeft(room, e.Voter)!, room.Deadline)));
+                    break;
                 case BoardRevealed when room.Phase == Phase.Reveal:
-                    ToRoom("BoardRevealed", new BoardRevealedEvent(version, RevealedBoard(room, room.Match!.RevealIndex)));
+                    ToRoom("BoardRevealed", new BoardRevealedEvent(version, RevealedBoard(room, room.Match!.RevealIndex), room.Deadline));
+                    break;
+                case RevealPauseChanged when room.Phase == Phase.Reveal:
+                    ToRoom("RevealPauseChanged", new RevealPauseChangedEvent(version, room.RevealPaused, room.Deadline));
                     break;
                 case CardRemoved e:
                     ToRoom("CardRemoved", new CardRemovedEvent(version, e.Card));

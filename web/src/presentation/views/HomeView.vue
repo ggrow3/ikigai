@@ -30,6 +30,11 @@ const circles = Object.keys(circleTokens) as (keyof typeof circleTokens)[];
         <p>{{ text.play.text }}</p>
         <p><AppButton to="/play">{{ text.play.action }}</AppButton></p>
       </article>
+      <article class="panel stack">
+        <h2>{{ text.print.title }}</h2>
+        <p>{{ text.print.text }}</p>
+        <p><AppButton to="/print">{{ text.print.action }}</AppButton></p>
+      </article>
     </div>
     <p v-if="app.demo" class="small"><RouterLink to="/gallery">{{ text.gallery }}</RouterLink></p>
   </section>
@@ -37,6 +42,6 @@ const circles = Object.keys(circleTokens) as (keyof typeof circleTokens)[];
 
 <style scoped>
 .circles { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-tile) + var(--size-tile)), 1fr)); gap: var(--space-4); }
 @media (max-width: 640px) { .choices { grid-template-columns: minmax(0, 1fr); } }
 </style>

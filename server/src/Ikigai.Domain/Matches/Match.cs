@@ -18,11 +18,19 @@ public sealed class Match
     private readonly List<Vote> _votes = [];
     private List<PlayerId> _votingOrder = [];
 
-    internal Match(IReadOnlyList<SeatedPlayer> players, Variant variant)
+    /// <summary>How many votes of each category a player has across the gallery of a large group (IKI-40-R13).</summary>
+    public const int GalleryVotes = 3;
+
+    /// <summary>
+    /// `ring` is the order in which the players of a large group sit for writing: each writes about the next four.
+    /// It is shuffled when the match starts, so that joining order does not decide it (IKI-40-R11).
+    /// </summary>
+    internal Match(IReadOnlyList<SeatedPlayer> players, Variant variant, IReadOnlyList<PlayerId>? ring = null)
     {
         Players = players.OrderBy(p => p.Seat).ToList();
         Variant = variant;
-        _slots = SlotAllocator.Allocate(Players.Select((p, index) => (p.Id, index)).ToList(), variant);
+        var order = ring ?? Players.Select(p => p.Id).ToList();
+        _slots = SlotAllocator.Allocate(order.Select((id, index) => (id, index)).ToList(), variant);
     }
 
     /// <summary>Reads a match back from what was written down. A player who still has a seat is the room's own object.</summary>
@@ -38,7 +46,7 @@ public sealed class Match
             if (saved.Removed) card.Remove();
             _cards.Add(card);
         }
-        _boards.AddRange(state.Boards.Select(b => new Board(new PlayerId(b.Subject), b.ChoiceLimit) { Submitted = b.Submitted }));
+        _boards.AddRange(state.Boards.Select(b => new Board(new PlayerId(b.Subject), b.ChoiceLimit) { Submitted = b.Submitted, Skipped = b.Skipped }));
         _votes.AddRange(state.Votes.Select(v => new Vote(new PlayerId(v.Voter), new PlayerId(v.Subject), v.Category, v.Card)));
         _votingOrder = state.VotingOrder.Select(id => new PlayerId(id)).ToList();
         VotingIndex = state.VotingIndex;
@@ -52,7 +60,7 @@ public sealed class Match
         Players.Select(Room.StateOf).ToList(),
         _slots.Select(s => new SlotState(s.Id, s.Author.Value, s.Subject.Value, s.Circle, s.Text)).ToList(),
         _cards.Select(c => new CardState(c.Id, c.Author.Value, c.Subject.Value, c.SuggestedCircle, c.Text.Value, c.Circles?.Circles.ToList(), c.Removed)).ToList(),
-        _boards.Select(b => new BoardState(b.Subject.Value, b.ChoiceLimit, b.Submitted)).ToList(),
+        _boards.Select(b => new BoardState(b.Subject.Value, b.ChoiceLimit, b.Submitted, b.Skipped)).ToList(),
         _votes.Select(v => new VoteState(v.Voter.Value, v.Subject.Value, v.Category, v.Card)).ToList(),
         _votingOrder.Select(id => id.Value).ToList(),
         VotingIndex,
@@ -71,8 +79,20 @@ public sealed class Match
     public IReadOnlyList<PlayerId> VotingOrder => _votingOrder;
     public int VotingIndex { get; private set; } = -1;
     public PlayerId? VotingSubject => VotingIndex >= 0 && VotingIndex < _votingOrder.Count ? _votingOrder[VotingIndex] : null;
+    /// <summary>
+    /// The boards that can be voted on now. In the Standard variant that is the one being shown. In Duo and in a
+    /// large group all of them are open together (IKI-40-R8, IKI-40-R13).
+    /// </summary>
+    public IReadOnlyList<PlayerId> OpenBoards => Variant == Variant.Standard
+        ? VotingSubject is { } subject ? [subject] : []
+        : _votingOrder.Where(s => BoardOf(s).Count > 0).ToList();
+
     public int RevealIndex { get; private set; } = -1;
     public PlayerId? RevealSubject => RevealIndex >= 0 && RevealIndex < Players.Count ? Players[RevealIndex].Id : null;
+
+    /// <summary>The players whose boards the reveal shows, in seat order: everyone but those passed over (IKI-40-R19).</summary>
+    public IReadOnlyList<PlayerId> RevealOrder => Players.Select(p => p.Id).Where(id => !(BoardFor(id)?.Skipped ?? false)).ToList();
+    public int RevealBoardCount => RevealOrder.Count;
     public Scoreboard? Scoreboard { get; private set; }
 
     public bool IsPlaying(PlayerId player) => Players.Any(p => p.Id == player);
@@ -105,6 +125,23 @@ public sealed class Match
     public bool HasVotedFully(PlayerId voter, PlayerId subject) =>
         Enum.GetValues<VoteCategory>().All(category => _votes.Any(v => v.Voter == voter && v.Subject == subject && v.Category == category));
 
+    /// <summary>The open boards a player has a vote to give on: in Duo their own, in a large group those with a card they did not write.</summary>
+    public IReadOnlyList<PlayerId> BoardsOpenTo(PlayerId voter) => Variant switch
+    {
+        Variant.Duo => OpenBoards.Where(subject => subject == voter).ToList(),
+        _ => OpenBoards.Where(subject => BoardOf(subject).Any(card => card.Author != voter)).ToList(),
+    };
+
+    /// <summary>How many votes of a category a player may give in all while the boards are open together.</summary>
+    public int VotesAllowed(PlayerId voter) => Math.Min(Variant == Variant.LargeGroup ? GalleryVotes : 1, BoardsOpenTo(voter).Count);
+
+    /// <summary>How many votes of a category a player still has to give (IKI-40-R13).</summary>
+    public int VotesLeft(PlayerId voter, VoteCategory category) =>
+        Math.Max(0, VotesAllowed(voter) - _votes.Count(v => v.Voter == voter && v.Category == category));
+
+    /// <summary>Whether a player has given every vote they may, in a variant where the boards are open together.</summary>
+    public bool HasUsedAllVotes(PlayerId voter) => Enum.GetValues<VoteCategory>().All(category => VotesLeft(voter, category) == 0);
+
     public int VotesFor(string cardId, VoteCategory category) => _votes.Count(v => v.Card == cardId && v.Category == category);
 
     internal RuleViolation? SaveSlot(PlayerId author, string slotId, string text)
@@ -134,7 +171,7 @@ public sealed class Match
         foreach (var player in Players)
         {
             var hand = HandOf(player.Id).Count;
-            _boards.Add(new Board(player.Id, (hand * choicePercent + 99) / 100) { Submitted = hand == 0 });
+            _boards.Add(new Board(player.Id, SlotAllocator.ChoiceLimit(hand, choicePercent)) { Submitted = hand == 0 });
         }
     }
 
@@ -161,7 +198,12 @@ public sealed class Match
     /// <summary>Locks every board as it stands and works out whose boards are voted on (IKI-20-R8, IKI-21-R1).</summary>
     internal void LockBoards()
     {
-        foreach (var board in _boards) board.Submitted = true;
+        foreach (var board in _boards)
+        {
+            board.Submitted = true;
+            // An absent player who placed nothing is passed over from here on (IKI-40-R19).
+            board.Skipped = BoardOf(board.Subject).Count == 0 && !(Players.FirstOrDefault(p => p.Id == board.Subject)?.Connected ?? false);
+        }
         _votingOrder = Players.Select(p => p.Id).Where(subject => BoardOf(subject).Count > 0).ToList();
         VotingIndex = -1;
     }
@@ -175,14 +217,32 @@ public sealed class Match
         return VotingIndex < _votingOrder.Count;
     }
 
+    /// <summary>
+    /// One vote. In the Standard variant it is for the board being shown. In Duo it is a star on the voter's own
+    /// board (IKI-40-R8). In a large group it is for any board, a player has 3 of each category, and a fourth moves
+    /// the earliest of them (IKI-40-R13). A board never has two votes of one category from one player (IKI-40-R14).
+    /// </summary>
     internal RuleViolation? CastVote(PlayerId voter, PlayerId subject, VoteCategory category, string cardId)
     {
-        var card = subject == VotingSubject ? BoardOf(subject).FirstOrDefault(c => c.Id == cardId) : null;
+        var open = OpenBoards.Contains(subject) && (Variant != Variant.Duo || subject == voter);
+        var card = open ? BoardOf(subject).FirstOrDefault(c => c.Id == cardId) : null;
         if (card is null || !Enum.IsDefined(category)) return new RuleViolation(ErrorCode.CardNotOnBoard);
         if (card.Author == voter) return new RuleViolation(ErrorCode.OwnCardVote);
         _votes.RemoveAll(v => v.Voter == voter && v.Subject == subject && v.Category == category);
+        if (Variant == Variant.LargeGroup)
+        {
+            var given = _votes.Where(v => v.Voter == voter && v.Category == category).ToList();
+            foreach (var earliest in given.Take(Math.Max(0, given.Count - (GalleryVotes - 1)))) _votes.Remove(earliest);
+        }
         _votes.Add(new Vote(voter, subject, category, cardId));
         return null;
+    }
+
+    /// <summary>Opens every board with cards for voting at once, for Duo and for a large group. False when there is none.</summary>
+    internal bool OpenAllBoards()
+    {
+        VotingIndex = _votingOrder.Count;
+        return OpenBoards.Count > 0;
     }
 
     internal RuleViolation? RemoveCard(string cardId)
@@ -194,14 +254,23 @@ public sealed class Match
         return null;
     }
 
-    internal void StartReveal() => RevealIndex = 0;
+    /// <summary>Shows the first board that is not passed over. With every board passed over, the first player's is shown.</summary>
+    internal void StartReveal()
+    {
+        RevealIndex = -1;
+        if (!NextRevealBoard()) RevealIndex = 0;
+    }
 
-    /// <summary>Moves to the next board. False when the last one has been shown.</summary>
+    /// <summary>Moves to the next board that is not passed over (IKI-40-R19). False when the last one has been shown.</summary>
     internal bool NextRevealBoard()
     {
-        if (RevealIndex + 1 >= Players.Count) return false;
-        RevealIndex++;
-        return true;
+        for (var next = RevealIndex + 1; next < Players.Count; next++)
+        {
+            if (BoardFor(Players[next].Id)?.Skipped ?? false) continue;
+            RevealIndex = next;
+            return true;
+        }
+        return false;
     }
 
     internal void Score() => Scoreboard = ScoreCalculator.Calculate(_cards, _votes, Players.Select(p => p.Id).ToList());

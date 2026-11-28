@@ -44,7 +44,7 @@ public static class Refusals
         [ErrorCode.ChoiceLimitReached] = "You have used all your choices.",
         [ErrorCode.OwnCardVote] = "You cannot vote for a card you wrote.",
         [ErrorCode.CardNotOnBoard] = "That card is not on this board.",
-        [ErrorCode.TooFewPlayers] = "There are too few players to start. This version plays with 3 to 8.",
+        [ErrorCode.TooFewPlayers] = "There are too few players to start. A match needs at least 2.",
         [ErrorCode.RateLimited] = "Too many requests. Wait a moment.",
         [ErrorCode.TryAgain] = "That did not go through. Try again.",
     };
@@ -140,6 +140,7 @@ public sealed record PlaceCardCommand(RoomCode Room, PlayerId Caller, string Car
 public sealed record SubmitBoardCommand(RoomCode Room, PlayerId Caller);
 public sealed record CastVoteCommand(RoomCode Room, PlayerId Caller, string SubjectId, string Category, string CardId);
 public sealed record NextRevealCommand(RoomCode Room, PlayerId Caller);
+public sealed record PauseRevealCommand(RoomCode Room, PlayerId Caller, bool Paused);
 public sealed record RemoveCardCommand(RoomCode Room, PlayerId Caller, string CardId);
 public sealed record PlayAgainCommand(RoomCode Room, PlayerId Caller);
 public sealed record MarkConnectionCommand(RoomCode Room, PlayerId Player, bool Connected);
@@ -240,7 +241,9 @@ public sealed class RemovePlayerHandler(RoomCommandPipeline pipeline, IEventPubl
 
 public sealed class StartMatchHandler(RoomCommandPipeline pipeline)
 {
-    public Task<CommandResult> Handle(StartMatchCommand command) => pipeline.Run(command.Room, room => room.StartMatch(command.Caller, pipeline.Clock.Now));
+    /// <summary>The random source decides who sits next to whom for writing in a large group (IKI-40-R11).</summary>
+    public Task<CommandResult> Handle(StartMatchCommand command) =>
+        pipeline.Run(command.Room, room => room.StartMatch(command.Caller, pipeline.Clock.Now, pipeline.Random));
 }
 
 public sealed class SaveSlotHandler(RoomCommandPipeline pipeline)
@@ -282,6 +285,13 @@ public sealed class CastVoteHandler(RoomCommandPipeline pipeline)
 public sealed class NextRevealHandler(RoomCommandPipeline pipeline)
 {
     public Task<CommandResult> Handle(NextRevealCommand command) => pipeline.Run(command.Room, room => room.NextReveal(command.Caller, pipeline.Clock.Now));
+}
+
+public sealed class PauseRevealHandler(RoomCommandPipeline pipeline)
+{
+    /// <summary>The host of a large group pauses the reveal, or lets it carry on (IKI-40-R16).</summary>
+    public Task<CommandResult> Handle(PauseRevealCommand command) =>
+        pipeline.Run(command.Room, room => room.PauseReveal(command.Caller, command.Paused, pipeline.Clock.Now));
 }
 
 public sealed class RemoveCardHandler(RoomCommandPipeline pipeline)

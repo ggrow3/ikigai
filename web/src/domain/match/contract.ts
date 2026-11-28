@@ -2,6 +2,7 @@
 // sends and the data they carry. Until the server exists these types are written by hand; IKI-16-R8 will have them
 // generated from the server's types. They are plain data, separate from the read model built from them.
 import type { Circle } from '../shared/circle';
+import type { Variant } from './variant';
 
 export type Phase = 'Lobby' | 'Writing' | 'Building' | 'Voting' | 'Reveal' | 'Scores';
 export const phases: readonly Phase[] = ['Lobby', 'Writing', 'Building', 'Voting', 'Reveal', 'Scores'];
@@ -91,6 +92,9 @@ export interface VotingBoardDto {
   myCardIds: string[];
 }
 
+/** How many votes of each category the receiver still has to give across the gallery of a large group (IKI-40-R13). */
+export type VotesLeft = Record<VoteCategory, number>;
+
 export interface RevealedCardDto extends CardDto {
   funniestVotes: number;
   accurateVotes: number;
@@ -112,6 +116,9 @@ export interface ScoreRowDto {
   fromChoices: number;
   fromFunniest: number;
   fromAccurate: number;
+  /** How many cards the player wrote, and their total for each of them, so that totals can be judged fairly (IKI-40-R23). */
+  cardsWritten?: number;
+  pointsPerCard?: number;
 }
 
 export interface AwardDto {
@@ -153,6 +160,13 @@ export interface RoomSnapshot {
    * clock (IKI-24-R2). The demo stand-in leaves it out: its clock is this device's.
    */
   serverTime?: string;
+  /** The variant of the match being played, or none in the lobby (IKI-40-R1). */
+  variant?: Variant | null;
+  /** Every board of a large group, to vote on together, and the votes the receiver has left (IKI-40-R13). */
+  gallery?: VotingBoardDto[] | null;
+  votesLeft?: VotesLeft | null;
+  /** True while the host of a large group has paused the reveal (IKI-40-R16). */
+  revealPaused?: boolean;
 }
 
 /** What the server sends. Every event carries the room's version (IKI-16-R6). */
@@ -163,13 +177,16 @@ export type RoomEvent = { version: number } & (
   | { type: 'PlayerConnectionChanged'; player: PlayerSummary }
   | { type: 'HostChanged'; playerId: string }
   | { type: 'SettingsChanged'; settings: Settings }
-  | { type: 'PhaseChanged'; phase: Phase; deadline: string | null }
+  | { type: 'PhaseChanged'; phase: Phase; deadline: string | null; variant?: Variant | null }
   | { type: 'SlotsAssigned'; slots: SlotDto[] }
   | { type: 'ProgressChanged'; progress: ProgressDto[] }
   | { type: 'HandDealt'; cards: CardDto[]; choiceLimit: number }
   | { type: 'VotingBoardShown'; board: VotingBoardDto; deadline: string | null }
   | { type: 'VoteProgressChanged'; votersDone: number }
-  | { type: 'BoardRevealed'; board: RevealedBoardDto }
+  | { type: 'BoardRevealed'; board: RevealedBoardDto; deadline?: string | null }
+  // Sent to one player: every board of a large group, with that player's own votes (IKI-40-R13).
+  | { type: 'VotingGalleryShown'; boards: VotingBoardDto[]; votesLeft: VotesLeft; deadline: string | null }
+  | { type: 'RevealPauseChanged'; paused: boolean; deadline: string | null }
   | { type: 'CardRemoved'; cardId: string }
   | { type: 'ScoresPublished'; scores: ScoresDto }
   | { type: 'RoomClosed'; reason: string }
@@ -182,7 +199,7 @@ export type RoomEventType = RoomEvent['type'];
 export const roomEventTypes: readonly RoomEventType[] = [
   'RoomSnapshot', 'PlayerJoined', 'PlayerLeft', 'PlayerConnectionChanged', 'HostChanged', 'SettingsChanged', 'PhaseChanged', 'SlotsAssigned',
   'ProgressChanged', 'HandDealt', 'VotingBoardShown', 'VoteProgressChanged', 'BoardRevealed', 'CardRemoved', 'ScoresPublished', 'RoomClosed',
-  'ConnectionReplaced',
+  'ConnectionReplaced', 'VotingGalleryShown', 'RevealPauseChanged',
 ];
 
 /**

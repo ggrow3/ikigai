@@ -18,7 +18,10 @@ public sealed record PlayerSummary(string PlayerId, string DisplayName, int Seat
 
 public sealed record SlotDto(string SlotId, string SubjectId, string Circle, string Text);
 
-/// <summary>A card. AuthorId is empty in every message before Reveal, and after it where authors are not shown (IKI-25-R3).</summary>
+/// <summary>
+/// A card. AuthorId is empty in every message before Reveal, and after it where authors are not shown (IKI-25-R3).
+/// In the Duo variant it is always given, since each player knows who wrote their cards (IKI-40-R7).
+/// </summary>
 public record CardDto(string CardId, string Text, string SuggestedCircle, string[] Circles, string AuthorId);
 
 public sealed record RevealedCardDto(string CardId, string Text, string SuggestedCircle, string[] Circles, string AuthorId, int FunniestVotes, int AccurateVotes)
@@ -30,12 +33,17 @@ public sealed record ProgressDto(string PlayerId, int Done, int Total, bool Read
 
 public sealed record MyVotesDto(string? Funniest, string? Accurate);
 
+/// <summary>How many votes of each category the receiver still has to give across the gallery of a large group (IKI-40-R13).</summary>
+public sealed record VotesLeftDto(int Funniest, int Accurate);
+
 public sealed record VotingBoardDto(
     string SubjectId, CardDto[] Cards, int BoardNumber, int BoardCount, int VotersDone, int VotersExpected, MyVotesDto MyVotes, string[] MyCardIds);
 
 public sealed record RevealedBoardDto(string SubjectId, RevealedCardDto[] Cards, int BoardNumber, int BoardCount);
 
-public sealed record ScoreRowDto(string PlayerId, int Rank, bool Winner, int Total, int FromChoices, int FromFunniest, int FromAccurate);
+/// <summary>CardsWritten and PointsPerCard let a player who wrote fewer cards be judged fairly (IKI-40-R23).</summary>
+public sealed record ScoreRowDto(
+    string PlayerId, int Rank, bool Winner, int Total, int FromChoices, int FromFunniest, int FromAccurate, int CardsWritten = 0, double PointsPerCard = 0);
 
 public sealed record AwardDto(string CardId, string Text, string AuthorId, string SubjectId, int Votes);
 
@@ -50,7 +58,11 @@ public sealed record ScoresDto(ScoreRowDto[] Leaderboard, AwardsDto Awards);
 public sealed record RoomSnapshot(
     string RoomCode, int Version, string Phase, DateTimeOffset? Deadline, string HostId, string ViewerId, SettingsDto Settings, PlayerSummary[] Players,
     ProgressDto[] Progress, SlotDto[] MySlots, CardDto[] MyHand, int ChoiceLimit, BoardDto[] Boards, VotingBoardDto? Voting, RevealedBoardDto? Reveal,
-    ScoresDto? Scores, DateTimeOffset ServerTime);
+    ScoresDto? Scores, DateTimeOffset ServerTime,
+    // The variant of the match being played, or null in the lobby (IKI-40-R1). Gallery and VotesLeft are given while a
+    // large group votes on every board together (IKI-40-R13). RevealPaused is true while its host has paused the
+    // reveal (IKI-40-R16).
+    string? Variant = null, VotingBoardDto[]? Gallery = null, VotesLeftDto? VotesLeft = null, bool RevealPaused = false);
 
 // The events. Each carries the room's version (IKI-16-R6). The name of the record, without "Event", is the name
 // of the event on the hub.
@@ -60,13 +72,19 @@ public sealed record PlayerLeftEvent(int Version, string PlayerId);
 public sealed record PlayerConnectionChangedEvent(int Version, PlayerSummary Player);
 public sealed record HostChangedEvent(int Version, string PlayerId);
 public sealed record SettingsChangedEvent(int Version, SettingsDto Settings);
-public sealed record PhaseChangedEvent(int Version, string Phase, DateTimeOffset? Deadline);
+public sealed record PhaseChangedEvent(int Version, string Phase, DateTimeOffset? Deadline, string? Variant = null);
 public sealed record SlotsAssignedEvent(int Version, SlotDto[] Slots);
 public sealed record ProgressChangedEvent(int Version, ProgressDto[] Progress);
 public sealed record HandDealtEvent(int Version, CardDto[] Cards, int ChoiceLimit);
 public sealed record VotingBoardShownEvent(int Version, VotingBoardDto Board, DateTimeOffset? Deadline);
 public sealed record VoteProgressChangedEvent(int Version, int VotersDone);
-public sealed record BoardRevealedEvent(int Version, RevealedBoardDto Board);
+public sealed record BoardRevealedEvent(int Version, RevealedBoardDto Board, DateTimeOffset? Deadline = null);
+
+/// <summary>Sent to one player: every board of a large group, to vote on together, with that player's own votes (IKI-40-R13).</summary>
+public sealed record VotingGalleryShownEvent(int Version, VotingBoardDto[] Boards, VotesLeftDto VotesLeft, DateTimeOffset? Deadline);
+
+/// <summary>The host of a large group has paused the reveal, or let it carry on (IKI-40-R16).</summary>
+public sealed record RevealPauseChangedEvent(int Version, bool Paused, DateTimeOffset? Deadline);
 public sealed record CardRemovedEvent(int Version, string CardId);
 public sealed record ScoresPublishedEvent(int Version, ScoresDto Scores);
 public sealed record RoomClosedEvent(int Version, string Reason);

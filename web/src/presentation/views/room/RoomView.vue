@@ -11,6 +11,7 @@ import { joinRoom } from '@/application/useCases/joinRoom';
 import { jumpToPhase } from '@/application/useCases/jumpToPhase';
 import { leaveRoom } from '@/application/useCases/leaveRoom';
 import { nextReveal } from '@/application/useCases/nextReveal';
+import { pauseReveal } from '@/application/useCases/pauseReveal';
 import { placeCard } from '@/application/useCases/placeCard';
 import { playAgain } from '@/application/useCases/playAgain';
 import { removeCard } from '@/application/useCases/removeCard';
@@ -27,6 +28,7 @@ import BuildingScreen from './BuildingScreen.vue';
 import ConnectionNotice from './ConnectionNotice.vue';
 import CreateJoinScreen from './CreateJoinScreen.vue';
 import DemoPanel from './DemoPanel.vue';
+import GalleryVotingScreen from './GalleryVotingScreen.vue';
 import LobbyScreen from './LobbyScreen.vue';
 import RevealScreen from './RevealScreen.vue';
 import ScoresScreen from './ScoresScreen.vue';
@@ -96,8 +98,12 @@ async function leave() {
       @remove-player="(id) => removePlayer(id)" @start="startMatch()" @leave="leave" />
     <WritingScreen v-else-if="room.phase === 'Writing'" :room="room" @save="(slotId, words) => saveSlot(slotId, words)" @ready="(ready) => setReady(ready)" />
     <BuildingScreen v-else-if="room.phase === 'Building'" :room="room" :error="store.error" @place="(cardId, circles) => placeCard(cardId, circles)" @submit="submitBoard()" />
+    <GalleryVotingScreen v-else-if="room.phase === 'Voting' && room.gallery" :room="room" :error="store.error" @vote="(category, cardId) => castVote(category, cardId)"
+      @remove-card="(cardId) => removeCard(cardId)" />
+    <!-- Someone watching a Duo match has no board to give stars on. -->
+    <p v-else-if="room.phase === 'Voting' && !room.voting" class="panel" role="status">{{ text.voting.watching }}</p>
     <VotingScreen v-else-if="room.phase === 'Voting'" :room="room" :error="store.error" @vote="(category, cardId) => castVote(category, cardId)" @remove-card="(cardId) => removeCard(cardId)" />
-    <RevealScreen v-else-if="room.phase === 'Reveal'" :room="room" @next="nextReveal()" @remove-card="(cardId) => removeCard(cardId)" />
+    <RevealScreen v-else-if="room.phase === 'Reveal'" :room="room" @next="nextReveal()" @pause="(paused) => pauseReveal(paused)" @remove-card="(cardId) => removeCard(cardId)" />
     <ScoresScreen v-else :room="room" :saved="saved" @play-again="playAgain()" @save-to-solo="saved = saveBoardToSoloGame()" @leave="leave" />
   </fieldset>
 </template>

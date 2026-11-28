@@ -82,4 +82,9 @@ flowchart TD
 
 - Blank-card arithmetic: each player writes (slots per other player × other players) cards, so the table needs players × that number of blanks; for 4 players, 4 × 12 = 48, which is 6 sheets of 9.
 - "Save as PDF" in the browser's print dialog gives a file to share or send to a print shop.
+- Built with slice 8 on 2026-11-28. The page is at `/print` and is reached from the home screen. It needs no server and no identity (IKI-35-R1, IKI-35-R4).
+- The preview shows every page that will print, small, and the print is of those same pages. The browser's print dialog itself has not been looked at here, so the sixth acceptance criterion is still open.
+- The options are kept in the browser's storage under `ikigai-print-v1` (IKI-39-R8). The number of tables is set to the suggested one whenever the number of players changes, and can then be changed by hand.
+- The Scores screen's button for IKI-39-R6 is labelled "Print", as it has been since slice 4; a frozen test names it so.
+- The print page is not in the screen gallery. The gallery lists the screens of the solo game and of the multiplayer phases (IKI-51-R10), and a frozen test fixes its two groups.
 - Open question: translations of the printed set.

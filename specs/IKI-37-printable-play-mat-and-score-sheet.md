@@ -57,4 +57,7 @@ flowchart TD
 ## Notes and open questions
 
 - On the single-page mat a card is laid in a numbered space and its circles are ticked; the region is then read from the ticks using the key printed on the mat.
+- Built with slice 8 on 2026-11-28. Each of the four spaces on the mat is the size of a card laid on its side, 88 by 63 mm, with the four tick boxes under it. The key beside the diagram names all 15 combinations of ticks, which is the 13 regions that can be drawn and the two opposite pairs that cannot (IKI-8-R4).
+- The large mat (IKI-37-R3) is the same diagram at about twice the size, one quarter on each of four pages, with marks where the pages meet. Whether a card fits inside its Ikigai region once taped has not been measured on paper.
+- One score sheet is printed for each table (IKI-40-R26). Vote tokens are 24 to a page; the two kinds differ in shape as well as in their words.
 - Open question: should the mat also be offered blank (unlabelled) for workshops?

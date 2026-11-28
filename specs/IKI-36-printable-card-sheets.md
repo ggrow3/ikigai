@@ -72,4 +72,9 @@ flowchart TD
 
 - 63 by 88 mm is standard poker size, so the cards fit ordinary card sleeves; printing on 160 to 200 gsm card stock, or sleeving paper prints with a spare playing card behind, is recommended on the rules sheet.
 - Layout is done with print style sheets and page-break rules in the Vue print view; no document library is required.
+- Built with slice 8 on 2026-11-28. On the screen each card measures 63 by 88 mm on both paper sizes. It has not been printed and measured with a ruler, and a double-sided print has not been tried, so the first, fourth and fifth acceptance criteria are still open.
+- The type on a card steps by the length of its text: 16 point up to 28 characters, 13 point up to 56, and 11 point beyond (IKI-36-R9). The longest text a card may have, 80 characters, fits at 11 point.
+- A back sheet is laid out mirrored left to right, for turning the paper on its long edge. The back is one criss-cross pattern edge to edge with no frame, so that a few millimetres of drift do not show (IKI-36-R8).
+- The patterns of IKI-36-R6 are: love diagonal lines, good upright lines, needs dots, paid level lines. In black and white the colour fills are left out and the symbol, the name and the pattern remain.
+- On US Letter the nine cards leave under 8 mm above and below, so the header and the top and bottom crop marks sit close to the paper's edge. A printer that cannot print that near the edge will lose part of them, but not the cards.
 - Open question: is a smaller "mini" card size wanted to save paper?

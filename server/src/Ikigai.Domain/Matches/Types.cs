@@ -177,13 +177,20 @@ public sealed class Board(PlayerId subject, int choiceLimit)
     public int ChoiceLimit { get; } = choiceLimit;
 
     public bool Submitted { get; internal set; }
+
+    /// <summary>
+    /// Its subject was absent when Building ended and had placed no card, so the board is passed over in Voting and
+    /// in the Reveal (IKI-40-R19).
+    /// </summary>
+    public bool Skipped { get; internal set; }
 }
 
 /// <summary>One player's choice of funniest or most accurate card on a board.</summary>
 public sealed record Vote(PlayerId Voter, PlayerId Subject, VoteCategory Category, string Card);
 
 /// <summary>One player's line on the leaderboard (IKI-22-R6).</summary>
-public sealed record ScoreLine(PlayerId Player, int FromChoices, int FromFunniest, int FromAccurate, int Total, int Rank);
+/// <summary>CardsWritten is how many cards the player wrote, so that totals can be judged per card (IKI-40-R23).</summary>
+public sealed record ScoreLine(PlayerId Player, int FromChoices, int FromFunniest, int FromAccurate, int Total, int Rank, int CardsWritten = 0);
 
 /// <summary>The result of a match (IKI-22). Compared by value.</summary>
 public sealed class Scoreboard(IReadOnlyList<ScoreLine> lines, IReadOnlyList<string> funniestCards, IReadOnlyList<string> mostAccurateCards)
@@ -211,6 +218,7 @@ public sealed record CardPlaced(PlayerId Subject) : DomainEvent;
 public sealed record BoardSubmitted(PlayerId Subject) : DomainEvent;
 public sealed record VoteCast(PlayerId Voter) : DomainEvent;
 public sealed record VotingBoardAdvanced : DomainEvent;
+public sealed record RevealPauseChanged : DomainEvent;
 public sealed record CardRemoved(string Card) : DomainEvent;
 public sealed record BoardRevealed : DomainEvent;
 public sealed record MatchScored : DomainEvent;
@@ -222,14 +230,14 @@ public sealed record RoomClosed(string Reason) : DomainEvent;
 public sealed record PlayerState(string Id, string Name, int Seat, bool Connected, bool Ready, bool Spectator, DateTimeOffset? DisconnectedAt);
 public sealed record SlotState(string Id, string Author, string Subject, Circle Circle, string Text);
 public sealed record CardState(string Id, string Author, string Subject, Circle SuggestedCircle, string Text, IReadOnlyList<Circle>? Circles, bool Removed);
-public sealed record BoardState(string Subject, int ChoiceLimit, bool Submitted);
+public sealed record BoardState(string Subject, int ChoiceLimit, bool Submitted, bool Skipped = false);
 public sealed record VoteState(string Voter, string Subject, VoteCategory Category, string Card);
 public sealed record MatchState(
     Variant Variant, IReadOnlyList<PlayerState> Players, IReadOnlyList<SlotState> Slots, IReadOnlyList<CardState> Cards, IReadOnlyList<BoardState> Boards,
     IReadOnlyList<VoteState> Votes, IReadOnlyList<string> VotingOrder, int VotingIndex, int RevealIndex, bool Scored);
 public sealed record RoomState(
     string Code, int Version, Phase Phase, DateTimeOffset? Deadline, string HostId, MatchSettings Settings, IReadOnlyList<PlayerState> Players, int NextSeat,
-    MatchState? Match, DateTimeOffset LastActivity, DateTimeOffset? ShortSince);
+    MatchState? Match, DateTimeOffset LastActivity, DateTimeOffset? ShortSince, bool RevealPaused = false);
 
 /// <summary>Another server instance saved the room first, so this change was made to an old copy (IKI-32-R5).</summary>
 public sealed class RoomChangedElsewhereException() : Exception("The room was changed by someone else first.");

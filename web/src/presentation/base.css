@@ -35,9 +35,25 @@ a { color: inherit; }
 .alert { font-weight: 600; border-left: var(--border-thick) solid var(--colour-ink); padding-left: var(--space-3); }
 .plain { list-style: none; margin: 0; padding: 0; }
 .unseen { position: absolute; width: var(--border-thin); height: var(--border-thin); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* The printed sheets (IKI-36 to IKI-39). A page is the size of the paper chosen; on the screen the pages are shown
+   small, side by side, and on paper each is one sheet. In black and white the circles keep their symbols, names and
+   patterns and lose their colour fills (IKI-36-R6). */
+:root { --print-page-width: var(--print-a4-width); --print-page-height: var(--print-a4-height); }
+.preview.letter { --print-page-width: var(--print-letter-width); --print-page-height: var(--print-letter-height); }
+.preview.mono { --colour-circle-love: var(--colour-surface); --colour-circle-good: var(--colour-surface); --colour-circle-needs: var(--colour-surface);
+  --colour-circle-paid: var(--colour-surface); --colour-on-circle-needs: var(--colour-ink); --colour-on-circle-paid: var(--colour-ink); }
+.preview { zoom: var(--print-preview-zoom); display: flex; flex-wrap: wrap; gap: var(--space-6); }
+.page { position: relative; box-sizing: border-box; flex: none; width: var(--print-page-width); height: var(--print-page-height); overflow: hidden; color: var(--colour-ink);
+  background: var(--colour-surface); border: var(--border-thin) solid var(--colour-line); break-after: page; break-inside: avoid; font-size: var(--print-type-rules); }
+.page p, .page h1, .page h2 { margin: 0; }
 @media print {
   body { background: var(--colour-surface); }
   .no-print { display: none !important; }
+  /* The sheets start at the corner of the paper, with nothing of the site around them (IKI-39-R7). */
+  main:has(.print-root) { max-width: none; margin: 0; padding: 0; }
+  .print-root { gap: 0; }
+  .preview { zoom: 1; display: block; }
+  .page { border: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }

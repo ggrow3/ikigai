@@ -36,6 +36,8 @@ const limitReached = computed(() => props.error?.errorCode === 'ChoiceLimitReach
         <ul class="plain hand">
           <li v-for="card in room.hand" :key="card.cardId" class="panel" :class="{ chosen: card.circles.length > 0 }">
             <h2 class="words">{{ card.text }}</h2>
+            <!-- In Duo the author is known and is said (IKI-40-R7). In the other variants the server sends none. -->
+            <p v-if="card.authorId" class="muted small">{{ messages.room.reveal.by(room.nameOf(card.authorId)) }}</p>
             <p class="hint muted small">{{ text.suggested }} <CircleBadge :circle="card.suggestedCircle" /></p>
             <CircleToggles :model-value="[...card.circles]" :legend="text.whichCircles" :disabled="room.boardSubmitted"
               @update:model-value="(circles) => emit('place', card.cardId, circles)" />

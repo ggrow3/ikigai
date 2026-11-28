@@ -16,6 +16,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/solo/results', name: 'solo-results', component: () => import('../views/solo/SoloResultsView.vue') },
   { path: '/play', name: 'play', component: () => import('../views/room/PlayView.vue') },
   { path: '/room/:code', name: 'room', component: () => import('../views/room/RoomView.vue'), props: true },
+  { path: '/print', name: 'print', component: () => import('../views/print/PrintView.vue') },
   ...galleryRoutes,
   { path: '/:rest(.*)*', name: 'not-found', component: () => import('../views/NotFoundView.vue') },
 ];

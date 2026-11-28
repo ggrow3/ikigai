@@ -21,6 +21,8 @@ const board = computed(() => props.room.myBoard.map((card, index) => ({ id: inde
 const selected = ref<string | null>(null);
 const listed = computed(() => (selected.value ? board.value.filter((card) => card.region.key === selected.value) : board.value));
 const awardTitle = { funniest: text.funniestCard, accurate: text.accurateCard };
+// Shown where the server sends them: how many cards each player wrote, and their points for each (IKI-40-R23).
+const perCard = computed(() => (props.room.scores?.leaderboard ?? []).some((row) => row.cardsWritten !== undefined));
 function print() {
   globalThis.print();
 }
@@ -36,13 +38,15 @@ function print() {
         <caption class="unseen">{{ text.tableCaption }}</caption>
         <thead>
           <tr><th scope="col">{{ text.rank }}</th><th scope="col" class="name">{{ text.player }}</th><th scope="col">{{ text.fromChoices }}</th>
-            <th scope="col">{{ text.fromFunniest }}</th><th scope="col">{{ text.fromAccurate }}</th><th scope="col">{{ text.total }}</th></tr>
+            <th scope="col">{{ text.fromFunniest }}</th><th scope="col">{{ text.fromAccurate }}</th><th scope="col">{{ text.total }}</th>
+            <template v-if="perCard"><th scope="col">{{ text.cardsWritten }}</th><th scope="col">{{ text.perCard }}</th></template></tr>
         </thead>
         <tbody>
           <tr v-for="row in room.scores.leaderboard" :key="row.playerId" :class="{ first: row.winner }">
             <td>{{ row.rank }}</td>
             <th scope="row" class="name">{{ room.nameOf(row.playerId) }} <span v-if="row.playerId === room.me?.playerId" class="muted small">{{ messages.room.you }}</span></th>
             <td>{{ row.fromChoices }}</td><td>{{ row.fromFunniest }}</td><td>{{ row.fromAccurate }}</td><td class="total">{{ row.total }}</td>
+            <template v-if="perCard"><td>{{ row.cardsWritten ?? 0 }}</td><td>{{ row.cardsWritten ? row.pointsPerCard : text.noFigure }}</td></template>
           </tr>
         </tbody>
       </table>

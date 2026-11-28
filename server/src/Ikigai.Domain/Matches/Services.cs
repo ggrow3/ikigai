@@ -37,6 +37,12 @@ public static class SlotAllocator
     /// modulo 4, so that every subject is offered a near-even spread of circles (IKI-19-R2). Seats here are the
     /// players' places in seat order, counted from 0.
     /// </summary>
+    /// <summary>How many cards of a hand may be chosen: the share, rounded up, or the whole of a hand of fewer than 4 (IKI-20-R4, IKI-40-R20).</summary>
+    public static int ChoiceLimit(int hand, int choicePercent) => hand < SmallHand ? hand : (hand * choicePercent + 99) / 100;
+
+    /// <summary>A hand below this many cards may be chosen whole (IKI-40-R20).</summary>
+    public const int SmallHand = 4;
+
     public static List<WritingSlot> Allocate(IReadOnlyList<(PlayerId Player, int Seat)> players, Variant variant)
     {
         var ordered = players.OrderBy(p => p.Seat).Select(p => p.Player).ToList();
@@ -82,7 +88,8 @@ public static class ScoreCalculator
         // Highest total first; equal totals share a rank, and the next rank skips the places they took (IKI-22-R5).
         var lines = totals
             .OrderByDescending(t => t.Total)
-            .Select(t => new ScoreLine(t.Player, t.fromChoices, t.fromFunniest, t.fromAccurate, t.Total, 1 + totals.Count(other => other.Total > t.Total)))
+            .Select(t => new ScoreLine(t.Player, t.fromChoices, t.fromFunniest, t.fromAccurate, t.Total, 1 + totals.Count(other => other.Total > t.Total),
+                cards.Count(c => c.Author == t.Player)))
             .ToList();
 
         List<string> Award(VoteCategory category)

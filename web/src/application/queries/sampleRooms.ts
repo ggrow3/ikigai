@@ -75,8 +75,43 @@ const scores = (totals: number[], more: Partial<RoomSnapshot> = {}) => {
   });
 };
 
+// The Duo and Large group variants (IKI-40).
+const duoCards = boardCards.map((c) => ({ ...c, authorId: 'p1' }));
+const galleryBoards = (mine: Partial<VotingBoardDto>[] = []): VotingBoardDto[] => [
+  ['p1', [card(11, 'Fixing everyone’s wifi', 'good', ['good', 'paid']), card(12, 'Napping professionally', 'love', ['love'])], ['c12']],
+  ['p2', [card(21, 'Old maps', 'love', ['love']), card(22, 'Running the meeting', 'paid', ['good', 'paid'])], []],
+  ['p3', [card(31, 'Kindness to strangers', 'needs', ['needs']), card(32, long, 'good', ['love', 'good', 'needs', 'paid'])], []],
+].map(([subjectId, cards, myCardIds], index) => ({
+  subjectId: subjectId as string, cards: cards as CardDto[], boardNumber: index + 1, boardCount: 3, votersDone: 2, votersExpected: 9,
+  myVotes: { funniest: null, accurate: null }, myCardIds: myCardIds as string[], ...mine[index],
+}));
+const largeReveal = (more: Partial<RoomSnapshot> = {}) => reveal(true, {
+  variant: 'LargeGroup', players: players(9), deadline: new Date(Date.now() + 12_000).toISOString(),
+  reveal: { subjectId: 'p1', cards: revealed(true), boardNumber: 2, boardCount: 9 }, ...more,
+});
+
 /** Every sample room, by the name of the state it shows. */
 export const sampleRooms = {
+  lobbyTwo: () => room({ players: players(2) }),
+  duoWriting: () => room({ phase: 'Writing', variant: 'Duo', players: players(2), deadline: deadline(), mySlots: slots(3).filter((s) => s.subjectId === 'p1'),
+    progress: [{ playerId: 'p0', done: 3, total: 8, ready: false }, { playerId: 'p1', done: 8, total: 8, ready: true }] }),
+  duoBuilding: () => building(2, false, { variant: 'Duo', players: players(2), myHand: hand(2).slice(0, 8).map((c) => ({ ...c, authorId: 'p1' })), choiceLimit: 4,
+    progress: [{ playerId: 'p0', done: 2, total: 4, ready: false }, { playerId: 'p1', done: 4, total: 4, ready: true }] }),
+  duoVoting: () => voting({ subjectId: 'p0', cards: duoCards, boardNumber: 1, boardCount: 1, votersDone: 1, votersExpected: 2, myVotes: { funniest: null, accurate: null }, myCardIds: [] },
+    { variant: 'Duo', players: players(2) }),
+  galleryVoting: () => room({ phase: 'Voting', variant: 'LargeGroup', players: players(9), deadline: deadline(), gallery: galleryBoards(), votesLeft: { funniest: 3, accurate: 3 } }),
+  galleryVotingUsed: () => room({ phase: 'Voting', variant: 'LargeGroup', players: players(9), viewerId: 'p4', deadline: deadline(),
+    gallery: galleryBoards([{ myVotes: { funniest: 'c11', accurate: null }, myCardIds: [] }, { myVotes: { funniest: 'c22', accurate: 'c21' } }, { myVotes: { funniest: 'c31', accurate: null } }]),
+    votesLeft: { funniest: 0, accurate: 2 } }),
+  revealLarge: () => largeReveal(),
+  revealLargePaused: () => largeReveal({ revealPaused: true, deadline: null }),
+  revealLargePausedGuest: () => largeReveal({ revealPaused: true, deadline: null, viewerId: 'p2' }),
+  scoresPerCard: () => {
+    const plain = scores([18, 27, 21, 9]);
+    const written: Record<string, number> = { p0: 12, p1: 12, p2: 7, p3: 0 };
+    return scores([18, 27, 21, 9], { scores: { ...plain.scores!, leaderboard: plain.scores!.leaderboard.map((row) => ({
+      ...row, cardsWritten: written[row.playerId]!, pointsPerCard: written[row.playerId] ? Math.round((row.total / written[row.playerId]!) * 10) / 10 : 0 })) } });
+  },
   lobbyAlone: () => room({ players: players(1) }),
   lobbyHost: () => room({ players: [seat(0), seat(1), seat(2, { connected: false }), seat(3)] }),
   lobbyGuest: () => room({ viewerId: 'p2', players: players(5) }),

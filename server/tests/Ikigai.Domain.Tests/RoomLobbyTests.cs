@@ -200,9 +200,14 @@ public class RoomLobbyTests
         Refused(ErrorCode.TooFewPlayers, Lobby(1).StartMatch(P(0), Now));
         var room = Lobby(3);
         room.MarkConnection(P(2), false, Random(), Now);
-        // Two connected players would be the Duo variant, which this slice does not play yet (IKI-40, slice 8).
+        room.MarkConnection(P(1), false, Random(), Now);
+        // Only the connected players count: one of three is too few.
         Refused(ErrorCode.TooFewPlayers, room.StartMatch(P(0), Now));
         Assert.Equal(Phase.Lobby, room.Phase);
+        // Two connected players are enough: they play the Duo variant (IKI-40-R1). Changed with slice 8, with the owner's agreement.
+        room.MarkConnection(P(1), true, Random(), Now);
+        Ok(room.StartMatch(P(0), Now));
+        Assert.Equal(Variant.Duo, room.Match!.Variant);
     }
 
     [Fact]

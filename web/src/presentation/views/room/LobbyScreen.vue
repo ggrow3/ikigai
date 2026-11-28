@@ -111,6 +111,8 @@ function setNumber(key: Timed, event: Event) {
     <p v-if="error" class="alert" role="alert">{{ error.message || messages.play.errors[error.errorCode] }}</p>
     <div class="actions">
       <AppButton v-if="room.isHost" kind="primary" :disabled="!room.canStart" @click="emit('start')">{{ room.canStart ? text.start : text.needTwo }}</AppButton>
+      <!-- A player who is alone can play the solo game instead (IKI-40-R5). -->
+      <AppButton v-if="room.players.length === 1" to="/solo">{{ text.playSolo }}</AppButton>
       <p v-else role="status">{{ text.waiting(room.host?.displayName ?? '') }}</p>
       <AppButton @click="emit('leave')">{{ messages.room.leave }}</AppButton>
     </div>

@@ -153,5 +153,17 @@ flowchart LR
 - Why Large group limits authors per subject: writing about everyone would mean 15 or more subjects each, and reading boards one by one would take over half an hour.
 - Seat order for the Large group is shuffled at match start so that who writes about whom is not decided by joining order.
 - `SlotAllocator` (IKI-34) implements the variant table as a pure function of player count and seat order.
+- Built with slice 8 on 2026-11-28: every requirement here but IKI-40-R24 to IKI-40-R26, which belong to the printed sheets (IKI-38, IKI-39). Choices made where this ticket leaves room:
+  - Duo voting (IKI-40-R8): both boards are open at once under one timer of the room's voting time. It ends as soon as both players have given both stars.
+  - Large group votes (IKI-40-R13): a fourth vote of a category is not refused. It moves the player's earliest vote of that category, so that a player can change their mind without a separate "take back" control. The gallery ends early once every connected player has used every vote they can give.
+  - The gallery's time (IKI-40-R15) is 20 seconds for each board with cards, 5 minutes at most. The room's "voting time for each board" setting does not apply to it.
+  - Large group reveal (IKI-40-R16): after the last board the scores are shown by themselves too. While paused the host can still move on by hand, and the reveal stays paused.
+  - A board is passed over (IKI-40-R19) only where its player was not connected when Building ended and had placed no card. A player who was there and chose nothing still has their empty board shown, as before.
+  - The small-hand rule (IKI-40-R20) applies to any hand of fewer than 4 cards, whatever made it small.
+  - Points for each card (IKI-40-R23) is the total divided by the cards the player wrote, to one decimal place. A player who wrote none is shown a dash.
+- The writing screen of a Duo match does not promise hidden authors, and the building, voting and reveal screens name the author (IKI-40-R7).
+- Demo mode still plays the Standard game only, with 3 to 8 players. The Duo and Large group screens are in the gallery with sample data (IKI-51-R10).
+- One frozen test was changed with the owner's agreement: it said that two connected players cannot start a match, which was only true until this ticket was built.
+- IKI-40-R24 to IKI-40-R26 were built with the printed sheets, also in slice 8: the "How many are playing?" box on the rules sheet, the advice to split 9 or more people into tables of 4 to 6, and print options for 1 to 16 players and 1 to 4 tables.
 - Open question: should a team mode exist for very large groups, with tables competing?
 - Open question: in Duo, would a co-operative goal (find one shared Ikigai) be preferred to scoring?

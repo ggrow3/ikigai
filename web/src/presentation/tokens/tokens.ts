@@ -61,6 +61,34 @@ export const tokens = {
 
   'motion.fast': '150ms',
   'motion.slow': '300ms',
+
+  // The printed sheets (IKI-36, IKI-37, IKI-38). A card is standard poker size, and no text is nearer than the
+  // inset to its edge. Type on a card steps down to 11 point and no further; the rules are set in 10 point.
+  'print.cardWidth': '63mm',
+  'print.cardHeight': '88mm',
+  'print.cardInset': '4mm',
+  'print.a4Width': '210mm',
+  'print.a4Height': '297mm',
+  'print.letterWidth': '215.9mm',
+  'print.letterHeight': '279.4mm',
+  'print.margin': '12mm',
+  'print.cropMark': '4mm',
+  'print.cropGap': '1.5mm',
+  'print.line': '0.3mm',
+  'print.stripe': '1.6mm',
+  'print.dot': '0.4mm',
+  'print.band': '7mm',
+  'print.ruleGap': '8mm',
+  'print.tick': '5mm',
+  'print.token': '34mm',
+  'print.matDiagram': '70mm',
+  'print.typeLarge': '16pt',
+  'print.typeMedium': '13pt',
+  'print.typeSmall': '11pt',
+  'print.typeRules': '10pt',
+  'print.typeHead': '8pt',
+  'print.typeTitle': '15pt',
+  'print.previewZoom': '0.4',
 } as const;
 
 export type TokenName = keyof typeof tokens;

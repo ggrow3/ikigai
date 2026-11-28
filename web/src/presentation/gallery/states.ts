@@ -9,6 +9,7 @@ import CreateJoinScreen from '../views/room/CreateJoinScreen.vue';
 import LobbyScreen from '../views/room/LobbyScreen.vue';
 import RevealScreen from '../views/room/RevealScreen.vue';
 import ScoresScreen from '../views/room/ScoresScreen.vue';
+import GalleryVotingScreen from '../views/room/GalleryVotingScreen.vue';
 import VotingScreen from '../views/room/VotingScreen.vue';
 import WritingScreen from '../views/room/WritingScreen.vue';
 import FriendAnswerScreen from '../views/solo/FriendAnswerScreen.vue';
@@ -105,6 +106,7 @@ export const galleryStates: Record<string, GalleryState[]> = {
     { name: 'Host alone: cannot start', component: LobbyScreen, props: { room: sampleRooms.lobbyAlone(), error: null } },
     { name: 'Host with four players, one away', component: LobbyScreen, props: { room: sampleRooms.lobbyHost(), error: null } },
     { name: 'Guest: settings read-only', component: LobbyScreen, props: { room: sampleRooms.lobbyGuest(), error: null } },
+    { name: 'Two players: the Duo game', component: LobbyScreen, props: { room: sampleRooms.lobbyTwo(), error: null } },
     { name: 'Full: 16 players', component: LobbyScreen, props: { room: sampleRooms.lobbyFull(), error: null } },
     { name: 'Error: too few players', component: LobbyScreen, props: { room: sampleRooms.lobbyHost(), error: { errorCode: 'TooFewPlayers', message: '' } } },
   ],
@@ -112,6 +114,7 @@ export const galleryStates: Record<string, GalleryState[]> = {
     { name: 'Nothing written yet', component: WritingScreen, props: { room: sampleRooms.writingStart() } },
     { name: 'Part way', component: WritingScreen, props: { room: sampleRooms.writingPartWay() } },
     { name: 'All written and ready', component: WritingScreen, props: { room: sampleRooms.writingReady() } },
+    { name: 'Duo: the other player will know', component: WritingScreen, props: { room: sampleRooms.duoWriting() } },
   ],
   building: [
     { name: 'Nothing chosen yet', component: BuildingScreen, props: { room: sampleRooms.buildingStart(), error: null } },
@@ -119,18 +122,24 @@ export const galleryStates: Record<string, GalleryState[]> = {
     { name: 'Error: choice limit reached', component: BuildingScreen, props: { room: sampleRooms.buildingLimit(), error: { errorCode: 'ChoiceLimitReached', message: '' } } },
     { name: 'Board submitted', component: BuildingScreen, props: { room: sampleRooms.buildingSubmitted(), error: null } },
     { name: 'Empty hand', component: BuildingScreen, props: { room: sampleRooms.buildingEmptyHand(), error: null } },
+    { name: 'Duo: authors are known', component: BuildingScreen, props: { room: sampleRooms.duoBuilding(), error: null } },
   ],
   voting: [
     { name: 'Host, nothing voted yet', component: VotingScreen, props: { room: sampleRooms.votingOpen(), error: null } },
     { name: 'Both votes given', component: VotingScreen, props: { room: sampleRooms.votingVoted(), error: null } },
     { name: 'You wrote all of these', component: VotingScreen, props: { room: sampleRooms.votingWroteAll(), error: null } },
     { name: 'Guest', component: VotingScreen, props: { room: sampleRooms.votingGuest(), error: null } },
+    { name: 'Duo: stars on your own board', component: VotingScreen, props: { room: sampleRooms.duoVoting(), error: null } },
+    { name: 'Large group: every board together', component: GalleryVotingScreen, props: { room: sampleRooms.galleryVoting(), error: null } },
+    { name: 'Large group: no funniest votes left', component: GalleryVotingScreen, props: { room: sampleRooms.galleryVotingUsed(), error: null } },
   ],
   reveal: [
     { name: 'Host, authors shown', component: RevealScreen, props: { room: sampleRooms.revealAuthors() } },
     { name: 'Authors hidden', component: RevealScreen, props: { room: sampleRooms.revealNoAuthors() } },
     { name: 'Guest, last board', component: RevealScreen, props: { room: sampleRooms.revealGuestLastBoard() } },
     { name: 'A board with no cards', component: RevealScreen, props: { room: sampleRooms.revealNoCards() } },
+    { name: 'Large group: moves on by itself', component: RevealScreen, props: { room: sampleRooms.revealLarge() } },
+    { name: 'Large group: paused, as a guest sees it', component: RevealScreen, props: { room: sampleRooms.revealLargePausedGuest() } },
   ],
   scores: [
     { name: 'Host, one winner', component: ScoresScreen, props: { room: sampleRooms.scoresWinner(), saved: null } },
@@ -138,6 +147,7 @@ export const galleryStates: Record<string, GalleryState[]> = {
     { name: 'Saved to the solo game', component: ScoresScreen, props: { room: sampleRooms.scoresWinner(), saved: 6 } },
     { name: 'Guest who chose no cards', component: ScoresScreen, props: { room: sampleRooms.scoresGuestNoBoard(), saved: null } },
     { name: 'Full: 8 players', component: ScoresScreen, props: { room: sampleRooms.scoresFull(), saved: null } },
+    { name: 'With points for each card', component: ScoresScreen, props: { room: sampleRooms.scoresPerCard(), saved: null } },
   ],
   results: [
     { name: 'Nothing kept', component: ResultsScreen, props: { results: sampleResults([]) } },

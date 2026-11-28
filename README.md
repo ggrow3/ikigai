@@ -38,6 +38,12 @@ with the key that signs player tokens beside them, so a match and a solo game ar
 restarts. The folder is not in source control; delete it to start afresh. Without the `local` profile the server
 keeps everything in memory. `dotnet test server/Ikigai.slnx` runs the server's tests.
 
+## Printing the game
+
+Open http://localhost:5175/print, or "Print the game" on the home screen. Choose what to print and press Print: the
+browser's own print dialog does the rest, and "Save as PDF" there gives a file. Set the scale to 100% or Actual
+size, so that the cards measure 63 by 88 mm.
+
 ## Putting the game on a public address
 
 `infra/README.md` says how to create the Azure resources and deploy to them, step by step. The build of the client

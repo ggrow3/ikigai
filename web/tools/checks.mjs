@@ -20,8 +20,10 @@ const allowed = {
   'domain/reflection': ['domain/shared', 'data'],
   'domain/match': ['domain/shared'],
   'domain/identity': ['domain/shared'],
-  application: ['domain/shared', 'domain/reflection', 'domain/match', 'domain/identity'],
-  infrastructure: ['domain/shared', 'domain/reflection', 'domain/match', 'domain/identity', 'application'],
+  // The Print context is a supporting one: it reads the shared kernel and the card data only (IKI-34).
+  'domain/print': ['domain/shared', 'data'],
+  application: ['domain/shared', 'domain/reflection', 'domain/match', 'domain/identity', 'domain/print', 'data'],
+  infrastructure: ['domain/shared', 'domain/reflection', 'domain/match', 'domain/identity', 'domain/print', 'application'],
   presentation: ['application'],
   data: [],
 };

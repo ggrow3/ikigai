@@ -5,9 +5,9 @@
 import { circles as circleOrder, isCircle, type Circle } from '../shared/circle';
 import type {
   BoardDto, CardDto, ErrorCode, Phase, PlayerSummary, ProgressDto, RevealedBoardDto, RoomEvent, RoomSnapshot, ScoresDto, Settings, SlotDto,
-  VoteCategory, VotingBoardDto,
+  VoteCategory, VotesLeft, VotingBoardDto,
 } from './contract';
-import { allocationFor, minPlayers, type Allocation } from './variant';
+import { allocationFor, minPlayers, type Allocation, type Variant } from './variant';
 
 interface State extends RoomSnapshot {
   closed: string | null;
@@ -81,6 +81,9 @@ export class RoomView {
     return allocationFor(this.playing.length);
   }
 
+  /** The variant of the match being played, or null in the lobby (IKI-40-R1). */
+  get variant(): Variant | null { return this.state.variant ?? null; }
+
   get progress(): readonly ProgressDto[] { return this.state.progress; }
 
   progressOf(playerId: string): ProgressDto | null {
@@ -121,6 +124,19 @@ export class RoomView {
   }
 
   get voting(): VotingBoardDto | null { return this.state.voting; }
+  /** Whether the vote is the Duo one: stars on the viewer's own board, in place of the room vote (IKI-40-R8). */
+  get votingOwnBoard(): boolean {
+    return this.variant === 'Duo' && this.state.voting?.subjectId === this.state.viewerId;
+  }
+  /** Every board of a large group, to vote on together, or null in the other variants (IKI-40-R13). */
+  get gallery(): readonly VotingBoardDto[] | null { return this.state.gallery ?? null; }
+  /** How many votes of each category the viewer has left across the gallery. */
+  get votesLeft(): Readonly<VotesLeft> | null { return this.state.votesLeft ?? null; }
+  /** The board being voted on that holds a card, or null. */
+  boardHolding(cardId: string): VotingBoardDto | null {
+    const boards = [...(this.state.voting ? [this.state.voting] : []), ...(this.state.gallery ?? [])];
+    return boards.find((board) => board.cards.some((c) => c.cardId === cardId)) ?? null;
+  }
   /** Whether the viewer wrote every card on the board being voted on, and so has no vote to give (IKI-21-R6). */
   get wroteAllOnBoard(): boolean {
     const board = this.state.voting;
@@ -129,13 +145,15 @@ export class RoomView {
 
   /** Why the server would refuse a vote for this card, as far as the client can tell, or null (IKI-21-R5, IKI-21-R9). */
   checkVote(cardId: string): ErrorCode | null {
-    const board = this.state.voting;
-    if (this.state.phase !== 'Voting' || !board) return 'WrongPhase';
-    if (!board.cards.some((c) => c.cardId === cardId)) return 'CardNotOnBoard';
+    if (this.state.phase !== 'Voting' || (!this.state.voting && !this.state.gallery)) return 'WrongPhase';
+    const board = this.boardHolding(cardId);
+    if (!board) return 'CardNotOnBoard';
     return board.myCardIds.includes(cardId) ? 'OwnCardVote' : null;
   }
 
   get reveal(): RevealedBoardDto | null { return this.state.reveal; }
+  /** True while the host of a large group has paused the reveal (IKI-40-R16). */
+  get revealPaused(): boolean { return this.state.revealPaused ?? false; }
   get scores(): ScoresDto | null { return this.state.scores; }
   get winners(): readonly PlayerSummary[] {
     return (this.state.scores?.leaderboard ?? []).filter((row) => row.winner).flatMap((row) => this.player(row.playerId) ?? []);
@@ -186,9 +204,14 @@ export class RoomView {
         if (event.phase === 'Lobby')
           return {
             phase: 'Lobby', deadline: event.deadline, progress: [], mySlots: [], myHand: [], choiceLimit: 0, boards: [], voting: null, reveal: null, scores: null,
+            variant: null, gallery: null, votesLeft: null, revealPaused: false,
             players: s.players.map((p) => ({ ...p, ready: false, score: 0 })),
           };
-        return { phase: event.phase, deadline: event.deadline, voting: event.phase === 'Voting' ? s.voting : null, reveal: event.phase === 'Reveal' ? s.reveal : null };
+        return {
+          phase: event.phase, deadline: event.deadline, voting: event.phase === 'Voting' ? s.voting : null, reveal: event.phase === 'Reveal' ? s.reveal : null,
+          variant: event.variant ?? s.variant ?? null, gallery: event.phase === 'Voting' ? s.gallery ?? null : null, votesLeft: event.phase === 'Voting' ? s.votesLeft ?? null : null,
+          revealPaused: event.phase === 'Reveal' ? s.revealPaused ?? false : false,
+        };
       case 'SlotsAssigned':
         return { mySlots: event.slots };
       case 'ProgressChanged':
@@ -197,17 +220,26 @@ export class RoomView {
         return { myHand: event.cards, choiceLimit: event.choiceLimit };
       case 'VotingBoardShown':
         return { voting: event.board, deadline: event.deadline };
+      case 'VotingGalleryShown':
+        return { gallery: event.boards, votesLeft: event.votesLeft, deadline: event.deadline };
       case 'VoteProgressChanged':
-        return s.voting ? { voting: { ...s.voting, votersDone: event.votersDone } } : {};
+        return {
+          voting: s.voting ? { ...s.voting, votersDone: event.votersDone } : null,
+          gallery: s.gallery ? s.gallery.map((board) => ({ ...board, votersDone: event.votersDone })) : null,
+        };
       case 'BoardRevealed': {
         const board: BoardDto = { subjectId: event.board.subjectId, cards: event.board.cards, submitted: true };
-        return { reveal: event.board, boards: [...s.boards.filter((b) => b.subjectId !== board.subjectId), board] };
+        // In a large group each board comes with the time the next is due (IKI-40-R16).
+        return { reveal: event.board, boards: [...s.boards.filter((b) => b.subjectId !== board.subjectId), board], deadline: event.deadline === undefined ? s.deadline : event.deadline };
       }
+      case 'RevealPauseChanged':
+        return { revealPaused: event.paused, deadline: event.deadline };
       case 'CardRemoved':
         return {
           myHand: without(s.myHand, event.cardId),
           boards: s.boards.map((b) => ({ ...b, cards: without(b.cards, event.cardId) })),
           voting: s.voting ? { ...s.voting, cards: without(s.voting.cards, event.cardId) } : null,
+          gallery: s.gallery ? s.gallery.map((board) => ({ ...board, cards: without(board.cards, event.cardId) })) : null,
           reveal: s.reveal ? { ...s.reveal, cards: without(s.reveal.cards, event.cardId) } : null,
         };
       case 'ScoresPublished':

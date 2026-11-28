@@ -21,6 +21,8 @@ export interface MatchGateway {
   submitBoard(): Promise<CommandResult>;
   castVote(subjectId: string, category: VoteCategory, cardId: string): Promise<CommandResult>;
   nextReveal(): Promise<CommandResult>;
+  /** Pauses the reveal of a large group, or lets it carry on (IKI-40-R16). The demo stand-in, which plays the Standard game only, need not offer it. */
+  setRevealPaused?(paused: boolean): Promise<CommandResult>;
   removeCard(cardId: string): Promise<CommandResult>;
   playAgain(): Promise<CommandResult>;
   /** Hears every event the server sends this client. Gives back a function that stops listening. */

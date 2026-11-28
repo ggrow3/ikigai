@@ -40,10 +40,11 @@ onBeforeUnmount(() => [...waiting.keys()].forEach(send));
 <template>
   <section class="stack">
     <div class="head">
-      <h1 tabindex="-1">{{ text.title }}</h1>
+      <h1 tabindex="-1">{{ room.variant === 'Duo' ? text.duoTitle : text.title }}</h1>
       <CountdownTimer :deadline="room.deadline" />
     </div>
-    <p>{{ text.intro }}</p>
+    <!-- In Duo there is one other player, who will know who wrote their cards (IKI-40-R7). -->
+    <p>{{ room.variant === 'Duo' ? text.duoIntro : text.intro }}</p>
 
     <div class="columns">
       <div class="stack">

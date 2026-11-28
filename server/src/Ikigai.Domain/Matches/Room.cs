@@ -14,9 +14,16 @@ public sealed class Room
 {
     public const int MaxSeats = 16;
 
-    /// <summary>The fewest and the most players this slice can start a match with: the Standard variant (IKI-40, slice 8 adds the others).</summary>
-    public const int MinToStart = 3;
-    public const int MaxToStart = 8;
+    /// <summary>The fewest and the most connected players a match can start with: Duo to Large group (IKI-40-R1).</summary>
+    public const int MinToStart = SlotAllocator.MinPlayers;
+    public const int MaxToStart = SlotAllocator.MaxPlayers;
+
+    /// <summary>In a large group all boards are voted on together, for this long a board and no longer than the cap (IKI-40-R15).</summary>
+    public static readonly TimeSpan GalleryTimePerBoard = TimeSpan.FromSeconds(20);
+    public static readonly TimeSpan GalleryTimeCap = TimeSpan.FromMinutes(5);
+
+    /// <summary>In a large group the reveal moves to the next board by itself after this long (IKI-40-R16).</summary>
+    public static readonly TimeSpan RevealTimePerBoard = TimeSpan.FromSeconds(15);
 
     /// <summary>How long a dropped player keeps their seat in the lobby (IKI-24-R7).</summary>
     public static readonly TimeSpan LobbyGrace = TimeSpan.FromSeconds(60);
@@ -53,6 +60,9 @@ public sealed class Room
     public bool IsClosed { get; private set; }
     public DateTimeOffset LastActivity { get; private set; }
 
+    /// <summary>The host has paused the reveal of a large group, so that it does not move on by itself (IKI-40-R16).</summary>
+    public bool RevealPaused { get; private set; }
+
     /// <summary>Since when fewer than 2 of the match's players have been connected, or null (IKI-24-R9).</summary>
     public DateTimeOffset? ShortSince { get; private set; }
 
@@ -81,7 +91,7 @@ public sealed class Room
         var room = new Room(code, new PlayerId(state.HostId), state.LastActivity)
         {
             Version = state.Version, Phase = state.Phase, Deadline = state.Deadline, Settings = state.Settings, ShortSince = state.ShortSince,
-            _nextSeat = state.NextSeat,
+            _nextSeat = state.NextSeat, RevealPaused = state.RevealPaused,
         };
         room._players.AddRange(state.Players.Select(PlayerFrom));
         if (state.Match is not null) room.Match = new Match(state.Match, room.Player);
@@ -90,7 +100,7 @@ public sealed class Room
 
     /// <summary>The room written down whole, so that a store can keep it (IKI-34-R8).</summary>
     public RoomState ToState() => new(
-        Code.Value, Version, Phase, Deadline, HostId.Value, Settings, _players.Select(StateOf).ToList(), _nextSeat, Match?.ToState(), LastActivity, ShortSince);
+        Code.Value, Version, Phase, Deadline, HostId.Value, Settings, _players.Select(StateOf).ToList(), _nextSeat, Match?.ToState(), LastActivity, ShortSince, RevealPaused);
 
     internal static PlayerState StateOf(SeatedPlayer p) => new(p.Id.Value, p.Name.Value, p.Seat, p.Connected, p.Ready, p.Spectator, p.DisconnectedAt);
 
@@ -176,8 +186,12 @@ public sealed class Room
         return Accept(now, new SettingsChanged());
     }
 
-    /// <summary>The host starts the match: the connected players are fixed, slots are assigned and Writing begins (IKI-18-R5).</summary>
-    public RuleViolation? StartMatch(PlayerId by, DateTimeOffset now)
+    /// <summary>
+    /// The host starts the match: the connected players are fixed, the variant follows their number, slots are
+    /// assigned and Writing begins (IKI-18-R5, IKI-40-R1). In a large group the random source decides who sits next
+    /// to whom for writing; with none given, the seats do (IKI-40-R11).
+    /// </summary>
+    public RuleViolation? StartMatch(PlayerId by, DateTimeOffset now, IRandomSource? random = null)
     {
         if (by != HostId) return Refuse(ErrorCode.NotHost);
         if (Phase != Phase.Lobby) return Refuse(ErrorCode.WrongPhase);
@@ -185,7 +199,19 @@ public sealed class Room
         if (playing.Count < MinToStart) return Refuse(ErrorCode.TooFewPlayers);
         if (playing.Count > MaxToStart) return Refuse(ErrorCode.RoomFull);
         foreach (var player in _players) player.Ready = false;
-        Match = new Match(playing, SlotAllocator.VariantFor(playing.Count)!.Value);
+        var variant = SlotAllocator.VariantFor(playing.Count)!.Value;
+        List<PlayerId>? ring = null;
+        if (variant == Variant.LargeGroup && random is not null)
+        {
+            ring = playing.OrderBy(p => p.Seat).Select(p => p.Id).ToList();
+            for (var i = ring.Count - 1; i > 0; i--)
+            {
+                var j = Math.Min(i, (int)(random.Next() * (i + 1)));
+                (ring[i], ring[j]) = (ring[j], ring[i]);
+            }
+        }
+        Match = new Match(playing, variant, ring);
+        RevealPaused = false;
         Phase = Phase.Writing;
         Deadline = now.AddSeconds(Settings.WritingSeconds);
         return Accept(now, new MatchStarted(), new PhaseAdvanced(Phase.Writing));
@@ -243,16 +269,42 @@ public sealed class Room
         return Accept(now);
     }
 
-    /// <summary>The host reveals the next board, or the scores after the last (IKI-23-R3).</summary>
+    /// <summary>The host reveals the next board, or the scores after the last (IKI-23-R3). In a large group this skips ahead (IKI-40-R16).</summary>
     public RuleViolation? NextReveal(PlayerId by, DateTimeOffset now)
     {
         if (by != HostId) return Refuse(ErrorCode.NotHost);
         if (Phase != Phase.Reveal) return Refuse(ErrorCode.WrongPhase);
-        if (Match!.NextRevealBoard()) return Accept(now, new BoardRevealed());
+        ShowNextReveal(now);
+        return Accept(now);
+    }
+
+    /// <summary>The host of a large group pauses the reveal, or lets it carry on (IKI-40-R16).</summary>
+    public RuleViolation? PauseReveal(PlayerId by, bool paused, DateTimeOffset now)
+    {
+        if (by != HostId) return Refuse(ErrorCode.NotHost);
+        if (Phase != Phase.Reveal || Match!.Variant != Variant.LargeGroup) return Refuse(ErrorCode.WrongPhase);
+        RevealPaused = paused;
+        Deadline = RevealDeadline(now);
+        return Accept(now, new RevealPauseChanged());
+    }
+
+    /// <summary>When the board being revealed gives way to the next by itself: only in a large group, and not while paused.</summary>
+    private DateTimeOffset? RevealDeadline(DateTimeOffset now) =>
+        Match!.Variant == Variant.LargeGroup && !RevealPaused ? now + RevealTimePerBoard : null;
+
+    private void ShowNextReveal(DateTimeOffset now)
+    {
+        if (Match!.NextRevealBoard())
+        {
+            Deadline = RevealDeadline(now);
+            _events.Add(new BoardRevealed());
+            return;
+        }
         Match.Score();
         Phase = Phase.Scores;
         Deadline = null;
-        return Accept(now, new PhaseAdvanced(Phase.Scores), new MatchScored());
+        _events.Add(new PhaseAdvanced(Phase.Scores));
+        _events.Add(new MatchScored());
     }
 
     /// <summary>The host removes a card during Voting or Reveal: it is hidden from everyone and scores nothing (IKI-25-R8).</summary>
@@ -292,6 +344,7 @@ public sealed class Room
                 case Phase.Writing: BeginBuilding(random, now); changed = true; break;
                 case Phase.Building: BeginVoting(now); changed = true; break;
                 case Phase.Voting: ShowNextBoard(now); changed = true; break;
+                case Phase.Reveal: ShowNextReveal(now); changed = true; break;
             }
         }
         if (Phase == Phase.Lobby)
@@ -352,6 +405,10 @@ public sealed class Room
                 var expected = Match.ExpectedVoters(subject).Where(voter => Player(voter)?.Connected ?? false).ToList();
                 if (expected.All(voter => Match.HasVotedFully(voter, subject))) ShowNextBoard(now);
                 break;
+            // With every board open together, nobody is waited for once each connected player has given every vote they may.
+            case Phase.Voting when Match.Variant != Variant.Standard && waitedFor.All(p => Match.HasUsedAllVotes(p.Id)):
+                BeginReveal(now);
+                break;
         }
     }
 
@@ -370,33 +427,38 @@ public sealed class Room
     private void BeginVoting(DateTimeOffset now)
     {
         Match!.LockBoards();
-        if (!Match.NextVotingBoard())
+        // In the Standard variant boards are shown one at a time. In Duo and in a large group they are all open
+        // together under one timer (IKI-40-R8, IKI-40-R13).
+        var together = Match.Variant != Variant.Standard;
+        if (!(together ? Match.OpenAllBoards() : Match.NextVotingBoard()))
         {
-            BeginReveal();
+            BeginReveal(now);
             return;
         }
         Phase = Phase.Voting;
-        Deadline = now.AddSeconds(Settings.VotingSeconds);
+        var gallery = TimeSpan.FromTicks(Math.Min(GalleryTimeCap.Ticks, GalleryTimePerBoard.Ticks * Match.OpenBoards.Count));
+        Deadline = Match.Variant == Variant.LargeGroup ? now + gallery : now.AddSeconds(Settings.VotingSeconds);
         _events.Add(new PhaseAdvanced(Phase.Voting));
         _events.Add(new VotingBoardAdvanced());
     }
 
     private void ShowNextBoard(DateTimeOffset now)
     {
-        if (!Match!.NextVotingBoard())
+        if (Match!.Variant != Variant.Standard || !Match.NextVotingBoard())
         {
-            BeginReveal();
+            BeginReveal(now);
             return;
         }
         Deadline = now.AddSeconds(Settings.VotingSeconds);
         _events.Add(new VotingBoardAdvanced());
     }
 
-    private void BeginReveal()
+    private void BeginReveal(DateTimeOffset now)
     {
         Match!.StartReveal();
         Phase = Phase.Reveal;
-        Deadline = null;
+        RevealPaused = false;
+        Deadline = RevealDeadline(now);
         _events.Add(new PhaseAdvanced(Phase.Reveal));
         _events.Add(new BoardRevealed());
     }

@@ -2,6 +2,7 @@
 // (IKI-30-R11), through interfaces the domain layer defines (IKI-34-R21).
 import type { Phase } from '@/domain/match/contract';
 import type { MatchGateway } from '@/domain/match/matchGateway';
+import type { PrintOptionsRepository } from '@/domain/print/printOptionsRepository';
 import type { SoloGameRepository, SoloGameSync } from '@/domain/reflection/soloGameRepository';
 import type { RandomSource } from '@/domain/shared/randomSource';
 
@@ -20,6 +21,8 @@ export interface Ports {
   match?: MatchGateway;
   /** Present only in demo mode. */
   demo?: DemoControls;
+  /** Where the print options are remembered (IKI-39-R8). Without it they last for the visit only. */
+  printOptions?: PrintOptionsRepository;
 }
 
 let supplied: Ports | null = null;

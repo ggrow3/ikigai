@@ -76,7 +76,7 @@ public sealed class MatchHub(
     ConnectionRegistry connections, CreateRoomHandler createRoom, JoinRoomHandler joinRoom, RejoinHandler rejoin, LeaveRoomHandler leaveRoom,
     UpdateSettingsHandler updateSettings, RemovePlayerHandler removePlayer, StartMatchHandler startMatch, SaveSlotHandler saveSlot,
     SetReadyHandler setReady, PlaceCardHandler placeCard, SubmitBoardHandler submitBoard, CastVoteHandler castVote, NextRevealHandler nextReveal,
-    RemoveCardHandler removeCard, PlayAgainHandler playAgain, MarkConnectionHandler markConnection, IRoomRepository rooms) : Hub
+    RemoveCardHandler removeCard, PlayAgainHandler playAgain, MarkConnectionHandler markConnection, PauseRevealHandler pauseReveal, IRoomRepository rooms) : Hub
 {
     internal const string RoomKey = "room";
 
@@ -148,6 +148,8 @@ public sealed class MatchHub(
         Room is { } room ? castVote.Handle(new CastVoteCommand(room, Caller, subjectId, category, cardId)) : NoRoom;
 
     public Task<CommandResult> NextReveal() => Room is { } room ? nextReveal.Handle(new NextRevealCommand(room, Caller)) : NoRoom;
+
+    public Task<CommandResult> SetRevealPaused(bool paused) => Room is { } room ? pauseReveal.Handle(new PauseRevealCommand(room, Caller, paused)) : NoRoom;
 
     public Task<CommandResult> RemoveCard(string cardId) => Room is { } room ? removeCard.Handle(new RemoveCardCommand(room, Caller, cardId)) : NoRoom;
 

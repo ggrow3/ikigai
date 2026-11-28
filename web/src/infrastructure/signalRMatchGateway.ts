@@ -85,6 +85,7 @@ export class SignalRMatchGateway implements MatchGateway {
   submitBoard(): Promise<CommandResult> { return this.send('SubmitBoard'); }
   castVote(subjectId: string, category: VoteCategory, cardId: string): Promise<CommandResult> { return this.send('CastVote', subjectId, category, cardId); }
   nextReveal(): Promise<CommandResult> { return this.send('NextReveal'); }
+  setRevealPaused(paused: boolean): Promise<CommandResult> { return this.send('SetRevealPaused', paused); }
   removeCard(cardId: string): Promise<CommandResult> { return this.send('RemoveCard', cardId); }
   playAgain(): Promise<CommandResult> { return this.send('PlayAgain'); }
 
