@@ -1,6 +1,7 @@
 # Makes the validator's rule tables and the server's rule set document from one rule source file (IKI-50).
 # Usage:  .\rules.ps1                  the standard rules: write spec\rules.yaml, validate with Z3, then publish
-#         .\rules.ps1 -Check           only say whether the tables and the published document match the source; no Z3
+#         .\rules.ps1 -Check           only say whether the tables and the published document match the source, and
+#                                      whether the document was stamped under the base hash of today; no Z3
 #         .\rules.ps1 -Source <file>   another rule source: validated in a folder of its own, then published
 # A rule set is published only when the validator ends with RESULT: PASSED for its tables, with approved records only.
 param([switch]$Check, [string]$Source)
@@ -20,7 +21,7 @@ $fw = ([xml](Get-Content "$root\Directory.Build.props")).Project.PropertyGroup.I
 $tool = "$root\src\Ikigai.RuleSets\bin\Release\$fw\Ikigai.RuleSets.dll"
 
 if ($Check) {
-    dotnet $tool check --source $Source --tables "$root\spec\rules.yaml" --out $published --web $web
+    dotnet $tool check --source $Source --tables "$root\spec\rules.yaml" --out $published --web $web --spec "$root\spec"
     exit $LASTEXITCODE
 }
 

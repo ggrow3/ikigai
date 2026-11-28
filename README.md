@@ -60,6 +60,10 @@ the choice limit. To change one, change it there, raise `version`, and run `veri
 validator's tables, runs the validator, and only if it passes writes the new rule set document to `rules/published/`.
 The server uses the newest version that has passed. A match already being played keeps the version it started with.
 
+The published rule set is stamped with the base hash of the requirements it passed under. When a requirement record,
+the vocabulary or the exclusions change, that stamp is out of date: run `verification\rules.ps1` again. Until then
+`verification\rules.ps1 -Check` and the tests of the rule set tool fail.
+
 ## Checking the specifications
 
 The checks use the EARS translator and Z3 validator, a separate project with its own repository. Check it out as a

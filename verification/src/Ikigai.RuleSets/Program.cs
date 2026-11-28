@@ -2,12 +2,13 @@
 //
 //   dotnet Ikigai.RuleSets.dll tables  --source <rules\standard.yaml> --out <spec\rules.yaml>
 //   dotnet Ikigai.RuleSets.dll publish --source <...> --results <out\results.json> --out <rules\published> [--web <standardRules.ts>]
-//   dotnet Ikigai.RuleSets.dll check   --source <...> --tables <spec\rules.yaml> --out <rules\published> [--web <standardRules.ts>]
+//   dotnet Ikigai.RuleSets.dll check   --source <...> --tables <spec\rules.yaml> --out <rules\published> [--web <standardRules.ts>] [--spec <spec>]
 //
-// tables   writes the rule tables the Z3 validator checks the requirements against.
+// tables  writes the rule tables the Z3 validator checks the requirements against.
 // publish  writes the rule set document the server loads, stamped with the validator's result. It refuses unless
 //          every stage passed for these tables (IKI-50-R5), and refuses to change a version already published (IKI-50-R3).
 // check    says whether the tables, the document and the client's copy are what the source file gives. It runs no Z3.
+//          With --spec it also says whether the document was stamped under the base hash of today (IKI-50-R16).
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -198,6 +199,21 @@ public static class Document
             $"export const standardRules: RuleValues = {rules.ToJsonString(Indented).Replace("\r\n", "\n")};\n";
     }
 
+    /// <summary>The four files the validator reads, in the order its base hash takes them.</summary>
+    private static readonly string[] SpecFiles = ["vocabulary.yaml", "rules.yaml", "requirements.yaml", "exclusions.yaml"];
+
+    /// <summary>
+    /// The base hash a rule source would be validated under today (IKI-46-R36): SHA-256 over the four files of the
+    /// spec folder, with the tables of this rule source as rules.yaml. It is worked out as the EARS translator
+    /// works it out, so that a stamp can be compared with it without running the translator or Z3 (IKI-50-R16).
+    /// </summary>
+    public static string BaseHash(string specFolder, Source source)
+    {
+        var all = string.Concat(SpecFiles.Select(file =>
+            file == "rules.yaml" ? Tables.Generate(source) : File.ReadAllText(Path.Combine(specFolder, file)).Replace("\r\n", "\n")));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(all)));
+    }
+
     public static Validation ReadResults(string json)
     {
         var results = JsonNode.Parse(json)!;
@@ -212,7 +228,7 @@ public static class Program
     private const string Usage =
         "usage: Ikigai.RuleSets tables  --source <file> --out <rules.yaml>\n" +
         "       Ikigai.RuleSets publish --source <file> --results <results.json> --out <folder> [--web <standardRules.ts>]\n" +
-        "       Ikigai.RuleSets check   --source <file> --tables <rules.yaml> --out <folder> [--web <standardRules.ts>]";
+        "       Ikigai.RuleSets check   --source <file> --tables <rules.yaml> --out <folder> [--web <standardRules.ts>] [--spec <folder>]";
 
     public static int Main(string[] args)
     {
@@ -244,7 +260,7 @@ public static class Program
             case "publish" when options.TryGetValue("--results", out var resultsFile):
                 return Publish(source, Document.ReadResults(File.ReadAllText(resultsFile)), outTo, web);
             case "check" when options.TryGetValue("--tables", out var tablesFile):
-                return Check(source, tablesFile, outTo, web);
+                return Check(source, tablesFile, outTo, web, options.GetValueOrDefault("--spec"));
             default:
                 Console.WriteLine(Usage);
                 return 2;
@@ -271,7 +287,11 @@ public static class Program
         return 0;
     }
 
-    public static int Check(Source source, string tablesFile, string folder, string? web)
+    /// <summary>
+    /// Says whether the tables, the document and the client's copy are what the rule source gives. Given the spec
+    /// folder, it also says whether the document was stamped under the base hash of today (IKI-50-R16).
+    /// </summary>
+    public static int Check(Source source, string tablesFile, string folder, string? web, string? spec = null)
     {
         var problems = new List<string>();
         static string Text(string file) => File.Exists(file) ? File.ReadAllText(file).Replace("\r\n", "\n") : "";
@@ -279,6 +299,19 @@ public static class Program
         var file = Path.Combine(folder, Document.FileName(source));
         if (!File.Exists(file)) problems.Add($"{file} is missing: \"{source.Id}\" version {source.Version} has not been published.");
         else if (Stamp(file, "rulesHash") != Document.RulesHash(source)) problems.Add($"{file} holds other values than the rule source. Raise the version and publish.");
+        else if (spec is not null)
+        {
+            try
+            {
+                if (Stamp(file, "baseHash") != Document.BaseHash(spec, source))
+                    problems.Add($"{file} was stamped under another base hash: a file the validator reads has changed since it was published. " +
+                                 "Run verification\\rules.ps1 to validate and publish it again.");
+            }
+            catch (IOException wrong)
+            {
+                problems.Add($"The base hash cannot be worked out: {wrong.Message}");
+            }
+        }
         if (web is not null && Text(web) != Document.WriteForClient(source)) problems.Add($"{web} is not what the rule source gives.");
         foreach (var problem in problems) Console.WriteLine($"FAILED: {problem}");
         if (problems.Count == 0) Console.WriteLine($"The tables and the published document match the rule source of \"{source.Id}\" version {source.Version}.");

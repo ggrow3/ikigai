@@ -19,7 +19,8 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - run: dotnet test server/Ikigai.slnx --configuration Release
-      # The validator's tables, the published rule set and the client's copy are what rules/standard.yaml gives (IKI-50-R4).
+      # The validator's tables, the published rule set and the client's copy are what rules/standard.yaml gives (IKI-50-R4),
+      # and the rule set was stamped under the current base hash (IKI-50-R16).
       - run: dotnet test verification/tests/Ikigai.RuleSets.Tests --configuration Release
 
   web:
