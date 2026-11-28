@@ -480,6 +480,7 @@ export const messages = {
     shadow: 'Shadow',
     cardSample: 'Fixing what is broken',
     cardKicker: 'From the deck',
+    cardKinds: { deck: 'Deck card', prompt: 'Question card', own: 'Your own card', friend: 'Friend card', duel: 'Duel', look: 'Second look' },
     togglesNote: 'Two of four switched on.',
     diagramNote: 'With sample cards. Passion is selected.',
     sampleCards: ['Cooking for other people', 'Written by the player', 'Written by a friend'],

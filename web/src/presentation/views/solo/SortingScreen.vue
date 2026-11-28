@@ -74,12 +74,12 @@ onMounted(focusFinished);
     </div>
     <progress :max="total" :value="position" :aria-label="text.dealt"></progress>
 
-    <CardForm v-if="own" :key="`own-${keptCards}`" :kicker="text.ownKicker" :title="text.ownTitle" :context="text.ownContext"
+    <CardForm v-if="own" :key="`own-${keptCards}`" kind="own" :kicker="text.ownKicker" :title="text.ownTitle" :context="text.ownContext"
       :placeholder="text.ownPlaceholder" :discard-label="text.cancel"
       @keep="(chosen, answer) => $emit('keepOwn', answer, chosen)" @discard="$emit('cancelOwn')" />
 
     <div v-else-if="duel" ref="finished">
-      <GameCard :kicker="text.duelKicker" :title="text.duelTitle">
+      <GameCard kind="duel" :kicker="text.duelKicker" :title="text.duelTitle">
         <p class="muted note">{{ text.duelContext }}</p>
         <div class="duel">
           <button v-for="(card, index) in duel" :key="index" type="button" class="choice" @click="$emit('choose', index === 0 ? 0 : 1)">{{ card }}</button>
@@ -87,13 +87,13 @@ onMounted(focusFinished);
       </GameCard>
     </div>
 
-    <CardForm v-else-if="item?.kind === 'deck' && secondLook" :key="`look-${keptCards}`" :kicker="text.lookKicker" :title="item.text" :context="text.lookContext"
+    <CardForm v-else-if="item?.kind === 'deck' && secondLook" :key="`look-${keptCards}`" kind="look" :kicker="text.lookKicker" :title="item.text" :context="text.lookContext"
       @keep="(chosen) => $emit('keep', chosen)" @discard="$emit('discard')" />
 
-    <CardForm v-else-if="item?.kind === 'deck'" :key="`deck-${position}-${keptCards}-${item.text}`" :kicker="text.fromDeck" :title="item.text"
+    <CardForm v-else-if="item?.kind === 'deck'" :key="`deck-${position}-${keptCards}-${item.text}`" kind="deck" :kicker="text.fromDeck" :title="item.text"
       @keep="(chosen) => $emit('keep', chosen)" @discard="$emit('discard')" />
 
-    <CardForm v-else-if="item" :key="`prompt-${position}-${keptCards}`" kicker="" :kicker-circle="item.circle"
+    <CardForm v-else-if="item" :key="`prompt-${position}-${keptCards}`" kind="prompt" kicker="" :kicker-circle="item.circle"
       :title="item.text" :context="text.promptContext" :placeholder="text.promptPlaceholder" :preselected="item.circle" :legend="text.promptLegend"
       :discard-label="text.skip" @keep="(chosen, answer) => $emit('answer', answer, chosen)" @discard="$emit('discard')" />
 

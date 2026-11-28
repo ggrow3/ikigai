@@ -19,7 +19,7 @@ const text = messages.solo.friend;
   <section>
     <h1 class="hidden">{{ text.kicker }}</h1>
     <p class="left muted" role="status">{{ text.toReview(left) }}</p>
-    <CardForm :key="`${left}-${card.text}`" :kicker="text.from" :kicker-circle="card.circle" :title="card.text"
+    <CardForm :key="`${left}-${card.text}`" kind="friend" :kicker="text.from" :kicker-circle="card.circle" :title="card.text"
       :context="card.prompt ? text.asked(card.prompt) : undefined" :preselected="card.circle"
       @keep="(chosen) => $emit('keep', chosen)" @discard="$emit('discard')" />
   </section>

@@ -7,12 +7,15 @@ import { circleTokens } from '../../tokens/tokens';
 import CircleBadge from '../../components/CircleBadge.vue';
 import CircleToggles from '../../components/CircleToggles.vue';
 import GameCard from '../../components/GameCard.vue';
+import type { CardKind } from '../../components/cardKinds';
 
 // One card on the table with the four circle toggles, and a text field when the card is written by the player
 // (IKI-4, IKI-5, IKI-7). It only shows and asks: whoever uses it keeps or discards the card. A new card is a new
 // CardForm, so each one starts clean and takes the focus (IKI-12-R3).
 const props = withDefaults(defineProps<{
   kicker: string;
+  /** The kind of card, whose shape is shown before the kicker (IKI-53-R23). */
+  kind?: CardKind;
   /** A circle shown beside the kicker. */
   kickerCircle?: Circle;
   title: string;
@@ -76,7 +79,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 
 <template>
   <form ref="root" @submit.prevent="keep">
-    <GameCard :kicker="kicker" :title="title" :label-for="written ? inputId : undefined">
+    <GameCard :kicker="kicker" :kind="kind" :title="title" :label-for="written ? inputId : undefined">
       <template v-if="kickerCircle" #kicker><CircleBadge :circle="kickerCircle" /></template>
       <p v-if="context" class="muted context">{{ context }}</p>
       <input v-if="written" :id="inputId" v-model="answer" type="text" class="answer" :maxlength="cardTextMax" autocomplete="off" :placeholder="placeholder" />

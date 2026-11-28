@@ -2,7 +2,9 @@
 import { ref } from 'vue';
 import { sampleResults } from '@/application/queries/soloResults';
 import AppButton from '../../components/AppButton.vue';
+import CardKindIcon from '../../components/CardKindIcon.vue';
 import CardList from '../../components/CardList.vue';
+import { cardKinds } from '../../components/cardKinds';
 import CircleBadge from '../../components/CircleBadge.vue';
 import CircleToggles from '../../components/CircleToggles.vue';
 import CountdownTimer from '../../components/CountdownTimer.vue';
@@ -149,12 +151,16 @@ const regions = Array.from({ length: 15 }, (_, i) => circles.filter((_, bit) => 
           </p>
           <h3><code>CircleBadge</code></h3>
           <p class="line"><CircleBadge v-for="circle in circles" :key="circle" :circle="circle" /></p>
+          <h3><code>CardKindIcon</code></h3>
+          <ul class="plain line card-kinds">
+            <li v-for="kind in cardKinds" :key="kind" class="card-kind"><CardKindIcon :kind="kind" />{{ text.cardKinds[kind] }}</li>
+          </ul>
           <h3><code>CountdownTimer</code></h3>
           <p class="line"><CountdownTimer :deadline="sampleDeadline" /></p>
           <h3><code>DemoMarker</code></h3>
           <p class="line"><DemoMarker /></p>
           <h3><code>GameCard</code> · <code>CircleToggles</code></h3>
-          <GameCard :kicker="text.cardKicker" :title="text.cardSample">
+          <GameCard kind="deck" :kicker="text.cardKicker" :title="text.cardSample">
             <CircleToggles v-model="sampleCircles" :legend="text.togglesNote" />
           </GameCard>
           <h3><code>RegionDots</code></h3>
@@ -182,4 +188,5 @@ code { font-size: var(--type-small); overflow-wrap: anywhere; }
 .chip.outlined { background: var(--colour-background); border-width: var(--border-thick); }
 .bar { display: block; height: var(--space-4); background: var(--colour-ink); border-radius: var(--border-thick); }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.card-kind { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; }
 </style>

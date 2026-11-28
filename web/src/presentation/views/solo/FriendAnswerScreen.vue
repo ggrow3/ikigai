@@ -39,7 +39,7 @@ function add() {
     <h1 class="hidden">{{ text.kicker }}</h1>
     <p class="left muted" role="status">{{ text.left(left) }}</p>
     <form @submit.prevent="add">
-      <GameCard :kicker="text.about" :title="question" :label-for="inputId">
+      <GameCard kind="friend" :kicker="text.about" :title="question" :label-for="inputId">
         <input :id="inputId" ref="input" v-model="answer" type="text" class="answer" :maxlength="cardTextMax" autocomplete="off" :placeholder="text.placeholder" />
         <div class="actions">
           <button type="submit" class="add" :disabled="!ready">{{ text.add }}</button>

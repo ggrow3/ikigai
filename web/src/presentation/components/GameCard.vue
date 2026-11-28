@@ -1,12 +1,16 @@
 <script setup lang="ts">
 // The face-up card on the table: a small label above, the card's words, and whatever goes with it below.
-// When the card has a text field, the title is that field's label.
-defineProps<{ kicker: string; title: string; labelFor?: string }>();
+// When the card has a text field, the title is that field's label. A card of a kind shows the kind's shape
+// before the label (IKI-53-R23).
+import CardKindIcon from './CardKindIcon.vue';
+import type { CardKind } from './cardKinds';
+
+defineProps<{ kicker: string; title: string; labelFor?: string; kind?: CardKind }>();
 </script>
 
 <template>
   <article class="card">
-    <p class="kicker"><slot name="kicker" />{{ kicker }}</p>
+    <p class="kicker"><CardKindIcon v-if="kind" :kind="kind" /><slot name="kicker" />{{ kicker }}</p>
     <h2 class="title" tabindex="-1"><label v-if="labelFor" :for="labelFor">{{ title }}</label><template v-else>{{ title }}</template></h2>
     <slot />
   </article>
