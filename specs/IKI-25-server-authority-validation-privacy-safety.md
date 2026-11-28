@@ -29,7 +29,7 @@ As a player, I want the game to be fair and my words to stay within my group, so
 - **IKI-25-R6** (Ubiquitous) The client shall render all player-supplied text as text and never as markup.
 - **IKI-25-R7** (Unwanted behaviour) If a connection sends more than 10 commands in one second, then the server shall refuse the excess with `RateLimited`.
 - **IKI-25-R8** (Optional feature) Where the host removes a card during Voting or Reveal, the server shall hide it from everyone and exclude it from scoring.
-- **IKI-25-R9** (Ubiquitous) The server shall store no personal data other than display names and card text, and shall delete both with the room (IKI-24-R11).
+- **IKI-25-R9** (Ubiquitous) The server shall store no personal data other than display names, card text and introduction answers (IKI-57), and shall delete all three with the room (IKI-24-R11).
 - **IKI-25-R10** (Ubiquitous) The server shall not write display names or card text to logs or telemetry.
 - **IKI-25-R11** (Ubiquitous) The server shall accept hub and API calls only from the application's own web origin and only over HTTPS.
 - **IKI-25-R12** (Ubiquitous) The join screen shall state that the people in the room will see what you write and that rooms are deleted after 24 hours.
@@ -79,4 +79,5 @@ sequenceDiagram
 - For IKI-25-R10 the record of a command (IKI-27-R8) is made without reading the command's arguments, and a test plays part of a match and searches everything the server logged for the name and the card text used.
 - A browser must put the player's token in the address of its calls to the hub (IKI-33-R2). So the server does not trace those calls one by one, and the Web App's log of HTTP requests is not collected (IKI-31): either would keep the token.
 - For IKI-25-R11 the Web App refuses plain HTTP, and the server tells browsers to use HTTPS only.
+- IKI-25-R9 was reworded on 2026-11-28 to allow introduction answers (IKI-57). Who is sent an answer, and when, is in IKI-57-R11 and IKI-57-R14. Answers are kept out of logs and telemetry as names and card text are (IKI-57-R16), and are cleaned on receipt to at most 120 characters (IKI-57-R6).
 - Open question: confirm the data residency region for the store (IKI-31).

@@ -28,6 +28,7 @@ As the game's designer, I want to change the rules as data and have the change c
 | Timer defaults and allowed ranges | Privacy and server authority (IKI-25) |
 | Choice limit fraction and the small-hand exception | The four circles and the region model (IKI-8) |
 | Votes per player in each variant | Card text rules |
+| Introductions, once IKI-57 is built: its starting value, the questions of each kind, the length of an answer | The introduction question lists (IKI-57) |
 
 ## Requirements (EARS)
 

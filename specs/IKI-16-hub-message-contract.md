@@ -42,6 +42,7 @@ As a developer on either side of the hub, I want a fixed contract, so that I can
 | `LeaveRoom` | — | any | seated player |
 | `UpdateSettings` | settings | Lobby | host |
 | `RemovePlayer` | playerId | Lobby | host |
+| `SaveIntroduction` | questionId, text | Lobby, with Introductions on | seated player |
 | `StartMatch` | — | Lobby | host |
 | `SaveSlot` | slotId, text | Writing | slot's author |
 | `SetReady` | ready | Writing | seated player |
@@ -61,6 +62,8 @@ As a developer on either side of the hub, I want a fixed contract, so that I can
 | `PlayerJoined`, `PlayerLeft`, `PlayerConnectionChanged` | room | player summary |
 | `HostChanged` | room | playerId |
 | `SettingsChanged` | room | settings |
+| `IntroductionChanged` | room | the room's introduction questions; per player: number of questions answered |
+| `IntroductionsShown` | one player | the introduction answers of the subjects of that author's slots |
 | `PhaseChanged` | room | phase, deadline in UTC, variant of the match |
 | `SlotsAssigned` | one player | that author's writing slots |
 | `ProgressChanged` | room | per player: done count, total, ready flag |
@@ -77,7 +80,7 @@ As a developer on either side of the hub, I want a fixed contract, so that I can
 
 ### Error codes
 
-`RoomNotFound`, `RoomFull`, `NameTaken`, `NameInvalid`, `NotHost`, `WrongPhase`, `NotYourSlot`, `NotYourCard`, `TextInvalid`, `CircleInvalid`, `ChoiceLimitReached`, `OwnCardVote`, `CardNotOnBoard`, `TooFewPlayers`, `RateLimited`, `TryAgain`.
+`RoomNotFound`, `RoomFull`, `NameTaken`, `NameInvalid`, `NotHost`, `WrongPhase`, `NotYourSlot`, `NotYourCard`, `TextInvalid`, `CircleInvalid`, `ChoiceLimitReached`, `OwnCardVote`, `CardNotOnBoard`, `TooFewPlayers`, `RateLimited`, `TryAgain`, `IntroductionsOff`.
 
 ## Diagram
 
@@ -110,6 +113,27 @@ classDiagram
     +VotingBoardDto[] gallery
     +VotesLeftDto votesLeft
     +bool revealPaused
+    +IntroductionDto introduction
+  }
+  class IntroductionDto {
+    +QuestionDto[] questions
+    +AnsweredDto[] answered
+    +AnswerDto[] myAnswers
+    +AnswerDto[] subjectAnswers
+  }
+  class QuestionDto {
+    +string questionId
+    +string kind
+    +string text
+  }
+  class AnsweredDto {
+    +string playerId
+    +int answered
+  }
+  class AnswerDto {
+    +string playerId
+    +string questionId
+    +string text
   }
   class Settings {
     +int writingMinutes
@@ -117,6 +141,7 @@ classDiagram
     +int votingSeconds
     +int choicePercent
     +bool showAuthors
+    +bool introductions
   }
   class ProgressDto {
     +string playerId
@@ -213,6 +238,10 @@ classDiagram
   RoomSnapshot "1" *-- "0..1" VotingBoardDto
   RoomSnapshot "1" *-- "0..1" RevealedBoardDto
   RoomSnapshot "1" *-- "0..1" ScoresDto
+  RoomSnapshot "1" *-- "0..1" IntroductionDto
+  IntroductionDto "1" *-- "0..6" QuestionDto
+  IntroductionDto "1" *-- "0..16" AnsweredDto
+  IntroductionDto "1" *-- "0..*" AnswerDto
   BoardDto "1" *-- "0..*" CardDto
   VotingBoardDto "1" *-- "0..*" CardDto
   RevealedBoardDto "1" *-- "0..*" RevealedCardDto
@@ -257,5 +286,6 @@ classDiagram
 - `ConnectionReplaced` is sent to one connection, not to a room: the same player has opened the room on a newer connection, which now has the seat (IKI-24-R12). It carries the room's version like every event (IKI-16-R6) and changes nothing in the room.
 - `TryAgain` is the retryable error of IKI-32-R5: another server instance saved the room first, twice. It is also the retryable error of IKI-27-R11, given while the store cannot be reached. Either way the command changed nothing and may be sent again. It is checked last, since it is found only when the room is loaded or saved.
 - The snapshot also carries `rules`, the rule values of the room (IKI-50-R8): `id`, `version` and `name`, then `variants`, `points`, `timers`, `choice` and `showAuthors` in the shape of a rule set document. It is the rule set the match was started under, or in the lobby the one the next match will start under. No event carries it: a room's rule set changes only when a match starts or ends, and the client keeps the one from its snapshot. A client that is sent none reads the room as playing the standard rule set.
+- Introductions (IKI-57) added one command, `SaveIntroduction`, two events, `IntroductionChanged` and `IntroductionsShown`, the error code `IntroductionsOff`, the setting `introductions` and the snapshot field `introduction`. `IntroductionsOff` is checked with `WrongPhase`, after it. In `introduction`, `questions` and `answered` are the same for every player. `myAnswers` holds the viewer's own answers. `subjectAnswers` is empty before Writing and for a spectator; from Writing on it holds the answers of the subjects of the viewer's slots and of no one else (IKI-57-R11, IKI-57-R14). `kind` is `biographical` or `interpersonal`. `introduction` is empty in a room that has never had Introductions on.
 - Data transfer types here are separate from the domain classes in IKI-34; the application layer maps between them.
 - Out of scope: versioning the contract across deployed releases; client and server ship together.

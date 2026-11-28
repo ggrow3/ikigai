@@ -75,6 +75,9 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Rule set | The game's numbers as data, with an id and a version: the variant table, the points, the timers and the choice limit (IKI-50) |
 | Spectator | Someone who joined after the match started and plays from the next match |
 | Host | The player who controls the room |
+| Introduction | One player's answers to the room's introduction questions, read by the authors who write about them (IKI-57) |
+| Introduction question | One of the six questions a room asks every player, biographical or interpersonal (IKI-57) |
+| Introduction answer | A player's answer to one introduction question, at most 120 characters (IKI-57) |
 | Match | One pass through Writing, Building, Voting, Reveal and Scores |
 | Writing slot | A card an author has been asked to write about a subject for a circle |
 | Author | The player who wrote a card |
@@ -90,7 +93,7 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 |---|---|---|---|
 | Shared Kernel | Circles, regions, card text | none; value objects only | IKI-8 |
 | Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56 |
-| Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25 |
+| Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25, IKI-57 |
 | Identity | Anonymous players and tokens | Player | IKI-33 |
 | Print (supporting) | Laying out printable cards and sheets | none; reads Shared Kernel and card data | IKI-35 to IKI-39 |
 
@@ -99,7 +102,7 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Aggregate root | Invariants enforced |
 |---|---|
 | SoloGame | Deck order fixed after creation; position between 0 and deck length; every kept card has valid text and a non-empty circle set; undo reverses only the latest history entry |
-| Room | 2 to 16 seated players to start; variant fixed at start; display names unique; exactly one host who is seated; settings within their ranges; phase only moves forward; version rises by one per change |
+| Room | 2 to 16 seated players to start; variant fixed at start; display names unique; exactly one host who is seated; settings within their ranges; phase only moves forward; version rises by one per change; an introduction answer is changed only by its player, only in the Lobby and only while Introductions is on (IKI-57) |
 | Match, inside Room | A slot is edited only by its author and only in Writing; a card is placed only by its subject and only in Building; chosen cards per board never exceed the choice limit; one vote per voter, category and board; no vote for one's own card; removed cards neither show nor score |
 | Player | Identifier never changes |
 

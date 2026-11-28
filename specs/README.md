@@ -72,8 +72,9 @@ Each ticket has the same sections: a field table, Summary, User story, Requireme
 | [IKI-54](IKI-54-duels-second-look-and-final-cut.md) | Story | Stakes while sorting — duels, a second look and the final cut | IKI-1 | To Do | 5 |
 | [IKI-55](IKI-55-card-of-the-day-themes-and-rare-cards.md) | Story | Surprise — card of the day, themed decks and rare cards | IKI-1 | To Do | 8 |
 | [IKI-56](IKI-56-reading-sentence-then-and-now-picture.md) | Story | An ending worth reaching — reading, ikigai sentence, then and now, picture | IKI-1 | To Do | 8 |
+| [IKI-57](IKI-57-introductions.md) | Story | Introductions — questions for players who do not know each other | IKI-13 | To Do | 8 |
 
-Story points total 268 across 51 stories and tasks.
+Story points total 276 across 52 stories and tasks.
 
 **Order of work:** follow the delivery slices in IKI-51, which put something visible in the browser at every step.
 
@@ -129,7 +130,7 @@ flowchart LR
     M1["IKI-14 Rules"]
     M2["IKI-15, IKI-16 Architecture and contract"]
     M3["IKI-17, IKI-18 Rooms and lobby"]
-    M4["IKI-19 to IKI-21, IKI-40 Rounds and group sizes"]
+    M4["IKI-19 to IKI-21, IKI-40, IKI-57 Rounds, group sizes and introductions"]
     M5["IKI-22, IKI-23 Scoring and reveal"]
     M6["IKI-24, IKI-25 Resilience and safety"]
     M7["IKI-26 Client"]

@@ -40,6 +40,7 @@ As a player, I want clear, predictable rounds, so that I always know what I am m
 | Voting time per board | 45 seconds (20 seconds in the Large group variant, IKI-40-R15) | 20 to 90 seconds |
 | Cards a player may choose | Half their hand, rounded up (their whole hand where IKI-40-R20 applies) | A quarter of the hand up to all of it |
 | Show authors at Reveal | On | On or off |
+| Introductions (IKI-57) | Off | On or off |
 
 ## Diagram
 
@@ -75,3 +76,4 @@ Assumptions made where the brief was open. Each can be changed here without touc
 3. Both "funniest" and "most accurate" votes are cast, one of each per board, and the player whose board it is also votes. Affects IKI-21.
 4. One match is one pass through the phases. Should a game be several matches with a running total?
 5. Should a player also be able to add cards of their own to their board, as in the solo game?
+6. Introductions (IKI-57) are answered in the Lobby and are not a phase, so IKI-14-R1 stands as written.

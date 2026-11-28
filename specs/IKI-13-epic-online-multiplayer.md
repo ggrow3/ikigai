@@ -61,10 +61,11 @@ flowchart LR
 
 - Given four players on four devices, when they play a match from room creation to scores, then each sees their own diagram, everyone's diagrams, and one leaderboard (IKI-13-R1, IKI-13-R2, IKI-13-R6).
 - Given a client sends a request that the rules do not allow, then the state is unchanged for every player (IKI-13-R3).
-- All child stories IKI-14 to IKI-28 and IKI-40 are Done.
+- All child stories IKI-14 to IKI-28, IKI-40 and IKI-57 are Done.
 
 ## Notes and open questions
 
-- Children: IKI-14 to IKI-28, and IKI-40.
+- Children: IKI-14 to IKI-28, IKI-40 and IKI-57.
+- The user story speaks of friends. A room of people who do not know each other can turn on Introductions (IKI-57).
 - The match rules live in the Match context of the domain model (IKI-34).
 - Out of scope for this epic: public matchmaking, spectators other than late joiners (IKI-40-R17), chat, accounts, native apps.

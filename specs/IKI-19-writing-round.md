@@ -91,4 +91,5 @@ sequenceDiagram
 - This is the online form of the solo friend round (IKI-7).
 - With 6 or 8 players the hand is larger than 12; this keeps slots per subject a whole number.
 - The table above is the standard game. Allocation for 2 players and for 9 to 16 is in IKI-40.
+- Where Introductions is on, each subject's answers are shown above that subject's slots (IKI-57-R12). The slots, their circles and their questions are as IKI-19-R3 says.
 - Open question: should authors be allowed to write a free-choice circle, not only the assigned one?
