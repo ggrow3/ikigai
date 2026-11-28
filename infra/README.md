@@ -67,8 +67,10 @@ And once, in `rg-ikigai-shared`: the App Service plan `plan-ikigai` (Linux, B1) 
 The files in `.github/workflows/` do the same on every merge to main, to `dev`.
 They need this once:
 
-1. An app registration with a federated credential for the repository's `dev` environment. The what-if and
-   preview workflows of a pull request need one more, for pull requests; it has not been made.
+1. An app registration with a federated credential for the repository's `dev` environment. Its subject must be
+   exactly what GitHub presents, which holds the id numbers of the owner and the repository:
+   `repo:<owner>@<owner id>/<repository>@<repository id>:environment:dev`. A failed sign-in prints it. The what-if and
+   preview workflows of a pull request run in the `dev` environment too, so they sign in with the same credential.
 2. For that app: the roles Contributor and Role Based Access Control Administrator on the subscription.
 3. In the GitHub repository, the variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and
    `AZURE_LOCATION`, and the environment `dev`. Optionally the secret
