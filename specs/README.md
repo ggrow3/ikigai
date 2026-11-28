@@ -69,8 +69,11 @@ Each ticket has the same sections: a field table, Summary, User story, Requireme
 | [IKI-51](IKI-51-fast-ui-feedback-delivery-slices.md) | Story | Fast UI feedback — delivery slices, demo mode and previews | IKI-29 | To Do | 5 |
 | [IKI-52](IKI-52-ears-translator-standalone-project.md) | Story | EARS translator as a standalone project with its own visualiser | IKI-41 | In Progress | 5 |
 | [IKI-53](IKI-53-visual-design-tokens-and-style-guide.md) | Story | Visual design — tokens, style guide and review | IKI-29 | To Do | 5 |
+| [IKI-54](IKI-54-duels-second-look-and-final-cut.md) | Story | Stakes while sorting — duels, a second look and the final cut | IKI-1 | To Do | 5 |
+| [IKI-55](IKI-55-card-of-the-day-themes-and-rare-cards.md) | Story | Surprise — card of the day, themed decks and rare cards | IKI-1 | To Do | 8 |
+| [IKI-56](IKI-56-reading-sentence-then-and-now-picture.md) | Story | An ending worth reaching — reading, ikigai sentence, then and now, picture | IKI-1 | To Do | 8 |
 
-Story points total 247 across 48 stories and tasks.
+Story points total 268 across 51 stories and tasks.
 
 **Order of work:** follow the delivery slices in IKI-51, which put something visible in the browser at every step.
 
@@ -120,6 +123,7 @@ flowchart LR
     S3["IKI-9, IKI-10 Results"]
     S4["IKI-11 Save"]
     S5["IKI-12 Accessibility"]
+    S6["IKI-54 to IKI-56 Stakes, surprise and the ending"]
   end
   subgraph M["Multiplayer IKI-13"]
     M1["IKI-14 Rules"]
@@ -166,6 +170,8 @@ flowchart LR
   S2 --> S3
   I33 --> S4
   S3 --> S5
+  S4 --> S6
+  S5 --> S6
   I34 --> M2
   I31 --> M2
   M2 --> M3

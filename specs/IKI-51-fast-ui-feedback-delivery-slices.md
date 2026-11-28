@@ -34,6 +34,7 @@ Each slice is delivered in this order and is done when the "What you can see" co
 | 6 | Games survive a reload, and a dropped player returns to their seat | IKI-11, IKI-24, IKI-32 | Yes, local |
 | 7 | The same match on the public address | IKI-27, IKI-31 | Yes, Azure |
 | 8 | Two-player and large-group variants, printable sheets, selectable rule sets | IKI-40, IKI-36 to IKI-39, IKI-50 | Yes |
+| 9 | Solo: duels between two cards, a second look at a discarded card, and the final cut before the results | IKI-54 | No |
 
 The verification tickets (IKI-42 to IKI-49) run alongside every slice: a slice's tests are written and frozen before its code (IKI-42).
 

@@ -53,4 +53,5 @@ stateDiagram-v2
 ## Notes and open questions
 
 - Cards kept from the friend round (IKI-7) are not in the undo history.
+- The choice of a duel and the second-look decision are history entries (IKI-54). The final cut is not, and "Finish and see results" leads to it when more than 3 cards are in all four circles (IKI-54-R10).
 - Out of scope: redo.

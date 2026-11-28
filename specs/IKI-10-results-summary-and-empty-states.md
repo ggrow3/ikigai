@@ -58,4 +58,6 @@ flowchart TD
 ## Notes and open questions
 
 - Each region in the summary shows the note defined in IKI-8.
+- IKI-56 adds a reading, the ikigai sentence, "Then and now" and a picture to the results screen. The reading is counts in words, shown above the diagram; the lead sentence stays as it is.
+- Before "Play again" erases the game (IKI-10-R7), the last result is stored in the browser (IKI-56-R11).
 - Out of scope: suggested next steps or coaching text beyond the region notes.

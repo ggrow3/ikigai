@@ -56,4 +56,5 @@ flowchart TD
 ## Notes and open questions
 
 - Stated durations (about 10 and 25 minutes) are guidance text only; nothing is timed.
+- The start screen also shows the theme choice and the card of the day (IKI-55). Neither changes the sizes of IKI-2-R2.
 - Out of scope: custom deck sizes.

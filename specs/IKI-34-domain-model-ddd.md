@@ -61,6 +61,15 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Deck card | A ready-made card dealt in the solo game |
 | Prompt | A question whose answer becomes a card |
 | Solo game | One player's deck, kept cards and progress |
+| Duel | Two deck cards shown together, of which the player takes one to sort (IKI-54) |
+| Second look | The one discarded deck card that comes back at the end of the deck (IKI-54) |
+| Final cut | The choice of the 3 cards that stay in all four circles (IKI-54) |
+| Theme | A named pool of deck cards and prompts that the player may choose for a solo game (IKI-55) |
+| Rare card | A deck card that is dealt in only some solo games (IKI-55) |
+| Card of the day | The daily prompt that every player has on the same day (IKI-55) |
+| Reading | One or two sentences that state the counts of a solo game's kept cards (IKI-56) |
+| Ikigai sentence | The sentence "My ikigai is ..." that the player finishes on the results screen (IKI-56) |
+| Last result | The counts and the ikigai sentence of the solo game before this one (IKI-56) |
 | Room | A group of up to 16 seated players and their settings, identified by a room code |
 | Variant | The form of the game chosen from the player count at match start: Duo, Standard or Large group (IKI-40) |
 | Rule set | The game's numbers as data, with an id and a version: the variant table, the points, the timers and the choice limit (IKI-50) |
@@ -80,7 +89,7 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Context | Responsibility | Aggregates | Tickets |
 |---|---|---|---|
 | Shared Kernel | Circles, regions, card text | none; value objects only | IKI-8 |
-| Reflection | The solo game | SoloGame | IKI-2 to IKI-11 |
+| Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56 |
 | Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25 |
 | Identity | Anonymous players and tokens | Player | IKI-33 |
 | Print (supporting) | Laying out printable cards and sheets | none; reads Shared Kernel and card data | IKI-35 to IKI-39 |

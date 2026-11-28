@@ -55,4 +55,6 @@ flowchart TD
 ## Notes and open questions
 
 - Card wording is original to this project.
+- IKI-55 adds pools beside those of IKI-3-R1: three themes, rare cards and daily prompts. In a themed game "the pool" of IKI-3-R2 and the prompts of IKI-3-R3 are the main pool and the theme's pool together, split as IKI-55-R3 and IKI-55-R4 say. The card of the day goes first, after the shuffle of IKI-3-R4 (IKI-55-R13).
+- IKI-54 marks pairs of deck cards as duels when the deck is built, counts a duel as two cards in the progress of IKI-3-R5, and puts a second look before the "Deck finished" panel of IKI-3-R6.
 - Out of scope: editing the built-in deck.
