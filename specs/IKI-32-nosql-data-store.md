@@ -39,6 +39,7 @@ As the owner of the game, I want storage that costs almost nothing at low traffi
 | `players` | Anonymous player | playerId | `/id` | 180 days | IKI-33 |
 | `soloGames` | Solo game aggregate | playerId | `/playerId` | 180 days | IKI-11 |
 | `rooms` | Room aggregate including its match | roomCode | `/roomCode` | 24 hours | IKI-17 to IKI-24 |
+| `keys` | The keys that sign player tokens, one document | `token-signing` | `/id` | never | IKI-33 |
 
 ### Example room document, shortened
 
@@ -144,6 +145,9 @@ sequenceDiagram
 - Why Cosmos DB serverless: it bills per request and per stored gigabyte with no hourly minimum, fits whole-document aggregates, has built-in expiry, and works with managed identity. If the subscription's free-tier discount is unused, a provisioned free-tier account is an equally cheap alternative.
 - Cheaper still but more limited: Azure Table Storage. It lacks nested documents and per-item expiry, so each aggregate would be stored as a serialised blob with a cleanup job. The repository interface in IKI-34 allows that swap without touching the domain.
 - The whole room is one document because it is small (IKI-27-R6) and always read and written together.
-- For IKI-32-R9 the server has two local stores behind the same interface as the Cosmos DB one, chosen with the `Store:Kind` setting: `memory`, used by the tests, and `file`, which keeps each document as a file so that a game on one machine outlives a restart. With `file` the token signing key is made once and kept in the same folder, outside source control (IKI-33-R8). The Cosmos DB store itself is built with IKI-31, when there is an account to run it against.
+- For IKI-32-R9 the server has two local stores behind the same interface as the Cosmos DB one, chosen with the `Store:Kind` setting: `memory`, used by the tests, and `file`, which keeps each document as a file so that a game on one machine outlives a restart. With `file` the token signing key is made once and kept in the same folder, outside source control (IKI-33-R8). A third kind, `cosmos`, is the Cosmos DB store: it needs `Store:Endpoint`, the address of the account, and signs in with the server's Azure identity.
 - The example document is a sketch. The stored document puts the room's own state under a `room` property, beside `id`, `roomCode`, `schemaVersion`, `deadlineUtc` and `ttl`, and also keeps when each disconnected player went (IKI-24).
+- The Cosmos DB store has tests of its own, which run only where the environment variable `IKIGAI_COSMOS_ENDPOINT` names an account or the emulator. They have not been run yet: there is no emulator on the machine it was written on and no account. Until they have passed, IKI-32-R1 to R6 are not shown for Cosmos DB.
+- One call is not a point operation: when the server starts it lists the ids of the `rooms` container, to mark every player as gone and to watch the timers again (IKI-24). No query runs while a match is played. Open question: IKI-32-R3 says every read is a point operation; either its wording should allow this one listing, or the listing should go.
+- For IKI-32-R10 the containers index nothing but the id and the partition key, since every read during play is by id.
 - No query is needed to find rooms whose timer has run out: each instance remembers the next time each room it has loaded needs looking at, and learns it again when a room is loaded after a restart.

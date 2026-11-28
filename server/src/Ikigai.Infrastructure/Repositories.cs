@@ -20,11 +20,17 @@ public static class Containers
     public const string SoloGames = "soloGames";
     public const string Rooms = "rooms";
 
+    /// <summary>Holds one document: the keys that sign player tokens (IKI-33-R8).</summary>
+    public const string Keys = "keys";
+
     public static readonly TimeSpan PlayerLife = TimeSpan.FromDays(180);
     public static readonly TimeSpan SoloGameLife = TimeSpan.FromDays(180);
 
     /// <summary>A room is deleted 24 hours after its last activity (IKI-24-R11).</summary>
     public static readonly TimeSpan RoomLife = TimeSpan.FromHours(24);
+
+    /// <summary>For a document that is never to run out. In the document itself this is a `ttl` of -1.</summary>
+    public static readonly TimeSpan Forever = TimeSpan.FromDays(365_000);
 }
 
 /// <summary>Turns a room into its document and back.</summary>

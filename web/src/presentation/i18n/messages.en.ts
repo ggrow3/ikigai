@@ -169,6 +169,7 @@ export const messages = {
     reconnecting: 'The connection dropped. Trying again…',
     disconnected: 'The game server cannot be reached. Check your connection and try again.',
     replaced: 'This game is open in another tab. Carry on there, or reload this page to play here.',
+    savingTrouble: 'Having trouble saving, retrying',
     spectator: 'You joined after the match started. You can watch from the voting round, and you play in the next match.',
     removed: 'You were removed from the room',
     closed: 'This room has closed',

@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
+import { useAppStore } from '@/application/stores/appStore';
 import AppButton from '../components/AppButton.vue';
 import CircleBadge from '../components/CircleBadge.vue';
 import { messages } from '../i18n/messages.en';
 import { circleTokens } from '../tokens/tokens';
 
 const text = messages.home;
+// The gallery belongs to demo mode, so the build for the public address does not offer it (IKI-51-R17).
+const app = useAppStore();
 const circles = Object.keys(circleTokens) as (keyof typeof circleTokens)[];
 </script>
 
@@ -28,7 +31,7 @@ const circles = Object.keys(circleTokens) as (keyof typeof circleTokens)[];
         <p><AppButton to="/play">{{ text.play.action }}</AppButton></p>
       </article>
     </div>
-    <p class="small"><RouterLink to="/gallery">{{ text.gallery }}</RouterLink></p>
+    <p v-if="app.demo" class="small"><RouterLink to="/gallery">{{ text.gallery }}</RouterLink></p>
   </section>
 </template>
 

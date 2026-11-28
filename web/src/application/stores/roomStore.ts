@@ -33,5 +33,10 @@ export const useRoomStore = defineStore('room', () => {
   function clockAhead(ms: number) {
     clockOffset.value = ms;
   }
-  return { room, error, connection, clockOffset, replace, refused, connected, clockAhead };
+  /** True while a command the server could not save is being sent again (IKI-27-R11). */
+  const savingTrouble = ref(false);
+  function troubled(now: boolean) {
+    savingTrouble.value = now;
+  }
+  return { room, error, connection, clockOffset, savingTrouble, replace, refused, connected, clockAhead, troubled };
 });

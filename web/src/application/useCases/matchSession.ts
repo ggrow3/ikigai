@@ -68,10 +68,15 @@ export function refuseLocally(errorCode: ErrorCode): ErrorCode {
   return errorCode;
 }
 
+/** How long to wait before each new try of a command the server could not save, in milliseconds (IKI-27-R11). */
+const tryAgainAfter = [1000, 2000, 4000];
+
 /**
  * Sends a command for the room the player is in. Gives back the error code of a refusal, which is kept for the
  * screen to explain, or null when the server accepted it. `whenAccepted` changes the view for what the player did
- * themselves, since the server sends no event back for that.
+ * themselves, since the server sends no event back for that. When the server answers that it could not save and
+ * the command may be tried again, it is sent again after a wait, up to three more times, and the room says it is
+ * having trouble saving (IKI-27-R11): such an answer means the command changed nothing.
  */
 export async function sendCommand(
   send: (gateway: MatchGateway, room: RoomView) => Promise<CommandResult>,
@@ -80,7 +85,14 @@ export async function sendCommand(
   const store = useRoomStore();
   if (!store.room) return 'WrongPhase';
   const room = store.room;
-  const result = await reach((gateway) => send(gateway, room));
+  let result = await reach((gateway) => send(gateway, room));
+  for (const wait of tryAgainAfter) {
+    if (!result || result.ok || result.errorCode !== 'TryAgain') break;
+    store.troubled(true);
+    await new Promise((done) => setTimeout(done, wait));
+    result = await reach((gateway) => send(gateway, room));
+  }
+  store.troubled(false);
   if (!result) return 'RateLimited';
   if (!result.ok) {
     store.refused({ errorCode: result.errorCode, message: result.message });

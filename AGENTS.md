@@ -2,7 +2,8 @@
 
 Ikigai is a card game. The repository holds the solo prototype (`index.html`), the tickets (`specs/`), the tools
 that check the tickets (`verification/`), the web client (`web/`) and the game server (`server/`). Rule cases that
-both the client and the server must pass are in `shared/`.
+both the client and the server must pass are in `shared/`. The Azure templates and the pipeline are in `infra/` and
+`.github/workflows/`.
 
 ## Tickets
 
@@ -27,6 +28,8 @@ wherever the environment variable `EARS_HOME` points.
     dotnet test verification\Ikigai.SpecTools.slnx
     npm run dev --prefix web                   the client in demo mode at http://localhost:5175/
     npm run build --prefix web                 types, layer and token checks, tests, then the build
+    npm run build:public --prefix web          the same, with demo mode off; needs VITE_API_BASE_URL and VITE_HUB_BASE_URL
+    az bicep build --file infra\main.bicep     compiles the Azure templates; changes nothing in Azure
     dotnet test server\Ikigai.slnx              the server's rule tests and hub tests
     dotnet run --project server\src\Ikigai.Api --launch-profile local    the game server at http://localhost:5080/
     npm run dev:server --prefix web            the client against that server at http://localhost:5176/

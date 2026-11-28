@@ -23,6 +23,10 @@ public sealed class ConnectionRegistry
 
     public bool Has(string connectionId) => _connections.ContainsKey(connectionId);
 
+    /// <summary>How many connections are seated in a room, and in how many rooms (IKI-27-R9).</summary>
+    public int Connections => _connections.Count;
+    public int Rooms => _connections.Values.Select(c => c.Room).Distinct().Count();
+
     public IReadOnlyList<string> ConnectionsOf(PlayerId player, RoomCode room) =>
         _connections.Where(c => c.Value == (player, room)).Select(c => c.Key).ToList();
 }
@@ -74,7 +78,7 @@ public sealed class MatchHub(
     SetReadyHandler setReady, PlaceCardHandler placeCard, SubmitBoardHandler submitBoard, CastVoteHandler castVote, NextRevealHandler nextReveal,
     RemoveCardHandler removeCard, PlayAgainHandler playAgain, MarkConnectionHandler markConnection, IRoomRepository rooms) : Hub
 {
-    private const string RoomKey = "room";
+    internal const string RoomKey = "room";
 
     private PlayerId Caller => new(Context.UserIdentifier ?? throw new HubException("No player."));
     /// <summary>The room this connection is in. A connection whose seat has moved to a newer one is in no room (IKI-24-R12).</summary>

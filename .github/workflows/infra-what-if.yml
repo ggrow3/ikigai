@@ -1,0 +1,47 @@
+# When a pull request changes infra/, says on the pull request what a deployment would change (IKI-31-R7).
+# Nothing is deployed.
+name: Infrastructure what-if
+
+on:
+  pull_request:
+    paths: ['infra/**', '.github/workflows/infra-what-if.yml']
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+jobs:
+  what-if:
+    name: What would change
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Lint
+        run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - name: What-if for dev and prod
+        env:
+          IKIGAI_ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          {
+            for env in dev prod; do
+              echo "### What a deployment to \`$env\` would change"
+              echo
+              echo '```'
+              az deployment sub what-if --location "${{ vars.AZURE_LOCATION }}" --template-file infra/main.bicep --parameters "infra/$env.bicepparam" --no-pretty-print --result-format ResourceIdOnly --output tsv --query "changes[].[changeType, resourceId]" \
+                | sed "s#/subscriptions/[^/]*/##"
+              echo '```'
+              echo
+            done
+          } > what-if.md
+      - name: Post on the pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr comment "${{ github.event.pull_request.number }}" --body-file what-if.md --edit-last --create-if-none

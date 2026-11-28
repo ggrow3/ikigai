@@ -76,4 +76,7 @@ sequenceDiagram
 
 - This is a game between friends; there is no automated moderation of text. The host's remove control is the safeguard.
 - Open question: is an optional word filter wanted for public or school settings?
+- For IKI-25-R10 the record of a command (IKI-27-R8) is made without reading the command's arguments, and a test plays part of a match and searches everything the server logged for the name and the card text used.
+- A browser must put the player's token in the address of its calls to the hub (IKI-33-R2). So the server does not trace those calls one by one, and the Web App's log of HTTP requests is not collected (IKI-31): either would keep the token.
+- For IKI-25-R11 the Web App refuses plain HTTP, and the server tells browsers to use HTTPS only.
 - Open question: confirm the data residency region for the store (IKI-31).

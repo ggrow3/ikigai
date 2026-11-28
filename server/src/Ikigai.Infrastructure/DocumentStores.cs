@@ -3,7 +3,7 @@
 // read" (IKI-32-R4), and a time-to-live that restarts on every write (IKI-32-R6).
 //
 // Two stores are here, chosen by configuration (IKI-32-R9): one in memory, for tests, and one in files, so that a
-// game on one machine outlives a restart of the server. The Cosmos DB store is added with the Azure slice; it is
+// game on one machine outlives a restart of the server. The Cosmos DB store is in CosmosDocumentStore.cs; it is
 // one more class behind the same interface.
 using System.Collections.Concurrent;
 using System.Text.Json;

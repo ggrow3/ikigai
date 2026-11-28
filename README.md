@@ -6,7 +6,10 @@ can be paid for.
 | Folder | What it holds |
 |---|---|
 | `index.html` | The solo prototype. Open it in a browser. |
-| `web/` | The game's web client (Vue and TypeScript). Slice 0 so far: the shell, the gallery and the style guide. |
+| `web/` | The game's web client (Vue and TypeScript). |
+| `server/` | The game server (.NET): the match hub, the REST API and the rules. |
+| `shared/` | Rule cases that both the client and the server must pass. |
+| `infra/` | The Bicep templates for Azure, and how to deploy. Start at `infra/README.md`. |
 | `specs/` | The tickets, one Markdown file each, with requirements in EARS. Start at `specs/README.md`. |
 | `verification/` | The formal spec of the rules, the scripts that check it, an MCP server and the checks page. |
 
@@ -34,6 +37,15 @@ Started this way the server keeps rooms, players and saved solo games as files i
 with the key that signs player tokens beside them, so a match and a solo game are still there after the server
 restarts. The folder is not in source control; delete it to start afresh. Without the `local` profile the server
 keeps everything in memory. `dotnet test server/Ikigai.slnx` runs the server's tests.
+
+## Putting the game on a public address
+
+`infra/README.md` says how to create the Azure resources and deploy to them, step by step. The build of the client
+for the public address has demo mode off and must be told where the game server is:
+
+    npm run build:public --prefix web      needs VITE_API_BASE_URL and VITE_HUB_BASE_URL
+
+    bash infra/smoke.sh http://localhost:5080 http://localhost:5176     the smoke test, here against one machine
 
 ## Checking the specifications
 

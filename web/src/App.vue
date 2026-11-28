@@ -25,7 +25,7 @@ watch(() => route.fullPath, async (now, before) => {
       <RouterLink to="/">{{ text.nav.home }}</RouterLink>
       <RouterLink to="/solo">{{ text.nav.solo }}</RouterLink>
       <RouterLink to="/play">{{ text.nav.play }}</RouterLink>
-      <RouterLink to="/gallery">{{ text.nav.gallery }}</RouterLink>
+      <RouterLink v-if="app.demo" to="/gallery">{{ text.nav.gallery }}</RouterLink>
     </nav>
     <DemoMarker v-if="app.demo" />
   </header>

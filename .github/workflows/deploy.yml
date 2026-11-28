@@ -1,0 +1,54 @@
+# When a change is merged to main: infrastructure, then the server, then the web client go to dev, and then to prod
+# after a person approves (IKI-31-R8). The approval is the "Required reviewers" rule of the GitHub environment
+# named prod.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Test and package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test server/Ikigai.slnx --configuration Release
+      # The build is marked with the commit, and the health endpoint says it (IKI-31-R11).
+      - run: dotnet publish server/src/Ikigai.Api --configuration Release --output publish -p:InformationalVersion=${{ github.sha }} -p:IncludeSourceRevisionInInformationalVersion=false
+      - run: cd publish && zip -qr ../server.zip .
+      # Kept so that a later run can deploy this package again if its own fails.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: server-package
+          path: server.zip
+          retention-days: 90
+
+  dev:
+    name: Deploy to dev
+    needs: package
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      env: dev
+    secrets: inherit
+
+  prod:
+    name: Deploy to prod
+    needs: dev
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      env: prod
+    secrets: inherit

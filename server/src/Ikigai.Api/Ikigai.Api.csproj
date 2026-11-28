@@ -7,4 +7,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Ikigai.Api.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Azure.Monitor.OpenTelemetry.AspNetCore" Version="1.6.0" />
+    <PackageReference Include="Microsoft.Azure.SignalR" Version="1.34.0" />
+  </ItemGroup>
 </Project>

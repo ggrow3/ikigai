@@ -1,0 +1,47 @@
+# Builds and tests the server and the client on every pull request and on every change to main.
+name: Build and test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test server/Ikigai.slnx --configuration Release
+
+  web:
+    name: Client build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web
+      # Types, layer and token checks, tests, then the demo-mode build.
+      - run: npm run build --prefix web
+      # The build for the public address must hold no demo mode (IKI-51-R17). The address here is a stand-in.
+      - run: npm run build:public --prefix web
+        env:
+          VITE_API_BASE_URL: https://server.example.test
+          VITE_HUB_BASE_URL: https://server.example.test
+
+  templates:
+    name: Bicep templates compile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null

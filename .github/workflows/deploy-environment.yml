@@ -1,0 +1,121 @@
+# Deploys one environment: infrastructure, the server package, the web client, then the smoke test (IKI-31,
+# steps 5 to 9). If the new server fails the smoke test, the package that was serving before is deployed again and
+# the run fails (IKI-31-R11).
+#
+# The pipeline signs in to Azure with workload identity federation. The repository holds no Azure client secret
+# and no publish profile (IKI-31-R9): AZURE_CLIENT_ID, AZURE_TENANT_ID and AZURE_SUBSCRIPTION_ID are identifiers,
+# kept as repository variables.
+name: Deploy one environment
+
+on:
+  workflow_call:
+    inputs:
+      env:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+  actions: read
+
+jobs:
+  deploy:
+    name: ${{ inputs.env }}
+    runs-on: ubuntu-latest
+    # For prod this waits for a person's approval.
+    environment: ${{ inputs.env }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Infrastructure
+        id: infra
+        env:
+          IKIGAI_ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          az deployment sub create --name "ikigai-${{ inputs.env }}" --location "${{ vars.AZURE_LOCATION }}" \
+            --template-file infra/main.bicep --parameters "infra/${{ inputs.env }}.bicepparam" \
+            --query properties.outputs --output json > outputs.json
+          for name in resourceGroup webAppName serverUrl staticWebAppName webUrl; do
+            echo "$name=$(jq -r ".$name.value" outputs.json)" >> "$GITHUB_OUTPUT"
+          done
+
+      - name: Which build is serving now
+        id: before
+        run: |
+          version=$(curl -fsS --max-time 20 "${{ steps.infra.outputs.serverUrl }}/api/health" | jq -r '.version // empty' || true)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Serving before this deployment: ${version:-nothing}"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: server-package
+
+      - name: Server
+        run: |
+          az webapp deploy --resource-group "${{ steps.infra.outputs.resourceGroup }}" --name "${{ steps.infra.outputs.webAppName }}" \
+            --src-path server.zip --type zip --restart true
+
+      - name: Smoke test of the server
+        id: smoke
+        run: bash infra/smoke.sh "${{ steps.infra.outputs.serverUrl }}" "" "${{ github.sha }}"
+
+      - name: Put the previous server back
+        if: failure() && steps.smoke.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          before="${{ steps.before.outputs.version }}"
+          if [ -z "$before" ] || [ "$before" = "unknown" ] || [ "$before" = "${{ github.sha }}" ]; then
+            echo "There is no earlier build to put back."
+            exit 1
+          fi
+          run=$(gh run list --repo "${{ github.repository }}" --workflow deploy.yml --commit "$before" --json databaseId --jq '.[0].databaseId')
+          if [ -z "$run" ]; then
+            echo "The package of build $before could not be found."
+            exit 1
+          fi
+          rm -f server.zip
+          gh run download "$run" --repo "${{ github.repository }}" --name server-package
+          az webapp deploy --resource-group "${{ steps.infra.outputs.resourceGroup }}" --name "${{ steps.infra.outputs.webAppName }}" \
+            --src-path server.zip --type zip --restart true
+          bash infra/smoke.sh "${{ steps.infra.outputs.serverUrl }}" "" "$before"
+          echo "Build $before is serving again. This run fails because build ${{ github.sha }} did not pass."
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Web client, built for this environment's server
+        env:
+          VITE_API_BASE_URL: ${{ steps.infra.outputs.serverUrl }}
+          VITE_HUB_BASE_URL: ${{ steps.infra.outputs.serverUrl }}
+        run: |
+          npm ci --prefix web
+          npm run build:public --prefix web
+
+      - name: Read the upload token
+        id: token
+        run: |
+          token=$(az staticwebapp secrets list --name "${{ steps.infra.outputs.staticWebAppName }}" --resource-group "${{ steps.infra.outputs.resourceGroup }}" --query properties.apiKey --output tsv)
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.token.outputs.token }}
+          action: upload
+          app_location: web/dist
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Smoke test of the whole environment
+        run: bash infra/smoke.sh "${{ steps.infra.outputs.serverUrl }}" "${{ steps.infra.outputs.webUrl }}" "${{ github.sha }}"

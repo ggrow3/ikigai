@@ -13,6 +13,12 @@ public interface IClock
     DateTimeOffset Now { get; }
 }
 
+/// <summary>
+/// The store could not be reached, or did not answer in time. Nothing was changed. The infrastructure layer throws
+/// it, and the caller is told to try again (IKI-27-R11).
+/// </summary>
+public sealed class StoreUnavailableException(Exception? cause = null) : Exception("The store cannot be reached.", cause);
+
 /// <summary>Sends the contract's events to a room or to one player. The infrastructure layer implements it.</summary>
 public interface IEventPublisher
 {
@@ -64,7 +70,8 @@ public sealed class RoomCommandPipeline(IRoomRepository rooms, IEventPublisher p
     /// Runs one change to one room. `change` gives back the rule that refused it, or null. `afterwards` adds messages
     /// that are not events of the room, such as a snapshot for the player who has just joined. If another server
     /// instance saved the room first, the room is loaded again and the change is made once more; if that fails too,
-    /// the caller is told to try again (IKI-32-R5).
+    /// the caller is told to try again (IKI-32-R5). The same answer is given while the store cannot be reached: the
+    /// command changed nothing and nothing is sent (IKI-27-R11).
     /// </summary>
     public async Task<CommandResult> Run(RoomCode code, Func<Room, RuleViolation?> change, Func<Room, IEnumerable<Outgoing>>? afterwards = null)
     {
@@ -106,6 +113,10 @@ public sealed class RoomCommandPipeline(IRoomRepository rooms, IEventPublisher p
             }
             return CommandResult.Accepted;
         }
+        catch (StoreUnavailableException)
+        {
+            return Refusals.Command(ErrorCode.TryAgain);
+        }
         finally
         {
             gate.Release();
@@ -141,13 +152,20 @@ public sealed class CreateRoomHandler(RoomCommandPipeline pipeline, IEventPublis
     public async Task<RoomResult> Handle(CreateRoomCommand command)
     {
         if (!DisplayName.TryCreate(command.DisplayName, out var name)) return Refusals.Room(ErrorCode.NameInvalid);
-        for (var attempt = 0; attempt < 50; attempt++)
+        try
         {
-            var room = Room.Create(RoomCode.Generate(pipeline.Random), command.Caller, name, pipeline.Clock.Now);
-            if (!await pipeline.Rooms.Add(room)) continue;
-            var snapshot = pipeline.SnapshotFor(room, command.Caller);
-            await publisher.ToPlayer(command.Caller, snapshot.Name, snapshot.Payload);
-            return new RoomResult(true, room.Code.Value);
+            for (var attempt = 0; attempt < 50; attempt++)
+            {
+                var room = Room.Create(RoomCode.Generate(pipeline.Random), command.Caller, name, pipeline.Clock.Now);
+                if (!await pipeline.Rooms.Add(room)) continue;
+                var snapshot = pipeline.SnapshotFor(room, command.Caller);
+                await publisher.ToPlayer(command.Caller, snapshot.Name, snapshot.Payload);
+                return new RoomResult(true, room.Code.Value);
+            }
+        }
+        catch (StoreUnavailableException)
+        {
+            return Refusals.Room(ErrorCode.TryAgain);
         }
         return Refusals.Room(ErrorCode.RateLimited);
     }

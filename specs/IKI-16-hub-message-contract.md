@@ -240,6 +240,6 @@ classDiagram
 - The diagram is the contract in outline. The client's types in `web/src/domain/match/contract.ts` follow it; they group the two own votes and the two award lists by category.
 - One command can send several events, for example `PhaseChanged` and `SlotsAssigned` when a match starts. They carry the same version (IKI-16-R6), so a client applies an event whose version is the one it has or one above (IKI-16-R9). A `RoomSnapshot` is taken whatever its version.
 - `ConnectionReplaced` is sent to one connection, not to a room: the same player has opened the room on a newer connection, which now has the seat (IKI-24-R12). It carries the room's version like every event (IKI-16-R6) and changes nothing in the room.
-- `TryAgain` is the retryable error of IKI-32-R5: another server instance saved the room first, twice. The command changed nothing and may be sent again. It is checked last, since it is found only when the room is saved.
+- `TryAgain` is the retryable error of IKI-32-R5: another server instance saved the room first, twice. It is also the retryable error of IKI-27-R11, given while the store cannot be reached. Either way the command changed nothing and may be sent again. It is checked last, since it is found only when the room is loaded or saved.
 - Data transfer types here are separate from the domain classes in IKI-34; the application layer maps between them.
 - Out of scope: versioning the contract across deployed releases; client and server ship together.

@@ -2,7 +2,10 @@
   <!-- What stands behind the domain's interfaces: the room store, the clock, the random source, the tokens. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Azure.Cosmos" Version="3.64.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <ProjectReference Include="..\Ikigai.Domain\Ikigai.Domain.csproj" />
     <ProjectReference Include="..\Ikigai.Application\Ikigai.Application.csproj" />
   </ItemGroup>

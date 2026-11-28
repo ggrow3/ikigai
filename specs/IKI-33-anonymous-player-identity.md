@@ -66,4 +66,5 @@ sequenceDiagram
 
 - Clearing browser storage loses the identity, and with it access to the saved solo game. Export (IKI-11) is the backup.
 - Display names belong to a room, not to the player record (IKI-17).
+- For IKI-33-R8, where the store is Cosmos DB the server makes the signing key itself on its first start and keeps it as one document in the `keys` container (IKI-32). No person handles it and it is in no setting. The key is replaced by raising the setting `Identity:KeyGeneration` by one: the new key signs from then on, the old one still proves its tokens for 7 days, and after that it is dropped. On one machine with the file store the key is a file beside the data, as before.
 - Open question: optional sign-in to carry an identity across devices is a possible later epic.

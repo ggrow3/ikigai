@@ -49,7 +49,8 @@ As the owner of the game, I want to create or rebuild an environment with one co
 | Cosmos DB for NoSQL account | `cosmos.bicep` | Serverless | Serverless | Game data (IKI-32) |
 | User-assigned managed identity | `identity.bicep` | — | — | Server access to Cosmos DB |
 | Log Analytics workspace, Application Insights | `monitoring.bicep` | pay as you go | pay as you go | Logs, metrics, alerts (IKI-27) |
-| Budget and alert rules | `monitoring.bicep` | 5 US dollars | 5 US dollars | Cost and health alerts; the shared group's budget is 15 US dollars |
+| Budget | `monitoring.bicep`, `plan.bicep` | 5 US dollars | 5 US dollars | Cost alerts; the shared group's budget is 15 US dollars |
+| Alert rules and the dashboard | `alerts.bicep` | — | — | Health, error rate and capacity alerts, and the workbook of IKI-27-R9 |
 
 ### Expected monthly cost
 
@@ -135,10 +136,15 @@ infra/
     cosmos.bicep        account, database, containers, TTL, data role assignment
     signalr.bicep       only when turned on: service, Default mode, role assignment
     plan.bicep          the one shared B1 plan, in rg-ikigai-shared
+    planDiagnostics.bicep   sends the shared plan's measures to one environment's workspace
     appService.bicep    web app on the shared plan, app settings, identity, WebSockets, health check
     staticWebApp.bicep
+    alerts.bicep        alert rules and the dashboard
+  workbook.json         the dashboard's charts
+  smoke.sh              the smoke test of step 9
   dev.bicepparam
   prod.bicepparam
+  README.md             the one-time setup and the first deployment, step by step
 ```
 
 ### Commands for a first manual deployment
@@ -158,7 +164,7 @@ az deployment sub create --location <region> --template-file infra/main.bicep --
 ## Acceptance criteria
 
 - Given an empty subscription and the one-time setup, when the pipeline runs, then the `dev` environment exists and a 3-player match can be played on it (IKI-31-R1, IKI-31-R2, IKI-31-R8).
-- Given the deployed Web App's settings, then they contain endpoints only, and no key or connection string (IKI-31-R4).
+- Given the deployed Web App's settings, then they contain addresses only, and nothing that lets a caller into Cosmos DB without the managed identity (IKI-31-R4).
 - Given both environments deployed, then the subscription holds exactly one App Service plan for the game, in `rg-ikigai-shared`, both Web Apps run on it, and no Azure SignalR Service exists (IKI-31-R12, IKI-31-R16).
 - Given `dev` deployed first and `prod` second, then the plan is created by the first deployment and the second reports no change to it (IKI-31-R13).
 - Given the deployed Web App, then WebSockets and Always On are on and it has one instance (IKI-31-R14).
@@ -176,5 +182,14 @@ az deployment sub create --location <region> --template-file infra/main.bicep --
 - The plan's memory and processor are shared by the `dev` and `prod` Web Apps. If `dev` slows `prod` down, stop the `dev` Web App when it is not in use, or give `prod` a plan of its own for another 12.41 a month.
 - A Basic plan has no deployment slots, so a failed release is undone by deploying the previous package again (IKI-31-R11), which takes longer than a slot swap.
 - The Free Static Web App tier allows a small number of preview environments at one time (3 when this was written), which limits how many pull requests can have a preview at once (IKI-51-R14).
-- Open question: region and custom domain name.
+- The one setting that is called a connection string is the address telemetry is sent to. Application Insights is made with key sign-in turned off, so the key inside that address lets nobody in; the server signs in with its managed identity to send. Cosmos DB and, where it is on, Azure SignalR Service have their keys turned off too.
+- The key that signs player tokens is not a setting. The server makes it and keeps it in the store (IKI-33-R8), so no person and no pipeline ever handles it.
+- For IKI-31-R5, two things are left out on purpose. The Web App's log of HTTP requests is not collected, because a browser has to put the player's token in the address of its calls to the hub (IKI-33-R2). And a Static Web App on the Free tier has no diagnostics to send.
+- For IKI-31-R9 the pipeline keeps three identifiers as repository variables and no Azure secret. It reads the Static Web App's upload token from Azure each time it needs it. The Web App accepts no publish password.
+- For IKI-31-R11 the health endpoint says which build is serving. The pipeline notes it before deploying, and if the smoke test fails it fetches that build's package from the run that made it and deploys it again. Packages are kept for 90 days.
+- Names that must be unique in all of Azure end in six characters made from the subscription, for example `app-ikigai-dev-mgmjk6`.
+- The budgets need a start date that Azure does not let change, so it is a parameter. Some kinds of subscription do not allow budgets; the parameter `budgets` turns them off.
+- The alert email address is not kept in the repository. It is read from the environment variable `IKIGAI_ALERT_EMAIL` when deploying.
+- State on 2026-11-28: the templates compile, and a what-if against the subscription reports 26 resources to create and no errors. Nothing has been deployed yet, so every acceptance criterion that starts "Given the deployed" is still open, and the pipeline files have not run.
+- Open question: region and custom domain name. The templates take the region from the deployment and were tried with West US 2.
 - Open question: whether a `dev` environment in Azure is needed at all, given demo mode and previews (IKI-51); without it the cost is the same, since the plan is shared.

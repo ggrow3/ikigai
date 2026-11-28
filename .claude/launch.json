@@ -59,6 +59,21 @@
         "dev:server"
       ],
       "port": 5176
+    },
+    {
+      "name": "web-public",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "preview",
+        "--",
+        "--port",
+        "5176",
+        "--strictPort"
+      ],
+      "port": 5176
     }
   ]
 }

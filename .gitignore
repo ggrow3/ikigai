@@ -16,3 +16,7 @@ node_modules/
 
 # Games and the signing key kept by the local server (Store:Kind file)
 .data/
+
+# Made when deploying by hand (infra/README.md)
+/publish/
+/server.zip

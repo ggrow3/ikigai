@@ -9,8 +9,9 @@
     "check": "node tools/check.mjs",
     "typecheck": "vue-tsc --noEmit",
     "test": "vitest run",
-    "build": "npm run typecheck && npm run check && npm run test && vite build",
-    "preview": "vite preview"
+    "build": "npm run typecheck && npm run check && npm run test && vite build && node tools/checkProduction.mjs --demo",
+    "preview": "vite preview",
+    "build:public": "npm run typecheck && npm run check && npm run test && vite build --mode public && node tools/checkProduction.mjs"
   },
   "dependencies": {
     "@microsoft/signalr": "^11.0.0",

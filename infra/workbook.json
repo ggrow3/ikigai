@@ -1,0 +1,156 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "name": "about",
+      "content": {
+        "json": "## Ikigai game server\nThe six measures of IKI-27-R9. They come from the measures the server sends under the meter `Ikigai`. No display name or card text is ever sent (IKI-25-R10)."
+      }
+    },
+    {
+      "type": 9,
+      "name": "parameters",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "parameters": [
+          {
+            "id": "5f0a7b53-6a0c-4a1e-9a55-1f2d3c4b5a61",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 14400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 604800000
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": 3,
+      "name": "rooms",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics | where name == \"ikigai.rooms.active\" | summarize rooms = max(valueMax) by bin(timestamp, 1m)",
+        "size": 1,
+        "title": "Active rooms",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "players",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics | where name == \"ikigai.connections\" | summarize players = max(valueMax) by bin(timestamp, 1m)",
+        "size": 1,
+        "title": "Connected players",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "rate",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics | where name == \"ikigai.commands\" | summarize commands = sum(valueSum) by bin(timestamp, 1m), command = tostring(customDimensions.command)",
+        "size": 1,
+        "title": "Commands a minute, by command",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "errors",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics | where name == \"ikigai.commands\" | extend result = tostring(customDimensions.result) | summarize total = sum(valueSum), failed = sumif(valueSum, result in (\"Failed\", \"TryAgain\")) by bin(timestamp, 5m) | project timestamp, percentFailed = iff(total == 0, 0.0, 100.0 * failed / total)",
+        "size": 1,
+        "title": "Percent of commands that failed or could not be saved",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "latency",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics | where name == \"ikigai.command.duration\" | summarize average = sum(valueSum) / sum(valueCount), highest = max(valueMax) by bin(timestamp, 1m)",
+        "size": 1,
+        "title": "Command duration in milliseconds: average and highest",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "units",
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "customMetrics | where name == \"ikigai.store.request_units\" | summarize requestUnits = sum(valueSum) by bin(timestamp, 1m)",
+        "size": 1,
+        "title": "Store request units a minute",
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "timechart"
+      },
+      "customWidth": "50"
+    },
+    {
+      "type": 3,
+      "name": "refusals",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Commands by result",
+        "query": "customMetrics | where name == \"ikigai.commands\" | summarize commands = sum(valueSum) by command = tostring(customDimensions.command), result = tostring(customDimensions.result) | order by commands desc",
+        "size": 1,
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "table"
+      }
+    }
+  ],
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}
