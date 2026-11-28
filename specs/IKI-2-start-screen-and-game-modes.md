@@ -22,7 +22,7 @@ As a player, I want to choose how long a game I play and pick up where I left of
 ## Requirements (EARS)
 
 - **IKI-2-R1** (Event-driven) When the page loads, the game shall show the start screen with the title, a how-to-play paragraph, and a notice that cards are saved without an account (IKI-11).
-- **IKI-2-R2** (Ubiquitous) The game shall offer a Quick game of 20 cards (14 deck cards and 6 prompt cards) and a Full game of 45 cards (33 deck cards and 12 prompt cards).
+- **IKI-2-R2** (Ubiquitous) The game shall offer a Quick game of 20 cards (16 deck cards and 4 prompt cards) and a Full game of 45 cards (37 deck cards and 8 prompt cards).
 - **IKI-2-R3** (State-driven) While a saved game exists, the start screen shall show a Continue button stating how many cards have been kept, and a warning that a new game replaces the saved one.
 - **IKI-2-R4** (Event-driven) When the player chooses Quick or Full, the game shall discard any saved game, build a new deck (IKI-3) and show the first card.
 - **IKI-2-R5** (Event-driven) When the player chooses Continue, the game shall resume at the saved phase with the saved cards.
@@ -57,4 +57,5 @@ flowchart TD
 
 - Stated durations (about 10 and 25 minutes) are guidance text only; nothing is timed.
 - The start screen also shows the theme choice and the card of the day (IKI-55). Neither changes the sizes of IKI-2-R2.
+- IKI-2-R2 was changed on 2026-11-28 so that a player has fewer questions to answer in writing: a Quick game had 14 deck cards and 6 prompts, a Full game 33 and 12. The totals of 20 and 45 did not change. The prototype `index.html` still deals the old numbers.
 - Out of scope: custom deck sizes.

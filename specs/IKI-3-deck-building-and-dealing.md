@@ -33,11 +33,11 @@ As a player, I want a fresh, varied set of cards each game, so that every game p
 ```mermaid
 flowchart TD
   A(["New game: mode"]) --> B["Shuffle pool of 45 deck cards"]
-  B --> C["Take 14 (Quick) or 33 (Full)"]
+  B --> C["Take 16 (Quick) or 37 (Full)"]
   A --> D["Shuffle each circle's 4 prompts"]
-  D --> E["Take 1 per circle (Quick) or 3 per circle (Full)"]
+  D --> E["Take 1 per circle (Quick) or 2 per circle (Full)"]
   E --> F{Prompts still needed?}
-  F -- "yes (Quick needs 2 more)" --> G["Take from a random circle with prompts left"]
+  F -- "yes (never, with 4 or 8 prompts)" --> G["Take from a random circle with prompts left"]
   G --> F
   F -- no --> H["Shuffle deck cards and prompts together"]
   C --> H
@@ -46,8 +46,8 @@ flowchart TD
 
 ## Acceptance criteria
 
-- Given a Quick game, then the deck has 20 items of which 6 are prompts, with at least one prompt for each circle (IKI-3-R2, IKI-3-R3).
-- Given a Full game, then the deck has 45 items of which 12 are prompts, three for each circle (IKI-3-R3).
+- Given a Quick game, then the deck has 20 items of which 4 are prompts, one for each circle (IKI-3-R2, IKI-3-R3).
+- Given a Full game, then the deck has 45 items of which 8 are prompts, two for each circle (IKI-3-R3).
 - Given a game in progress, when the page is reloaded and continued, then the remaining cards come in the same order (IKI-3-R4).
 - Given 3 kept cards that include the love circle, then the Love chip reads "Love 3" (IKI-3-R5).
 - Given card 20 of 20 is discarded, then "All 20 cards dealt" and the Deck finished panel are shown (IKI-3-R6).
@@ -55,6 +55,7 @@ flowchart TD
 ## Notes and open questions
 
 - Card wording is original to this project.
+- With the numbers of IKI-2-R2, 4 and 8 prompts, the draw of IKI-3-R3 is even and leaves no remainder. The remainder rule stays for a count that does not divide by 4.
 - IKI-55 adds pools beside those of IKI-3-R1: three themes, rare cards and daily prompts. In a themed game "the pool" of IKI-3-R2 and the prompts of IKI-3-R3 are the main pool and the theme's pool together, split as IKI-55-R3 and IKI-55-R4 say. The card of the day goes first, after the shuffle of IKI-3-R4 (IKI-55-R13).
 - IKI-54 marks pairs of deck cards as duels when the deck is built, counts a duel as two cards in the progress of IKI-3-R5, and puts a second look before the "Deck finished" panel of IKI-3-R6.
 - Out of scope: editing the built-in deck.

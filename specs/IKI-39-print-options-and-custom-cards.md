@@ -40,7 +40,7 @@ As a host, I want to print exactly what my group needs, so that I do not waste p
 | Players | 1 to 16 | 4 |
 | Tables | 1 to 4 | 1; suggested automatically for 9 or more players (IKI-40-R25) |
 | Include | Deck cards, prompt cards, blank cards, play mats, score sheet, rules sheet | All |
-| Deck size | Quick (14 deck, 6 prompts), Full (45 deck, 16 prompts) | Full |
+| Deck size | Quick (14 deck, 6 prompts), Full (45 deck, 16 prompts); these are sizes of the printed deck, not of the solo game on screen (IKI-2-R2) | Full |
 | Card backs | Off, on | Off |
 | Mat size | Single page, large (four pages) | Single page |
 | Vote tokens | Off, on | On |

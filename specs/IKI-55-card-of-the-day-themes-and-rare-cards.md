@@ -67,15 +67,15 @@ flowchart TD
 ## Acceptance criteria
 
 - Given the start screen, then the theme choice shows None, Work, Play and Ten years from now, and None is chosen (IKI-55-R2).
-- Given a Quick game with the theme Work, then the deck has 20 items, 6 of its 14 deck cards and 2 of its 6 prompts are from Work, and every circle still has at least one prompt (IKI-55-R1, IKI-55-R3, IKI-55-R4).
-- Given a Full game with the theme Play, then the deck has 45 items, 12 of its 33 deck cards are from Play, and each circle has 2 main prompts and 1 Play prompt (IKI-55-R3, IKI-55-R4).
+- Given a Quick game with the theme Work, then the deck has 20 items, 6 of its 16 deck cards and 2 of its 4 prompts are from Work, and every circle still has one prompt (IKI-55-R1, IKI-55-R3, IKI-55-R4).
+- Given a Full game with the theme Play, then the deck has 45 items, 12 of its 37 deck cards are from Play, and each circle has 1 main prompt and 1 Play prompt (IKI-55-R3, IKI-55-R4).
 - Given a theme card on the table, then the theme's name is shown on it (IKI-55-R5).
 - Given a saved game with the theme `bogus`, when it is loaded, then it plays as a game with no theme, and the API stores it so (IKI-55-R6).
 - Given a fixed random source that grants the rare card, then the deck holds exactly one rare card, the number of deck cards is unchanged, and the card shows the word "Rare" (IKI-55-R7, IKI-55-R8, IKI-55-R9).
 - Given 1,000 new Quick games with a seeded random source, then between 200 and 300 hold a rare card, and none holds two (IKI-55-R8).
 - Given two browsers set to different time zones at the same moment, then both show the same card of the day (IKI-55-R10, IKI-55-R11).
 - Given 2 January 2026 in Coordinated Universal Time, then the card of the day is the second prompt of the list; given 2 March 2026, the first again (IKI-55-R11).
-- Given the card of the day is not answered and belongs to the needs circle, when a Quick game starts, then card 1 of 20 is the card of the day and the deck still has 6 prompts (IKI-55-R13).
+- Given the card of the day is not answered and belongs to the needs circle, when a Quick game starts, then card 1 of 20 is the card of the day and the deck still has 4 prompts (IKI-55-R13).
 - Given a saved game at card 7, when "Answer today's card" is chosen and the answer is kept, then the kept count is one higher and card 7 is on the table on Continue (IKI-55-R14).
 - Given the card of the day was kept or skipped, when the start screen is shown again on the same day, then it reads "Today's card is done. A new one comes tomorrow." and a new game that day does not deal it (IKI-55-R13, IKI-55-R15, IKI-55-R16).
 
@@ -83,7 +83,7 @@ flowchart TD
 
 - Decided on 2026-11-28, with IKI-54 and IKI-56, to make the solo game more entertaining. Nothing here is in the prototype `index.html`.
 - The cards must be written: 36 theme cards, 12 theme prompts, 8 rare cards and 60 daily prompts. They go in the client's content folder with the main deck (IKI-34), in wording original to this project, and the owner reads them before they are used.
-- The sizes of a game do not change: 20 and 45 cards, with 6 and 12 prompts (IKI-2-R2). Theme cards and rare cards are deck cards, and a kept one has the source `deck`. A kept answer to a theme prompt or to the card of the day has the source `prompt`.
+- The sizes of a game do not change: 20 and 45 cards, with 4 and 8 prompts (IKI-2-R2). Theme cards and rare cards are deck cards, and a kept one has the source `deck`. A kept answer to a theme prompt or to the card of the day has the source `prompt`.
 - "The pool" in IKI-3-R2 and the prompts of IKI-3-R3 mean, in a themed game, the main pool and the theme's pool together, split as IKI-55-R3 and IKI-55-R4 say.
 - A rare card is sorted like any deck card (IKI-4) and may be in a duel (IKI-54). It is odd or funny, not worth more.
 - The card of the day is worked out in the browser from the date, so it needs no server and works offline. Which day has been answered is kept in the browser only; on another device the card is offered again.

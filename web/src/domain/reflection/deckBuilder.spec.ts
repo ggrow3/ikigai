@@ -4,7 +4,7 @@ import { deckCards } from '@/data/deck';
 import { friendPrompts } from '@/data/friendPrompts';
 import { prompts } from '@/data/prompts';
 import { circles } from '../shared/circle';
-import { buildDeck, gameModes, shuffle, type DeckItem } from './deckBuilder';
+import { buildDeck, drawPrompts, gameModes, shuffle, type DeckItem } from './deckBuilder';
 import { seeded } from './testSupport';
 
 const seeds = Array.from({ length: 200 }, (_, i) => i + 1);
@@ -22,30 +22,28 @@ describe('the pool of cards', () => {
 });
 
 describe('game modes', () => {
-  it('are a Quick game of 14 deck cards and 6 prompts and a Full game of 33 and 12 (IKI-2-R2)', () => {
-    expect(gameModes.quick).toEqual({ deckCards: 14, prompts: 6, total: 20 });
-    expect(gameModes.full).toEqual({ deckCards: 33, prompts: 12, total: 45 });
+  it('are a Quick game of 16 deck cards and 4 prompts and a Full game of 37 and 8 (IKI-2-R2)', () => {
+    expect(gameModes.quick).toEqual({ deckCards: 16, prompts: 4, total: 20 });
+    expect(gameModes.full).toEqual({ deckCards: 37, prompts: 8, total: 45 });
   });
 });
 
 describe('buildDeck', () => {
-  it('gives a Quick game 20 items, 6 of them prompts, with at least one prompt for each circle (IKI-3-R2, IKI-3-R3)', () => {
+  it('gives a Quick game 20 items, 4 of them prompts, one for each circle (IKI-3-R2, IKI-3-R3)', () => {
     for (const seed of seeds) {
       const deck = buildDeck('quick', seeded(seed));
       expect(deck).toHaveLength(20);
-      expect(promptsOf(deck)).toHaveLength(6);
-      for (const n of perCircle(deck)) {
-        expect(n).toBeGreaterThanOrEqual(1);
-        expect(n).toBeLessThanOrEqual(3);
-      }
+      expect(promptsOf(deck)).toHaveLength(4);
+      expect(perCircle(deck)).toEqual([1, 1, 1, 1]);
     }
   });
 
-  it('gives a Full game 45 items, 12 of them prompts, three for each circle (IKI-3-R3)', () => {
+  it('gives a Full game 45 items, 8 of them prompts, two for each circle (IKI-3-R3)', () => {
     for (const seed of seeds) {
       const deck = buildDeck('full', seeded(seed));
       expect(deck).toHaveLength(45);
-      expect(perCircle(deck)).toEqual([3, 3, 3, 3]);
+      expect(promptsOf(deck)).toHaveLength(8);
+      expect(perCircle(deck)).toEqual([2, 2, 2, 2]);
     }
   });
 
@@ -61,10 +59,18 @@ describe('buildDeck', () => {
     }
   });
 
-  it('fills the two extra prompts of a Quick game from circles chosen at random, not always the same ones (IKI-3-R3)', () => {
-    const spreads = new Set(seeds.map((seed) => perCircle(buildDeck('quick', seeded(seed))).join('')));
+  it('fills the two extra prompts of a draw of 6 from circles chosen at random, not always the same ones (IKI-3-R3)', () => {
+    const spreads = new Set(seeds.map((seed) => perCircle(drawPrompts(6, seeded(seed))).join('')));
     expect(spreads.size).toBeGreaterThan(4);
     for (const circle of [0, 1, 2, 3]) expect([...spreads].some((s) => Number(s[circle]) > 1)).toBe(true);
+    for (const seed of seeds) {
+      const drawn = drawPrompts(6, seeded(seed));
+      expect(drawn).toHaveLength(6);
+      for (const n of perCircle(drawn)) {
+        expect(n).toBeGreaterThanOrEqual(1);
+        expect(n).toBeLessThanOrEqual(3);
+      }
+    }
   });
 
   it('mixes prompts in among the deck cards rather than putting them at one end (IKI-3-R4)', () => {
