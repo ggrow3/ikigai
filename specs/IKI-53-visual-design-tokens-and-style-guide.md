@@ -59,6 +59,9 @@ As the game's designer, I want every screen built from the same few colours, siz
 - **IKI-53-R20** (Ubiquitous) The screen journeys (IKI-28-R14) shall fail on any text whose contrast with its background is below 4.5 to 1, and on any control boundary or diagram edge below 3 to 1.
 - **IKI-53-R21** (Ubiquitous) The style guide page shall be compared with a saved image in each theme, so that an unplanned change to a token or a shared component fails a test (IKI-28-R15 to IKI-28-R18).
 - **IKI-53-R22** (State-driven) While the viewport is 375 pixels wide, no screen shall scroll horizontally and no text shall be cut off (IKI-12-R7).
+- **IKI-53-R23** (Ubiquitous) Each kind of card in the solo game — deck card, prompt card, own card, friend card, duel and second look — shall have one shape of its own, and every card of that kind on the table shall show that shape beside the words that name the kind.
+- **IKI-53-R24** (Ubiquitous) Each card in a list of kept cards shall show the shape of who wrote it: the deck shape, the own card shape or the friend card shape.
+- **IKI-53-R25** (Ubiquitous) The style guide page shall show the six card shapes together, each with the name of its kind.
 
 ### Tokens
 
@@ -151,6 +154,10 @@ flowchart LR
 - Given a screen's first preview, then its ticket shows the checklist with each item passed or failed before the screen is marked accepted (IKI-53-R17, IKI-53-R18).
 - Given a token changed without the saved style guide image being replaced, then the image test fails (IKI-53-R21).
 - Given a 375 pixel wide viewport, then no screen in the gallery scrolls sideways (IKI-53-R22).
+- Given a deck card, a prompt card, an own card, a card from a friend, a duel and a second look on the table in turn, then each shows a different shape, and the same kind shows the same shape each time (IKI-53-R23).
+- Given the six shapes, then no two have the same outline, and each is hidden from a screen reader, which reads the words beside it (IKI-53-R23).
+- Given a results list with a deck card, a card the player wrote and a card a friend wrote, then the three rows show the deck, own and friend shapes, and the tags "yours" and "friend" are still there (IKI-53-R24, IKI-10-R3).
+- Given the style guide page, then it shows six card shapes with their names (IKI-53-R25).
 
 ## Notes and open questions
 
@@ -159,4 +166,6 @@ flowchart LR
 - The 15 region colours come from blending the four circle colours, as the prototype does with a multiply blend. They are shown on the style guide page (IKI-53-R14) but are not tokens of their own, so that a change to a circle colour carries through.
 - This ticket does not choose a component library. IKI-30 assumes the prototype's hand-written styles are carried over, and the tokens are how they are carried.
 - Items 4, 6, 7 and 8 of the checklist are judgement and stay with a person. Items 1, 2, 3 and 5 are backed by the machine checks, so the review confirms them rather than discovering them.
+- IKI-53-R23 to IKI-53-R25 were added and built on 2026-11-28. The shapes are a stack of cards (deck), a speech bubble with a question mark (prompt), a pencil (own), a person (friend), two cards side by side (duel) and an eye (second look). They are drawn in the colour of the text around them, in the shared component `CardKindIcon`. A shape is never the only sign of a kind: the words beside it name the kind. In a list of kept cards an answer to a prompt shows the own card shape, as it carries the tag "yours" (IKI-10-R3).
+- Not covered: the cards of a match, which are told apart by their circle (IKI-53-R9), and the printed cards, which are told apart by their layout and pattern (IKI-36). Open question: should the printed deck, prompt and blank cards carry these shapes too?
 - Open question: is a dark theme wanted for the first release? IKI-53-R7 only says how it is done if it is.
