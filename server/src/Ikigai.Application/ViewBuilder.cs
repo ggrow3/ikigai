@@ -23,6 +23,20 @@ public static class ViewBuilder
     public static MatchSettings Settings(SettingsDto settings) =>
         new(settings.WritingMinutes * 60, settings.BuildingMinutes * 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors);
 
+    /// <summary>The values of a rule set, for the snapshot (IKI-50-R8).</summary>
+    public static RulesDto Rules(IRuleSet rules)
+    {
+        static LimitsDto Of(Limits limits) => new(limits.Default, limits.Min, limits.Max);
+        var values = rules.Values;
+        return new RulesDto(
+            rules.Id, rules.Version, rules.Name,
+            values.Variants.Select(r => new PlayerRowDto(r.From, r.To, r.Variant.ToString(), r.SlotsPerSubject, r.AuthorsPerSubject, r.VotesPerCategory)).ToArray(),
+            new PointsDto(values.Points.PerCircle, values.Points.PerVote),
+            new TimersDto(Of(values.Timers.WritingSeconds), Of(values.Timers.BuildingSeconds), Of(values.Timers.VotingSeconds),
+                values.Timers.GallerySecondsPerBoard, values.Timers.GallerySecondsCap, values.Timers.RevealSecondsPerBoard),
+            new ChoiceDto(Of(values.Choice.Percent), values.Choice.WholeHandBelow), values.ShowAuthors);
+    }
+
     public static PlayerSummary Summary(Room room, SeatedPlayer player)
     {
         var ready = room.Phase == Phase.Building ? room.Match?.BoardFor(player.Id)?.Submitted ?? false : player.Ready;
@@ -155,7 +169,7 @@ public static class ViewBuilder
             room.Phase >= Phase.Building ? HandOf(room, viewer) : [], ChoiceLimit(room, viewer),
             shown.Select(index => RevealedBoard(room, index)).Select(b => new BoardDto(b.SubjectId, b.Cards, true)).ToArray(),
             VotingBoard(room, viewer), room.Phase == Phase.Reveal && match is not null ? RevealedBoard(room, match.RevealIndex) : null, Scores(room), serverTime,
-            match?.Variant.ToString(), Gallery(room, viewer), VotesLeft(room, viewer), room.RevealPaused);
+            match?.Variant.ToString(), Gallery(room, viewer), VotesLeft(room, viewer), room.RevealPaused, Rules(room.Rules));
     }
 
     /// <summary>

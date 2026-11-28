@@ -53,6 +53,13 @@ for the public address has demo mode off and must be told where the game server 
 
     bash infra/smoke.sh http://localhost:5080 http://localhost:5176     the smoke test, here against one machine
 
+## Changing the rules
+
+The game's numbers are in `rules/standard.yaml`: the cards for each number of players, the points, the timers and
+the choice limit. To change one, change it there, raise `version`, and run `verification\rules.ps1`. That writes the
+validator's tables, runs the validator, and only if it passes writes the new rule set document to `rules/published/`.
+The server uses the newest version that has passed. A match already being played keeps the version it started with.
+
 ## Checking the specifications
 
 The checks use the EARS translator and Z3 validator, a separate project with its own repository. Check it out as a
@@ -61,6 +68,7 @@ SDK or later is needed.
 
     verification\validate.ps1      checks the tickets and looks for contradictions with Z3
     verification\records.ps1       rewrites verification\spec\requirements.yaml after logic.yaml or a ticket changes
+    verification\rules.ps1         makes the validator's rule tables and the server's rule set from rules\standard.yaml
     verification\serve.ps1         starts the EARS web page at http://127.0.0.1:5174/ with buttons that run the checks
 
 `validate.ps1` writes its results to `verification/out/`, which the checks page in `verification/web/` reads.

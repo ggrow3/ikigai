@@ -50,6 +50,12 @@ services.AddSingleton<IDocumentStore>(provider => storeKind switch
     "cosmos" => cosmos!,
     _ => new MemoryDocumentStore(provider.GetRequiredService<IClock>()),
 });
+// The rule sets: the published documents built into the server, and any in the folder RuleSets:Folder names. One
+// that the validator has not passed is refused and said so in the log; the others go on being used (IKI-50-R5).
+var ruleSets = new ValidatedRuleSetProvider(builder.Configuration["RuleSets:Folder"] is { Length: > 0 } ruleFolder
+    ? Path.GetFullPath(ruleFolder, builder.Environment.ContentRootPath) : null);
+services.AddSingleton(ruleSets);
+services.AddSingleton<IRuleSets>(ruleSets);
 services.AddSingleton<DocumentRoomRepository>();
 services.AddSingleton<IRoomRepository>(provider => provider.GetRequiredService<DocumentRoomRepository>());
 services.AddSingleton<IPlayerRepository, DocumentPlayerRepository>();
@@ -136,6 +142,8 @@ services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+foreach (var (document, reason) in ruleSets.Refused) app.Logger.LogError("Rule set document {Document} was refused: {Reason}", document, reason);
+app.Logger.LogInformation("Rule set in use: {RuleSet} version {Version}", ruleSets.Current.Id, ruleSets.Current.Version);
 if (behindProxy) app.UseForwardedHeaders();
 // Browsers are told to use HTTPS only (IKI-25-R11). Azure's front end refuses plain HTTP before it gets here.
 if (!app.Environment.IsDevelopment()) app.UseHsts();

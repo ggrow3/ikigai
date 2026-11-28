@@ -1,0 +1,42 @@
+# The standard rules of Ikigai, as numbers (IKI-50). This is the one place they are written.
+#
+# Two things are made from this file by verification\rules.ps1, and neither is edited by hand:
+#   verification\spec\rules.yaml           the tables the Z3 validator checks the requirements against
+#   rules\published\standard.v<n>.json     the rule set document the server loads, stamped once the validator has passed
+#
+# A published version never changes. To change a number, change it here and raise the version.
+# Only values and tables belong here. What the game does with them is in the code and in the tickets.
+id: standard
+version: 1
+name: Standard rules
+rules:
+  # IKI-40 variant table and IKI-19 allocation table. One row for each number of players, or for a run of them.
+  # slotsPerSubject is how many cards an author writes about each subject they are given.
+  # authorsPerSubject is how many players write about each subject.
+  # votesPerCategory is how many votes of each kind a player has: on each board, or in a large group over all boards.
+  variants:
+    - {from: 2, to: 2, variant: Duo, slotsPerSubject: 8, authorsPerSubject: 1, votesPerCategory: 1}
+    - {from: 3, to: 3, variant: Standard, slotsPerSubject: 6, authorsPerSubject: 2, votesPerCategory: 1}
+    - {from: 4, to: 4, variant: Standard, slotsPerSubject: 4, authorsPerSubject: 3, votesPerCategory: 1}
+    - {from: 5, to: 5, variant: Standard, slotsPerSubject: 3, authorsPerSubject: 4, votesPerCategory: 1}
+    - {from: 6, to: 6, variant: Standard, slotsPerSubject: 3, authorsPerSubject: 5, votesPerCategory: 1}
+    - {from: 7, to: 7, variant: Standard, slotsPerSubject: 2, authorsPerSubject: 6, votesPerCategory: 1}
+    - {from: 8, to: 8, variant: Standard, slotsPerSubject: 2, authorsPerSubject: 7, votesPerCategory: 1}
+    - {from: 9, to: 16, variant: LargeGroup, slotsPerSubject: 3, authorsPerSubject: 4, votesPerCategory: 3}
+  # IKI-22: what an author scores for each circle a card was placed in, and for each vote it was given.
+  points: {perCircle: 1, perVote: 2}
+  # IKI-14 settings table: what each timer starts at, and the range a host may set it within.
+  # The last three are for a large group (IKI-40): voting time for each board and its cap, and how long each board is revealed.
+  timers:
+    writingSeconds: {default: 360, min: 180, max: 600}
+    buildingSeconds: {default: 180, min: 120, max: 300}
+    votingSeconds: {default: 45, min: 20, max: 90}
+    gallerySecondsPerBoard: 20
+    gallerySecondsCap: 300
+    revealSecondsPerBoard: 15
+  # IKI-20: the share of a hand that may be chosen, rounded up. A hand of fewer than wholeHandBelow cards may be chosen whole.
+  choice:
+    percent: {default: 50, min: 25, max: 100}
+    wholeHandBelow: 4
+  # Whether authors are shown at the Reveal unless the host says otherwise.
+  showAuthors: true

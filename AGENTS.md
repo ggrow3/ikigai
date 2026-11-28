@@ -24,6 +24,8 @@ wherever the environment variable `EARS_HOME` points.
 
     verification\validate.ps1 -ApprovedOnly    sentence shapes, then contradictions with Z3
     verification\records.ps1                   rewrites requirements.yaml after logic.yaml or a ticket changes
+    verification\rules.ps1                     rewrites rules.yaml from rules\standard.yaml, validates, then publishes the rule set
+    verification\rules.ps1 -Check              says whether rules.yaml and the published rule set match rules\standard.yaml
     verification\serve.ps1                     the EARS page at http://127.0.0.1:5174/
     dotnet test verification\Ikigai.SpecTools.slnx
     npm run dev --prefix web                   the client in demo mode at http://localhost:5175/
@@ -39,6 +41,10 @@ wherever the environment variable `EARS_HOME` points.
 - The logic of a requirement is written in `verification/spec/logic.yaml`. Never edit
   `verification/spec/requirements.yaml` by hand except its `status` lines; run `records.ps1` instead.
 - After rewording a sentence that has logic, run `records.ps1`. Its record goes back to draft.
+- The game's numbers are written in `rules/standard.yaml` and nowhere else (IKI-50). Never edit
+  `verification/spec/rules.yaml`, a file in `rules/published/` or `web/src/domain/match/standardRules.ts` by hand;
+  run `rules.ps1` instead. To change a number, raise the version in the source file: a published version never changes.
+- Domain code reads every rule number through `IRuleSet`. Do not write one as a literal.
 
 ## Approval is a person's decision
 

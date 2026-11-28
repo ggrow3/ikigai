@@ -62,7 +62,8 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Prompt | A question whose answer becomes a card |
 | Solo game | One player's deck, kept cards and progress |
 | Room | A group of up to 16 seated players and their settings, identified by a room code |
-| Variant | The rule set chosen from the player count at match start: Duo, Standard or Large group (IKI-40) |
+| Variant | The form of the game chosen from the player count at match start: Duo, Standard or Large group (IKI-40) |
+| Rule set | The game's numbers as data, with an id and a version: the variant table, the points, the timers and the choice limit (IKI-50) |
 | Spectator | Someone who joined after the match started and plays from the next match |
 | Host | The player who controls the room |
 | Match | One pass through Writing, Building, Voting, Reveal and Scores |

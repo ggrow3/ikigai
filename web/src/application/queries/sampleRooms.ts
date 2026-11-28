@@ -2,12 +2,30 @@
 // IKI-51-R11). Nothing here is played: each is a snapshot as the server might send it.
 import { defaultSettings, type CardDto, type PlayerSummary, type RevealedCardDto, type RoomSnapshot, type VotingBoardDto } from '@/domain/match/contract';
 import { RoomView } from '@/domain/match/roomView';
+import type { RuleValues } from '@/domain/match/ruleValues';
 import type { Circle } from '@/domain/shared/circle';
 
 const names = ['Ana', 'Ben', 'Cy', 'Di', 'Eve', 'Flo', 'Gus', 'Hal', 'Ida', 'Jo', 'Kit', 'Lu', 'Mo', 'Nia', 'Oz', 'Pip'];
 const order: Circle[] = ['love', 'good', 'needs', 'paid'];
 const long = 'Supercalifragilisticexpialidocious and other very long words that fill the card';
 const deadline = () => new Date(Date.now() + 4 * 60_000 + 32_000).toISOString();
+
+/** Sample rule values in which every number differs from the standard rule set's. */
+const houseRules: RuleValues = {
+  id: 'house', version: 3, name: 'House rules',
+  variants: [
+    { from: 3, to: 3, variant: 'Standard', slotsPerSubject: 4, authorsPerSubject: 2, votesPerCategory: 1 },
+    { from: 4, to: 4, variant: 'Standard', slotsPerSubject: 3, authorsPerSubject: 3, votesPerCategory: 1 },
+    { from: 5, to: 10, variant: 'LargeGroup', slotsPerSubject: 2, authorsPerSubject: 3, votesPerCategory: 2 },
+  ],
+  points: { perCircle: 2, perVote: 3 },
+  timers: {
+    writingSeconds: { default: 300, min: 120, max: 480 }, buildingSeconds: { default: 150, min: 90, max: 250 },
+    votingSeconds: { default: 30, min: 10, max: 60 }, gallerySecondsPerBoard: 10, gallerySecondsCap: 60, revealSecondsPerBoard: 8,
+  },
+  choice: { percent: { default: 75, min: 50, max: 100 }, wholeHandBelow: 3 },
+  showAuthors: false,
+};
 
 const seat = (index: number, more: Partial<PlayerSummary> = {}): PlayerSummary =>
   ({ playerId: `p${index}`, displayName: names[index]!, seat: index, connected: true, ready: false, spectator: false, score: 0, ...more });
@@ -116,6 +134,8 @@ export const sampleRooms = {
   lobbyHost: () => room({ players: [seat(0), seat(1), seat(2, { connected: false }), seat(3)] }),
   lobbyGuest: () => room({ viewerId: 'p2', players: players(5) }),
   lobbyFull: () => room({ players: players(16) }),
+  // A room whose server plays another rule set than the standard one: the lobby shows its limits and counts (IKI-50-R8).
+  lobbyHouseRules: () => room({ settings: { writingMinutes: 5, buildingMinutes: 2, votingSeconds: 30, choicePercent: 75, showAuthors: false }, rules: houseRules }),
   writingStart: () => writing(0, false, [[0, false], [0, false], [0, false]]),
   writingPartWay: () => writing(7, false, [[12, true], [5, false], [9, false]]),
   writingReady: () => writing(12, true, [[12, true], [12, true], [11, false]]),

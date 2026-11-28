@@ -16,7 +16,7 @@ public enum Phase
     Scores,
 }
 
-/// <summary>The rule set chosen from the player count when a match starts (IKI-40).</summary>
+/// <summary>The form of the game chosen from the player count when a match starts (IKI-40).</summary>
 public enum Variant
 {
     Duo,
@@ -109,13 +109,11 @@ public sealed record DisplayName
     public override string ToString() => Value;
 }
 
-/// <summary>The settings a host can change in the lobby, with the limits of IKI-14.</summary>
+/// <summary>The settings a host can change in the lobby. Their starting values and their limits are in the rule set (IKI-14, IKI-50).</summary>
 public sealed record MatchSettings(int WritingSeconds, int BuildingSeconds, int VotingSeconds, int ChoicePercent, bool ShowAuthors)
 {
-    public static readonly MatchSettings Default = new(360, 180, 45, 50, true);
-
-    public bool IsWithinLimits =>
-        WritingSeconds is >= 180 and <= 600 && BuildingSeconds is >= 120 and <= 300 && VotingSeconds is >= 20 and <= 90 && ChoicePercent is >= 25 and <= 100;
+    /// <summary>The settings of the standard rule set.</summary>
+    public static MatchSettings Default => ShippedRules.Standard.DefaultSettings;
 }
 
 /// <summary>A player with a seat in a room.</summary>
@@ -237,7 +235,10 @@ public sealed record MatchState(
     IReadOnlyList<VoteState> Votes, IReadOnlyList<string> VotingOrder, int VotingIndex, int RevealIndex, bool Scored);
 public sealed record RoomState(
     string Code, int Version, Phase Phase, DateTimeOffset? Deadline, string HostId, MatchSettings Settings, IReadOnlyList<PlayerState> Players, int NextSeat,
-    MatchState? Match, DateTimeOffset LastActivity, DateTimeOffset? ShortSince, bool RevealPaused = false);
+    MatchState? Match, DateTimeOffset LastActivity, DateTimeOffset? ShortSince, bool RevealPaused = false,
+    // The rule set the match was started under (IKI-50-R6). Null in a room with no match, and in a room written
+    // down before rule sets were recorded, which was played under the first standard one.
+    string? RuleSetId = null, int RuleSetVersion = 0);
 
 /// <summary>Another server instance saved the room first, so this change was made to an old copy (IKI-32-R5).</summary>
 public sealed class RoomChangedElsewhereException() : Exception("The room was changed by someone else first.");

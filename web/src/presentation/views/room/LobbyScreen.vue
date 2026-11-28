@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
-import { settingsLimits } from '@/application/queries/room';
 import type { Refusal } from '@/application/stores/roomStore';
 import type { Settings } from '@/domain/match/contract';
 import type { RoomView } from '@/domain/match/roomView';
@@ -27,6 +26,9 @@ async function copy() {
 
 const shares = [25, 50, 75, 100] as const;
 const shareText = (percent: number) => text.shares[shares.find((s) => s >= percent) ?? 100];
+// The ranges come from the room's rule values, which the server sends (IKI-50-R8).
+const limits = computed(() => props.room.settingsLimits);
+const sharesOffered = computed(() => shares.filter((s) => s >= limits.value.choicePercent.min && s <= limits.value.choicePercent.max));
 type Timed = 'writingMinutes' | 'buildingMinutes' | 'votingSeconds';
 const timed: { key: Timed; id: string }[] = [
   { key: 'writingMinutes', id: ids.writing }, { key: 'buildingMinutes', id: ids.building }, { key: 'votingSeconds', id: ids.voting }];
@@ -35,7 +37,7 @@ const timed: { key: Timed; id: string }[] = [
 function setNumber(key: Timed, event: Event) {
   const input = event.target as HTMLInputElement;
   const value = Number(input.value);
-  const { min, max } = settingsLimits[key];
+  const { min, max } = limits.value[key];
   if (Number.isInteger(value) && value >= min && value <= max) emit('updateSettings', { ...props.room.settings, [key]: value });
   else input.value = String(props.room.settings[key]);
 }
@@ -81,15 +83,15 @@ function setNumber(key: Timed, event: Event) {
         <h2>{{ text.settingsTitle }}</h2>
         <template v-if="room.isHost">
           <div v-for="field in timed" :key="field.key">
-            <label class="label" :for="field.id">{{ text[field.key] }} <span class="muted small">({{ text.range(settingsLimits[field.key].min, settingsLimits[field.key].max) }})</span></label>
-            <input :id="field.id" class="field number" type="number" inputmode="numeric" :min="settingsLimits[field.key].min" :max="settingsLimits[field.key].max"
+            <label class="label" :for="field.id">{{ text[field.key] }} <span class="muted small">({{ text.range(limits[field.key].min, limits[field.key].max) }})</span></label>
+            <input :id="field.id" class="field number" type="number" inputmode="numeric" :min="limits[field.key].min" :max="limits[field.key].max"
               :value="room.settings[field.key]" @change="setNumber(field.key, $event)" />
           </div>
           <div>
             <label class="label" :for="ids.share">{{ text.choicePercent }}</label>
             <select :id="ids.share" class="field" :value="shares.find((s) => s >= room.settings.choicePercent) ?? 100"
               @change="emit('updateSettings', { ...room.settings, choicePercent: Number(($event.target as HTMLSelectElement).value) })">
-              <option v-for="share in shares" :key="share" :value="share">{{ text.shares[share] }}</option>
+              <option v-for="share in sharesOffered" :key="share" :value="share">{{ text.shares[share] }}</option>
             </select>
           </div>
           <label class="check" :for="ids.authors">

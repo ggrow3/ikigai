@@ -14,17 +14,6 @@ public sealed class Room
 {
     public const int MaxSeats = 16;
 
-    /// <summary>The fewest and the most connected players a match can start with: Duo to Large group (IKI-40-R1).</summary>
-    public const int MinToStart = SlotAllocator.MinPlayers;
-    public const int MaxToStart = SlotAllocator.MaxPlayers;
-
-    /// <summary>In a large group all boards are voted on together, for this long a board and no longer than the cap (IKI-40-R15).</summary>
-    public static readonly TimeSpan GalleryTimePerBoard = TimeSpan.FromSeconds(20);
-    public static readonly TimeSpan GalleryTimeCap = TimeSpan.FromMinutes(5);
-
-    /// <summary>In a large group the reveal moves to the next board by itself after this long (IKI-40-R16).</summary>
-    public static readonly TimeSpan RevealTimePerBoard = TimeSpan.FromSeconds(15);
-
     /// <summary>How long a dropped player keeps their seat in the lobby (IKI-24-R7).</summary>
     public static readonly TimeSpan LobbyGrace = TimeSpan.FromSeconds(60);
 
@@ -36,14 +25,23 @@ public sealed class Room
 
     private readonly List<SeatedPlayer> _players = [];
     private readonly List<DomainEvent> _events = [];
+    private readonly IRuleSets _ruleSets;
     private int _nextSeat;
 
-    private Room(RoomCode code, PlayerId host, DateTimeOffset now)
+    private Room(RoomCode code, PlayerId host, DateTimeOffset now, IRuleSets? ruleSets)
     {
         Code = code;
         HostId = host;
         LastActivity = now;
+        _ruleSets = ruleSets ?? ShippedRules.All;
+        Settings = _ruleSets.Current.DefaultSettings;
     }
+
+    /// <summary>
+    /// The rule set in use: the one the match was started under, or with no match the one the next match will be
+    /// started under (IKI-50-R6). A rule set published while a match goes on does not change that match (IKI-50-R7).
+    /// </summary>
+    public IRuleSet Rules => Match?.Rules ?? _ruleSets.Current;
 
     public RoomCode Code { get; }
     public int Version { get; private set; } = 1;
@@ -52,7 +50,7 @@ public sealed class Room
     /// <summary>When the phase ends, or null where the phase has no timer.</summary>
     public DateTimeOffset? Deadline { get; private set; }
     public PlayerId HostId { get; private set; }
-    public MatchSettings Settings { get; private set; } = MatchSettings.Default;
+    public MatchSettings Settings { get; private set; }
 
     /// <summary>The seated players, in seat order.</summary>
     public IReadOnlyList<SeatedPlayer> Players => _players;
@@ -84,23 +82,33 @@ public sealed class Room
         }
     }
 
-    /// <summary>Reads a room back from what was written down (IKI-34-R8).</summary>
-    public static Room Restore(RoomState state)
+    /// <summary>
+    /// Reads a room back from what was written down (IKI-34-R8). A match goes on under the rule set it was started
+    /// under, which is looked up in the rule sets given (IKI-50-R7).
+    /// </summary>
+    public static Room Restore(RoomState state, IRuleSets? ruleSets = null)
     {
         if (!RoomCode.TryCreate(state.Code, out var code)) throw new ArgumentException("That is not a room code.", nameof(state));
-        var room = new Room(code, new PlayerId(state.HostId), state.LastActivity)
+        var room = new Room(code, new PlayerId(state.HostId), state.LastActivity, ruleSets)
         {
             Version = state.Version, Phase = state.Phase, Deadline = state.Deadline, Settings = state.Settings, ShortSince = state.ShortSince,
             _nextSeat = state.NextSeat, RevealPaused = state.RevealPaused,
         };
         room._players.AddRange(state.Players.Select(PlayerFrom));
-        if (state.Match is not null) room.Match = new Match(state.Match, room.Player);
+        if (state.Match is not null)
+        {
+            var (id, version) = (state.RuleSetId ?? ShippedRules.StandardId, state.RuleSetVersion < 1 ? 1 : state.RuleSetVersion);
+            var rules = room._ruleSets.Find(id, version)
+                ?? throw new RuleSetInvalidException($"Room {code} is in a match under rule set {id} version {version}, which this server does not have.");
+            room.Match = new Match(state.Match, room.Player, rules);
+        }
         return room;
     }
 
     /// <summary>The room written down whole, so that a store can keep it (IKI-34-R8).</summary>
     public RoomState ToState() => new(
-        Code.Value, Version, Phase, Deadline, HostId.Value, Settings, _players.Select(StateOf).ToList(), _nextSeat, Match?.ToState(), LastActivity, ShortSince, RevealPaused);
+        Code.Value, Version, Phase, Deadline, HostId.Value, Settings, _players.Select(StateOf).ToList(), _nextSeat, Match?.ToState(), LastActivity, ShortSince, RevealPaused,
+        Match?.Rules.Id, Match?.Rules.Version ?? 0);
 
     internal static PlayerState StateOf(SeatedPlayer p) => new(p.Id.Value, p.Name.Value, p.Seat, p.Connected, p.Ready, p.Spectator, p.DisconnectedAt);
 
@@ -111,9 +119,9 @@ public sealed class Room
     }
 
     /// <summary>Creates a room and seats its creator as host (IKI-17-R1).</summary>
-    public static Room Create(RoomCode code, PlayerId host, DisplayName name, DateTimeOffset now)
+    public static Room Create(RoomCode code, PlayerId host, DisplayName name, DateTimeOffset now, IRuleSets? ruleSets = null)
     {
-        var room = new Room(code, host, now);
+        var room = new Room(code, host, now, ruleSets);
         room._players.Add(new SeatedPlayer(host, name, room._nextSeat++, spectator: false));
         return room;
     }
@@ -181,7 +189,7 @@ public sealed class Room
     public RuleViolation? ChangeSettings(PlayerId by, MatchSettings settings, DateTimeOffset now)
     {
         if (by != HostId) return Refuse(ErrorCode.NotHost);
-        if (Phase != Phase.Lobby || !settings.IsWithinLimits) return Refuse(ErrorCode.WrongPhase);
+        if (Phase != Phase.Lobby || !Rules.Allows(settings)) return Refuse(ErrorCode.WrongPhase);
         Settings = settings;
         return Accept(now, new SettingsChanged());
     }
@@ -195,11 +203,19 @@ public sealed class Room
     {
         if (by != HostId) return Refuse(ErrorCode.NotHost);
         if (Phase != Phase.Lobby) return Refuse(ErrorCode.WrongPhase);
+        // The rule set is fixed here for the whole match (IKI-50-R6).
+        var rules = _ruleSets.Current;
         var playing = _players.Where(p => p.Connected && !p.Spectator).ToList();
-        if (playing.Count < MinToStart) return Refuse(ErrorCode.TooFewPlayers);
-        if (playing.Count > MaxToStart) return Refuse(ErrorCode.RoomFull);
+        if (playing.Count < rules.MinPlayers) return Refuse(ErrorCode.TooFewPlayers);
+        if (playing.Count > rules.MaxPlayers) return Refuse(ErrorCode.RoomFull);
         foreach (var player in _players) player.Ready = false;
-        var variant = SlotAllocator.VariantFor(playing.Count)!.Value;
+        // Settings made under an earlier rule set that the new one does not allow go back to where the new one starts.
+        if (!rules.Allows(Settings))
+        {
+            Settings = rules.DefaultSettings;
+            _events.Add(new SettingsChanged());
+        }
+        var variant = rules.RowFor(playing.Count)!.Variant;
         List<PlayerId>? ring = null;
         if (variant == Variant.LargeGroup && random is not null)
         {
@@ -210,7 +226,7 @@ public sealed class Room
                 (ring[i], ring[j]) = (ring[j], ring[i]);
             }
         }
-        Match = new Match(playing, variant, ring);
+        Match = new Match(playing, variant, rules, ring);
         RevealPaused = false;
         Phase = Phase.Writing;
         Deadline = now.AddSeconds(Settings.WritingSeconds);
@@ -290,7 +306,7 @@ public sealed class Room
 
     /// <summary>When the board being revealed gives way to the next by itself: only in a large group, and not while paused.</summary>
     private DateTimeOffset? RevealDeadline(DateTimeOffset now) =>
-        Match!.Variant == Variant.LargeGroup && !RevealPaused ? now + RevealTimePerBoard : null;
+        Match!.Variant == Variant.LargeGroup && !RevealPaused ? now + Match.Rules.RevealTimePerBoard : null;
 
     private void ShowNextReveal(DateTimeOffset now)
     {
@@ -436,8 +452,7 @@ public sealed class Room
             return;
         }
         Phase = Phase.Voting;
-        var gallery = TimeSpan.FromTicks(Math.Min(GalleryTimeCap.Ticks, GalleryTimePerBoard.Ticks * Match.OpenBoards.Count));
-        Deadline = Match.Variant == Variant.LargeGroup ? now + gallery : now.AddSeconds(Settings.VotingSeconds);
+        Deadline = Match.Variant == Variant.LargeGroup ? now + Match.Rules.GalleryTime(Match.OpenBoards.Count) : now.AddSeconds(Settings.VotingSeconds);
         _events.Add(new PhaseAdvanced(Phase.Voting));
         _events.Add(new VotingBoardAdvanced());
     }

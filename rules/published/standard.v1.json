@@ -1,0 +1,112 @@
+{
+  "id": "standard",
+  "version": 1,
+  "name": "Standard rules",
+  "rules": {
+    "variants": [
+      {
+        "from": 2,
+        "to": 2,
+        "variant": "Duo",
+        "slotsPerSubject": 8,
+        "authorsPerSubject": 1,
+        "votesPerCategory": 1
+      },
+      {
+        "from": 3,
+        "to": 3,
+        "variant": "Standard",
+        "slotsPerSubject": 6,
+        "authorsPerSubject": 2,
+        "votesPerCategory": 1
+      },
+      {
+        "from": 4,
+        "to": 4,
+        "variant": "Standard",
+        "slotsPerSubject": 4,
+        "authorsPerSubject": 3,
+        "votesPerCategory": 1
+      },
+      {
+        "from": 5,
+        "to": 5,
+        "variant": "Standard",
+        "slotsPerSubject": 3,
+        "authorsPerSubject": 4,
+        "votesPerCategory": 1
+      },
+      {
+        "from": 6,
+        "to": 6,
+        "variant": "Standard",
+        "slotsPerSubject": 3,
+        "authorsPerSubject": 5,
+        "votesPerCategory": 1
+      },
+      {
+        "from": 7,
+        "to": 7,
+        "variant": "Standard",
+        "slotsPerSubject": 2,
+        "authorsPerSubject": 6,
+        "votesPerCategory": 1
+      },
+      {
+        "from": 8,
+        "to": 8,
+        "variant": "Standard",
+        "slotsPerSubject": 2,
+        "authorsPerSubject": 7,
+        "votesPerCategory": 1
+      },
+      {
+        "from": 9,
+        "to": 16,
+        "variant": "LargeGroup",
+        "slotsPerSubject": 3,
+        "authorsPerSubject": 4,
+        "votesPerCategory": 3
+      }
+    ],
+    "points": {
+      "perCircle": 1,
+      "perVote": 2
+    },
+    "timers": {
+      "writingSeconds": {
+        "default": 360,
+        "min": 180,
+        "max": 600
+      },
+      "buildingSeconds": {
+        "default": 180,
+        "min": 120,
+        "max": 300
+      },
+      "votingSeconds": {
+        "default": 45,
+        "min": 20,
+        "max": 90
+      },
+      "gallerySecondsPerBoard": 20,
+      "gallerySecondsCap": 300,
+      "revealSecondsPerBoard": 15
+    },
+    "choice": {
+      "percent": {
+        "default": 50,
+        "min": 25,
+        "max": 100
+      },
+      "wholeHandBelow": 4
+    },
+    "showAuthors": true
+  },
+  "validation": {
+    "passed": true,
+    "baseHash": "ec6658b893c2b89613f1b3ae99b0404bf081141f2e6d445fa03c2fa2b06f3981",
+    "z3": "Z3 4.12.2.0",
+    "rulesHash": "4e4536dc455ccd7342fd94976bd974f69c50155bedf6a18186a0d76612453a2c"
+  }
+}

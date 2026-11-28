@@ -58,13 +58,16 @@ public static class Refusals
 /// What every handler shares: one room at a time is loaded, changed, saved and published. Commands for the same
 /// room wait for each other, so that each sees the room the last one left.
 /// </summary>
-public sealed class RoomCommandPipeline(IRoomRepository rooms, IEventPublisher publisher, IClock clock, IRandomSource random)
+public sealed class RoomCommandPipeline(IRoomRepository rooms, IEventPublisher publisher, IClock clock, IRandomSource random, IRuleSets? ruleSets = null)
 {
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new();
 
     public IRoomRepository Rooms => rooms;
     public IClock Clock => clock;
     public IRandomSource Random => random;
+
+    /// <summary>The rule sets a new room is given (IKI-50-R2).</summary>
+    public IRuleSets RuleSets { get; } = ruleSets ?? ShippedRules.All;
 
     /// <summary>
     /// Runs one change to one room. `change` gives back the rule that refused it, or null. `afterwards` adds messages
@@ -157,7 +160,7 @@ public sealed class CreateRoomHandler(RoomCommandPipeline pipeline, IEventPublis
         {
             for (var attempt = 0; attempt < 50; attempt++)
             {
-                var room = Room.Create(RoomCode.Generate(pipeline.Random), command.Caller, name, pipeline.Clock.Now);
+                var room = Room.Create(RoomCode.Generate(pipeline.Random), command.Caller, name, pipeline.Clock.Now, pipeline.RuleSets);
                 if (!await pipeline.Rooms.Add(room)) continue;
                 var snapshot = pipeline.SnapshotFor(room, command.Caller);
                 await publisher.ToPlayer(command.Caller, snapshot.Name, snapshot.Payload);

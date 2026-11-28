@@ -1,3 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The domain layer. It references no other project and no package (IKI-34-R3). -->
+  <ItemGroup>
+    <!-- The published rule set documents are built in as data, so that no rule number is written in code (IKI-50-R1). -->
+    <EmbeddedResource Include="..\..\..\rules\published\*.json" LinkBase="Rules" />
+  </ItemGroup>
 </Project>

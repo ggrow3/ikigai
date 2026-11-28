@@ -42,6 +42,10 @@ As the game's designer, I want to change the rules as data and have the change c
 - **IKI-50-R9** (Optional feature) Where more than one rule set has passed validation, the host shall be able to choose one in the Lobby, and the lobby shall name the rule set in use.
 - **IKI-50-R10** (Ubiquitous) A rule set shall contain values and tables only, and shall not contain code or expressions that the server evaluates.
 - **IKI-50-R11** (Ubiquitous) Property tests (IKI-44) and domain unit tests shall take the rule set as an input, and shall run against every rule set that is published.
+- **IKI-50-R12** (Ubiquitous) A published rule set document shall carry a stamp that names the base hash it passed under and a hash of its id, its version and its values.
+- **IKI-50-R13** (Unwanted behaviour) If the values of a rule set document do not match the hash in its stamp, then the server shall refuse to load it and shall keep using the last rule set that passed.
+- **IKI-50-R14** (Unwanted behaviour) If a room's settings are outside the ranges of the rule set a match starts under, then the server shall set them to that rule set's starting values.
+- **IKI-50-R15** (Unwanted behaviour) If a stored room is in a match under a rule set the server does not have, then the server shall refuse to read the room.
 
 ## Diagram
 
@@ -97,11 +101,28 @@ flowchart LR
 - Given a rule set that awards 2 points per circle, when a match is scored, then the totals use 2 and the client shows 2 without a client release (IKI-50-R2, IKI-50-R8).
 - Given two validated rule sets, when the host opens the Lobby, then both can be chosen and the lobby names the one in use (IKI-50-R9).
 - Given a rule set document containing an expression in place of a number, when it is loaded, then it is rejected (IKI-50-R10).
+- Given a published document, when one of its numbers is changed by hand, then the server refuses it and plays under the rule set it had (IKI-50-R12, IKI-50-R13).
+- Given a lobby whose voting time is 60 seconds, when a version that allows at most 40 is published and the match starts, then the voting time is that version's starting value (IKI-50-R14).
+- Given a stored match under a rule set the server no longer has, when the room is read, then it is refused and is not played under another rule set (IKI-50-R15).
+- Given a match played under every published rule set with every number of players it allows, then each match reaches the scores and its totals follow that rule set (IKI-50-R11).
 
 ## Notes and open questions
 
 - This is the answer to "can the game rules be made dynamic and injected in code": yes for values and tables, checked by Z3 before use; no for behaviour, which stays in code and in the EARS requirements.
 - Requirements that state a number, such as IKI-22-R1's 1 point per circle, become statements about the default rule set. Their records already read the number from `rules.yaml` where a table holds it.
 - A rule set changes what the proofs in IKI-45 assume, so publishing one reruns every stage (IKI-46-R37).
-- Open question: store published rule sets in the `rooms` database (IKI-32) or ship them with the server? Shipping is simpler and is assumed until a host-editable rule set is wanted.
+- Published rule sets are shipped with the server. That question is settled for now; a host-editable rule set would open it again.
+- Built with slice 8 on 2026-11-29. How it is laid out:
+  - `rules/standard.yaml` is the rule source file, the one place the numbers are written. `verification\rules.ps1` makes two things from it: `verification/spec/rules.yaml` for the validator, and, only if the validator ends with `RESULT: PASSED` on approved records, the document `rules/published/standard.v1.json` (IKI-50-R4, IKI-50-R5). It also writes `web/src/domain/match/standardRules.ts`, the client's copy for where there is no server. `verification\rules.ps1 -Check` says whether all three still match the source; it runs no Z3.
+  - Every document in `rules/published/` is built into the server's domain project as data. The domain reads its numbers through `IRuleSet` (IKI-50-R1, IKI-50-R2). `ValidatedRuleSetProvider` in the infrastructure layer checks each document's stamp before the server uses it, and also reads a folder named by the setting `RuleSets:Folder`, so that a document can be added without building the server again.
+  - A room records `ruleSetId` and `ruleSetVersion` when a match starts and reads the match back under that rule set (IKI-50-R6, IKI-50-R7). A lobby has none recorded and uses the newest standard version the server has.
+  - The snapshot carries `rules`: the id, version and name, and the values in the shape of the document (IKI-50-R8, IKI-16).
+- What is in the rule set: the variant table with the votes for each variant, the points, the three timers with their ranges, the times of a large group (20 seconds a board up to 5 minutes for voting, 15 seconds a board at the reveal), the share of a hand with its range, the size below which a hand may be chosen whole, and whether authors are shown. What stays in code: the grace periods of IKI-24 and IKI-18, the 16 seats of a room, and the card text rules.
+- Three shapes are fixed by the code and checked when a document is read: Duo is for exactly 2 players; in Duo and Standard everyone writes about everyone else and has one vote of each kind on a board; a row for a run of players is a Large group row.
+- What Z3 checks is what `rules.yaml` holds: the variant and allocation tables, the starting timers and the choice limit. The points, the votes and the large-group times are not in a table the requirements are checked against, so for those the server checks only that they are numbers that can make a game. This is a gap in IKI-50-R4, and closing it needs new vocabulary and table rules.
+- The server cannot work out the base hash, since Z3 and the translator are not deployed (IKI-47-R21). So for IKI-50-R5 it trusts the stamp, and checks that the stamp belongs to the values (IKI-50-R13). When an approved record changes, the base hash changes, and the standard rules must be published again with `verification\rules.ps1`; nothing yet fails the build if that is forgotten.
+- A rule source in which six players have two rows was tried on 2026-11-29 and was not published. With two rows for exactly six players the translator stopped it, as two table rules with one id. With one row for 6 players and one for 6 to 7, Z3 found the contradiction in stage 1.
+- Not built: the host's choice of rule set in the Lobby (IKI-50-R9), since there is one published rule set. The DeckBuilder of IKI-50-R2 is not given a rule set: the solo deck sizes are not among the dynamic values. A second rule set has not been published; the path for one (`rules.ps1 -Source`) was run only with rule sets that fail.
+- The tests use a second rule set, "house", that exists only in the tests. Every one of its numbers differs from the standard rule set's, so a number left in the code fails a test. For IKI-50-R11 one test plays a whole match under each published rule set and under "house", with every number of players each allows. The property tests of IKI-44 are not built yet.
+- In the client, demo mode and the printed sheets have no server, so they read `standardRules.ts`. A room on a server reads the `rules` of its snapshot. The scoring sentence and worked example on the printed rules sheet (IKI-38) are written for the standard rule set.
 - Open question: should hosts be able to edit a rule set themselves? That would need the validator available at run time, which IKI-47-R21 currently forbids.

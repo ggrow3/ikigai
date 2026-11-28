@@ -2,6 +2,8 @@
 // sends and the data they carry. Until the server exists these types are written by hand; IKI-16-R8 will have them
 // generated from the server's types. They are plain data, separate from the read model built from them.
 import type { Circle } from '../shared/circle';
+import { defaultSettingsOf, settingsLimitsOf, type RuleValues } from './ruleValues';
+import { standardRules } from './standardRules';
 import type { Variant } from './variant';
 
 export type Phase = 'Lobby' | 'Writing' | 'Building' | 'Voting' | 'Reveal' | 'Scores';
@@ -19,7 +21,7 @@ export type CommandResult = { ok: true } | { ok: false; errorCode: ErrorCode; me
 /** The answer to CreateRoom and JoinRoom, which also say which room the caller is now in. */
 export type RoomResult = { ok: true; roomCode: string } | { ok: false; errorCode: ErrorCode; message: string };
 
-/** The settings a host can change in the lobby, with the limits of IKI-14. */
+/** The settings a host can change in the lobby. Their starting values and limits are in the rule set (IKI-14, IKI-50). */
 export interface Settings {
   writingMinutes: number;
   buildingMinutes: number;
@@ -28,13 +30,9 @@ export interface Settings {
   choicePercent: number;
   showAuthors: boolean;
 }
-export const defaultSettings: Readonly<Settings> = Object.freeze({ writingMinutes: 6, buildingMinutes: 3, votingSeconds: 45, choicePercent: 50, showAuthors: true });
-export const settingsLimits = Object.freeze({
-  writingMinutes: Object.freeze({ min: 3, max: 10 }),
-  buildingMinutes: Object.freeze({ min: 2, max: 5 }),
-  votingSeconds: Object.freeze({ min: 20, max: 90 }),
-  choicePercent: Object.freeze({ min: 25, max: 100 }),
-});
+/** The settings and limits of the standard rule set, for where there is no server. A room's own are in its snapshot (IKI-50-R8). */
+export const defaultSettings: Readonly<Settings> = Object.freeze(defaultSettingsOf(standardRules));
+export const settingsLimits = settingsLimitsOf(standardRules);
 
 export interface PlayerSummary {
   playerId: string;
@@ -167,6 +165,8 @@ export interface RoomSnapshot {
   votesLeft?: VotesLeft | null;
   /** True while the host of a large group has paused the reveal (IKI-40-R16). */
   revealPaused?: boolean;
+  /** The rule values of the room: the rule set its match was started under, or in the lobby the next one's (IKI-50-R8). */
+  rules?: RuleValues | null;
 }
 
 /** What the server sends. Every event carries the room's version (IKI-16-R6). */

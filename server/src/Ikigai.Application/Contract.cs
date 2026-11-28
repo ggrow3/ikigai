@@ -51,6 +51,15 @@ public sealed record AwardsDto(AwardDto[] Funniest, AwardDto[] Accurate);
 
 public sealed record ScoresDto(ScoreRowDto[] Leaderboard, AwardsDto Awards);
 
+// The rule values of a room (IKI-50-R8): the same shape as the rules of a rule set document, with its id, version
+// and name. The client shows limits and counts from these and holds no copy of its own for a room on a server.
+public sealed record PlayerRowDto(int From, int To, string Variant, int SlotsPerSubject, int AuthorsPerSubject, int VotesPerCategory);
+public sealed record PointsDto(int PerCircle, int PerVote);
+public sealed record LimitsDto(int Default, int Min, int Max);
+public sealed record TimersDto(LimitsDto WritingSeconds, LimitsDto BuildingSeconds, LimitsDto VotingSeconds, int GallerySecondsPerBoard, int GallerySecondsCap, int RevealSecondsPerBoard);
+public sealed record ChoiceDto(LimitsDto Percent, int WholeHandBelow);
+public sealed record RulesDto(string Id, int Version, string Name, PlayerRowDto[] Variants, PointsDto Points, TimersDto Timers, ChoiceDto Choice, bool ShowAuthors);
+
 /// <summary>
 /// The whole room as one player may see it (IKI-16-R5). ServerTime is the server's clock when it was made, so that
 /// the client can count down to the deadline whatever its own clock says (IKI-24-R2).
@@ -62,7 +71,9 @@ public sealed record RoomSnapshot(
     // The variant of the match being played, or null in the lobby (IKI-40-R1). Gallery and VotesLeft are given while a
     // large group votes on every board together (IKI-40-R13). RevealPaused is true while its host has paused the
     // reveal (IKI-40-R16).
-    string? Variant = null, VotingBoardDto[]? Gallery = null, VotesLeftDto? VotesLeft = null, bool RevealPaused = false);
+    string? Variant = null, VotingBoardDto[]? Gallery = null, VotesLeftDto? VotesLeft = null, bool RevealPaused = false,
+    // The rule set in use: the one the match was started under, or in the lobby the one the next match will be (IKI-50-R8).
+    RulesDto? Rules = null);
 
 // The events. Each carries the room's version (IKI-16-R6). The name of the record, without "Event", is the name
 // of the event on the hub.

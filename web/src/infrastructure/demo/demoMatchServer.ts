@@ -10,6 +10,7 @@ import {
 } from '@/domain/match/contract';
 import { checkDisplayName, roomCodeAlphabet, roomCodeLength } from '@/domain/match/joining';
 import type { MatchGateway } from '@/domain/match/matchGateway';
+import { standardRules } from '@/domain/match/standardRules';
 import { allocationFor } from '@/domain/match/variant';
 import { CardText } from '@/domain/shared/cardText';
 import { circles as circleOrder, isCircle, type Circle } from '@/domain/shared/circle';
@@ -443,7 +444,7 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
       boards: room.players.slice(0, shown).map((p, index) => ({ subjectId: p.playerId, cards: this.revealedBoard(index).cards, submitted: true })),
       voting: room.phase === 'Voting' ? this.votingBoard() : null,
       reveal: room.phase === 'Reveal' ? this.revealedBoard(room.revealIndex) : null,
-      scores: room.scores,
+      scores: room.scores, rules: standardRules,
     };
   }
 
@@ -503,9 +504,10 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     const rows = room.players.map((p) => {
       const written = chosen.filter((c) => c.authorId === p.playerId);
       const sum = (points: (card: MatchCard) => number) => written.reduce((total, card) => total + points(card), 0);
-      const fromChoices = sum((c) => c.circles.length);
-      const fromFunniest = sum((c) => 2 * this.votesFor(c, 'funniest'));
-      const fromAccurate = sum((c) => 2 * this.votesFor(c, 'accurate'));
+      const { perCircle, perVote } = standardRules.points;
+      const fromChoices = sum((c) => perCircle * c.circles.length);
+      const fromFunniest = sum((c) => perVote * this.votesFor(c, 'funniest'));
+      const fromAccurate = sum((c) => perVote * this.votesFor(c, 'accurate'));
       return { playerId: p.playerId, total: fromChoices + fromFunniest + fromAccurate, fromChoices, fromFunniest, fromAccurate };
     }).sort((a, b) => b.total - a.total);
     const leaderboard = rows.map((row) => {

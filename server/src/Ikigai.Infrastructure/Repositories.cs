@@ -56,13 +56,14 @@ public static class RoomDocument
         }.ToJsonString();
     }
 
-    public static Room Read(string json)
+    /// <summary>A room in a match goes on under the rule set it was started under, found in `ruleSets` (IKI-50-R7).</summary>
+    public static Room Read(string json, IRuleSets? ruleSets = null)
     {
         var document = Upgrade(JsonNode.Parse(json)!.AsObject());
         var room = document["room"]!.AsObject();
         room["code"] = document["roomCode"]!.GetValue<string>();
         room["deadline"] = document["deadlineUtc"]?.DeepClone();
-        return Room.Restore(room.Deserialize<RoomState>(Options)!);
+        return Room.Restore(room.Deserialize<RoomState>(Options)!, ruleSets);
     }
 
     /// <summary>Brings a document written by an older server up to the shape this one reads (IKI-32-R7).</summary>
@@ -79,7 +80,7 @@ public static class RoomDocument
 /// (IKI-32-R4). The repository also remembers when each room it has seen next needs looking at, so that the
 /// deadline service need not search the store; that memory is rebuilt as rooms are loaded (IKI-15-R9).
 /// </summary>
-public sealed class DocumentRoomRepository(IDocumentStore store) : IRoomRepository
+public sealed class DocumentRoomRepository(IDocumentStore store, IRuleSets? ruleSets = null) : IRoomRepository
 {
     private readonly ConditionalWeakTable<Room, string> _tags = [];
     private readonly ConcurrentDictionary<string, DateTimeOffset> _due = new();
@@ -92,7 +93,7 @@ public sealed class DocumentRoomRepository(IDocumentStore store) : IRoomReposito
             _due.TryRemove(code.Value, out _);
             return null;
         }
-        var room = RoomDocument.Read(found.Json);
+        var room = RoomDocument.Read(found.Json, ruleSets);
         Remember(room, found.Tag);
         return room;
     }

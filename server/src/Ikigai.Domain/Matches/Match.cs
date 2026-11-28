@@ -18,26 +18,25 @@ public sealed class Match
     private readonly List<Vote> _votes = [];
     private List<PlayerId> _votingOrder = [];
 
-    /// <summary>How many votes of each category a player has across the gallery of a large group (IKI-40-R13).</summary>
-    public const int GalleryVotes = 3;
-
     /// <summary>
     /// `ring` is the order in which the players of a large group sit for writing: each writes about the next four.
     /// It is shuffled when the match starts, so that joining order does not decide it (IKI-40-R11).
     /// </summary>
-    internal Match(IReadOnlyList<SeatedPlayer> players, Variant variant, IReadOnlyList<PlayerId>? ring = null)
+    internal Match(IReadOnlyList<SeatedPlayer> players, Variant variant, IRuleSet rules, IReadOnlyList<PlayerId>? ring = null)
     {
         Players = players.OrderBy(p => p.Seat).ToList();
         Variant = variant;
+        Rules = rules;
         var order = ring ?? Players.Select(p => p.Id).ToList();
-        _slots = SlotAllocator.Allocate(order.Select((id, index) => (id, index)).ToList(), variant);
+        _slots = SlotAllocator.Allocate(order.Select((id, index) => (id, index)).ToList(), variant, rules);
     }
 
     /// <summary>Reads a match back from what was written down. A player who still has a seat is the room's own object.</summary>
-    internal Match(MatchState state, Func<PlayerId, SeatedPlayer?> seated)
+    internal Match(MatchState state, Func<PlayerId, SeatedPlayer?> seated, IRuleSet rules)
     {
         Players = state.Players.Select(p => seated(new PlayerId(p.Id)) ?? Room.PlayerFrom(p)).ToList();
         Variant = state.Variant;
+        Rules = rules;
         _slots = state.Slots.Select(s => new WritingSlot(s.Id, new PlayerId(s.Author), new PlayerId(s.Subject), s.Circle) { Text = s.Text }).ToList();
         foreach (var saved in state.Cards)
         {
@@ -70,6 +69,12 @@ public sealed class Match
     /// <summary>The players of this match, in seat order. The list is fixed when the match starts (IKI-18-R5).</summary>
     public IReadOnlyList<SeatedPlayer> Players { get; }
     public Variant Variant { get; }
+
+    /// <summary>The rule set this match was started under. It does not change while the match goes on (IKI-50-R6, IKI-50-R7).</summary>
+    public IRuleSet Rules { get; }
+
+    /// <summary>How many votes of each category a player has while the boards are open together (IKI-40-R13).</summary>
+    private int VotesPerCategory => Rules.RowFor(Players.Count)?.VotesPerCategory ?? 1;
     public IReadOnlyList<WritingSlot> Slots => _slots;
     public IReadOnlyList<MatchCard> Cards => _cards;
     public IReadOnlyList<Board> Boards => _boards;
@@ -133,7 +138,7 @@ public sealed class Match
     };
 
     /// <summary>How many votes of a category a player may give in all while the boards are open together.</summary>
-    public int VotesAllowed(PlayerId voter) => Math.Min(Variant == Variant.LargeGroup ? GalleryVotes : 1, BoardsOpenTo(voter).Count);
+    public int VotesAllowed(PlayerId voter) => Math.Min(VotesPerCategory, BoardsOpenTo(voter).Count);
 
     /// <summary>How many votes of a category a player still has to give (IKI-40-R13).</summary>
     public int VotesLeft(PlayerId voter, VoteCategory category) =>
@@ -171,7 +176,7 @@ public sealed class Match
         foreach (var player in Players)
         {
             var hand = HandOf(player.Id).Count;
-            _boards.Add(new Board(player.Id, SlotAllocator.ChoiceLimit(hand, choicePercent)) { Submitted = hand == 0 });
+            _boards.Add(new Board(player.Id, Rules.ChoiceLimit(hand, choicePercent)) { Submitted = hand == 0 });
         }
     }
 
@@ -219,7 +224,7 @@ public sealed class Match
 
     /// <summary>
     /// One vote. In the Standard variant it is for the board being shown. In Duo it is a star on the voter's own
-    /// board (IKI-40-R8). In a large group it is for any board, a player has 3 of each category, and a fourth moves
+    /// board (IKI-40-R8). In a large group it is for any board, a player has a few of each category, and one more moves
     /// the earliest of them (IKI-40-R13). A board never has two votes of one category from one player (IKI-40-R14).
     /// </summary>
     internal RuleViolation? CastVote(PlayerId voter, PlayerId subject, VoteCategory category, string cardId)
@@ -232,7 +237,7 @@ public sealed class Match
         if (Variant == Variant.LargeGroup)
         {
             var given = _votes.Where(v => v.Voter == voter && v.Category == category).ToList();
-            foreach (var earliest in given.Take(Math.Max(0, given.Count - (GalleryVotes - 1)))) _votes.Remove(earliest);
+            foreach (var earliest in given.Take(Math.Max(0, given.Count - (VotesPerCategory - 1)))) _votes.Remove(earliest);
         }
         _votes.Add(new Vote(voter, subject, category, cardId));
         return null;
@@ -273,5 +278,5 @@ public sealed class Match
         return false;
     }
 
-    internal void Score() => Scoreboard = ScoreCalculator.Calculate(_cards, _votes, Players.Select(p => p.Id).ToList());
+    internal void Score() => Scoreboard = ScoreCalculator.Calculate(_cards, _votes, Players.Select(p => p.Id).ToList(), Rules);
 }

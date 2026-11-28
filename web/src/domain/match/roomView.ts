@@ -7,7 +7,9 @@ import type {
   BoardDto, CardDto, ErrorCode, Phase, PlayerSummary, ProgressDto, RevealedBoardDto, RoomEvent, RoomSnapshot, ScoresDto, Settings, SlotDto,
   VoteCategory, VotesLeft, VotingBoardDto,
 } from './contract';
-import { allocationFor, minPlayers, type Allocation, type Variant } from './variant';
+import { fewestPlayers, settingsLimitsOf, type RuleValues, type SettingsLimits } from './ruleValues';
+import { standardRules } from './standardRules';
+import { allocationFor, type Allocation, type Variant } from './variant';
 
 interface State extends RoomSnapshot {
   closed: string | null;
@@ -71,14 +73,23 @@ export class RoomView {
     return this.player(playerId)?.displayName ?? '';
   }
 
+  /**
+   * The rule values of the room, as the server sent them (IKI-50-R8). A stand-in or an older server that sends
+   * none is read as playing the standard rule set.
+   */
+  get rules(): RuleValues { return this.state.rules ?? standardRules; }
+
+  /** The ranges the host may set each setting within, from the room's rule values (IKI-14-R8). */
+  get settingsLimits(): SettingsLimits { return settingsLimitsOf(this.rules); }
+
   /** Whether enough players are connected for the host to start (IKI-18-R4). */
   get canStart(): boolean {
-    return this.playing.length >= minPlayers;
+    return this.playing.length >= fewestPlayers(this.rules);
   }
 
   /** What the number of connected players gives: the variant and the cards each writes and receives (IKI-18-R8). */
   get allocation(): Allocation | null {
-    return allocationFor(this.playing.length);
+    return allocationFor(this.playing.length, this.rules);
   }
 
   /** The variant of the match being played, or null in the lobby (IKI-40-R1). */
