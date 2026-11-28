@@ -8,8 +8,8 @@ export type GameMode = 'quick' | 'full';
 
 /** How many deck cards and prompt cards each mode deals (IKI-2-R2). */
 export const gameModes: Readonly<Record<GameMode, { deckCards: number; prompts: number; total: number }>> = Object.freeze({
-  quick: Object.freeze({ deckCards: 14, prompts: 6, total: 20 }),
-  full: Object.freeze({ deckCards: 33, prompts: 12, total: 45 }),
+  quick: Object.freeze({ deckCards: 16, prompts: 4, total: 20 }),
+  full: Object.freeze({ deckCards: 37, prompts: 8, total: 45 }),
 });
 
 /** One item of a dealt deck: a ready-made card, or a prompt whose answer becomes a card. */
@@ -28,19 +28,28 @@ export function shuffle<T>(list: readonly T[], random: RandomSource): T[] {
 }
 
 /**
- * Draws the mode's number of deck cards without repeats, draws prompts evenly across the four circles with any
- * remainder from circles chosen at random, and shuffles them into one order (IKI-3-R2 to IKI-3-R4).
+ * Draws prompts evenly across the four circles, with any remainder from circles chosen at random that still have
+ * unused prompts (IKI-3-R3). A count above the pool gives the whole pool.
+ */
+export function drawPrompts(count: number, random: RandomSource): DeckItem[] {
+  const unused = Object.fromEntries(circles.map((c) => [c, shuffle(prompts[c], random)])) as Record<Circle, string[]>;
+  const wanted = Math.min(count, circles.reduce((sum, c) => sum + unused[c].length, 0));
+  const drawn: DeckItem[] = [];
+  const draw = (circle: Circle) => drawn.push({ kind: 'prompt', circle, text: unused[circle].pop()! });
+  const evenRounds = Math.floor(wanted / circles.length);
+  for (let round = 0; round < evenRounds; round++) for (const circle of circles) draw(circle);
+  while (drawn.length < wanted) draw(shuffle(circles.filter((c) => unused[c].length > 0), random)[0]!);
+  return drawn;
+}
+
+/**
+ * Draws the mode's number of deck cards without repeats and its number of prompts, and shuffles them into one
+ * order (IKI-3-R2 to IKI-3-R4).
  */
 export function buildDeck(mode: GameMode, random: RandomSource): readonly DeckItem[] {
   const counts = gameModes[mode];
   const cards: DeckItem[] = shuffle(deckCards, random).slice(0, counts.deckCards).map((text) => ({ kind: 'deck', text }));
-
-  const unused = Object.fromEntries(circles.map((c) => [c, shuffle(prompts[c], random)])) as Record<Circle, string[]>;
-  const drawn: DeckItem[] = [];
-  const draw = (circle: Circle) => drawn.push({ kind: 'prompt', circle, text: unused[circle].pop()! });
-  const evenRounds = Math.floor(counts.prompts / circles.length);
-  for (let round = 0; round < evenRounds; round++) for (const circle of circles) draw(circle);
-  while (drawn.length < counts.prompts) draw(shuffle(circles.filter((c) => unused[c].length > 0), random)[0]!);
+  const drawn = drawPrompts(counts.prompts, random);
 
   return markDuels(shuffle([...cards, ...drawn], random), duelPairs[mode], random);
 }
