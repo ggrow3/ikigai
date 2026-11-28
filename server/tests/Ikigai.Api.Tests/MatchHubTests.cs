@@ -193,6 +193,9 @@ public class MatchHubTests : IClassFixture<WebApplicationFactory<Program>>
     {
         var (_, players) = await Room(3);
         await players[0].Latest("PlayerJoined", e => e.GetProperty("player").GetProperty("displayName").GetString() == "Cy");
+        // Every event of the joins has arrived before the count: each player's own snapshot, and Cy's arrival at Ben's.
+        foreach (var player in players) await player.Latest("RoomSnapshot");
+        await players[1].Latest("PlayerJoined");
         var before = players.Select(p => p.Events.Count).ToList();
         var refused = await players[1].Send("StartMatch");
         Assert.Equal((false, "NotHost"), (refused.Ok, refused.ErrorCode));
