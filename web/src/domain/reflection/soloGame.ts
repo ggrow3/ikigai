@@ -47,16 +47,31 @@ export interface PendingCard {
 interface HistoryEntry {
   readonly id: number | null;
   readonly adv: boolean;
+  /** The entry is the choice of a duel, not a keep or a discard (IKI-54-R6). */
+  readonly duel?: true;
+  /** The card of a duel that was on the table when it was kept or discarded: 0 the first, 1 the second. */
+  readonly pick?: DuelPick;
+  /** The entry is the decision on the second-look card, which is at this place in the deck (IKI-54-R8). */
+  readonly look?: number;
 }
+
+/** Which card of a duel: 0 the first, 1 the second. */
+export type DuelPick = 0 | 1;
 
 /** How many questions a friend is asked in one friend round (IKI-7-R1). */
 export const friendRoundQuestions = 5;
+/** How many cards may stay in all four circles after the final cut (IKI-54-R10). */
+export const finalCutLimit = 3;
 const maxHistory = 500;
 const maxFriendItems = 20;
 
 /** Why a method refused to change the game. */
 export type RuleViolation =
-  | 'NoCardOnTable' | 'CircleInvalid' | 'NotADeckCard' | 'NotAPromptCard' | 'TextInvalid' | 'NothingToUndo' | 'WrongPhase';
+  | 'NoCardOnTable' | 'CircleInvalid' | 'NotADeckCard' | 'NotAPromptCard' | 'TextInvalid' | 'NothingToUndo' | 'WrongPhase'
+  | 'NoDuelOnTable' | 'NoSecondLook' | 'FinalCutNotNeeded' | FinalCutMissing;
+
+/** What the final cut still lacks: 3 cards to stay, or a circle for a card that does not stay (IKI-54-R12). */
+export type FinalCutMissing = 'ChooseThree' | 'ChooseCircle';
 
 export type SoloResult = { ok: true; game: SoloGame } | { ok: false; code: RuleViolation };
 
@@ -68,10 +83,16 @@ export interface SoloSnapshot {
   deck: DeckItem[];
   pos: number;
   cards: { id: number; text: string; source: CardSource; circles: Circle[] }[];
-  history: { id: number | null; adv: boolean }[];
+  history: { id: number | null; adv: boolean; duel?: true; pick?: DuelPick; look?: number }[];
   friendQueue: { circle: Circle; text: string }[];
   pending: { circle: Circle; text: string; prompt: string }[];
   nextId: number;
+  /** The card of the duel on the table that the player chose and is now sorting (IKI-54). Left out when none. */
+  pick?: DuelPick;
+  /** The place in the deck of the second-look card on the table. Left out when none. */
+  look?: number;
+  /** The second look has been used. Left out until then (IKI-54-R9). */
+  lookDone?: true;
 }
 
 interface State {
@@ -84,6 +105,9 @@ interface State {
   readonly history: readonly HistoryEntry[];
   readonly friendQueue: readonly FriendQuestion[];
   readonly pending: readonly PendingCard[];
+  readonly pick: DuelPick | null;
+  readonly look: number | null;
+  readonly lookDone: boolean;
 }
 
 const refuse = (code: RuleViolation): SoloResult => ({ ok: false, code });
@@ -102,8 +126,16 @@ export class SoloGame {
   readonly pending: readonly PendingCard[];
   private readonly nextId: number;
   private readonly history: readonly HistoryEntry[];
+  /** The card of the duel on the table that was chosen and is being sorted, or null (IKI-54-R4). */
+  private readonly pick: DuelPick | null;
+  /** The place in the deck of the second-look card on the table, or null (IKI-54-R7). */
+  private readonly look: number | null;
+  private readonly lookDone: boolean;
 
   private constructor(state: State) {
+    this.pick = state.pick;
+    this.look = state.look;
+    this.lookDone = state.lookDone;
     this.mode = state.mode;
     this.deck = state.deck;
     this.position = state.position;
@@ -125,7 +157,7 @@ export class SoloGame {
   static withDeck(mode: GameMode, deck: readonly DeckItem[]): SoloGame {
     return new SoloGame({
       mode, deck: Object.freeze(deck.map((item) => Object.freeze({ ...item }))), position: 0, cards: [], nextId: 1,
-      phase: 'play', history: [], friendQueue: [], pending: [],
+      phase: 'play', history: [], friendQueue: [], pending: [], pick: null, look: null, lookDone: false,
     });
   }
 
@@ -133,9 +165,39 @@ export class SoloGame {
     return this.deck.length;
   }
 
-  /** The card on the table, or null once the deck is finished. */
+  /**
+   * The card on the table, or null once the deck is finished. After a duel is decided it is the chosen card, and
+   * during a second look it is the card that came back (IKI-54).
+   */
   get current(): DeckItem | null {
-    return this.deck[this.position] ?? null;
+    if (this.look !== null) return this.deck[this.look] ?? null;
+    return this.deck[this.position + (this.pick ?? 0)] ?? null;
+  }
+
+  /** The two cards of the duel on the table, or null when the card on the table is not an undecided duel (IKI-54-R3). */
+  get duel(): readonly [DeckItem, DeckItem] | null {
+    if (this.look !== null || this.pick !== null || !isDuelAt(this.deck, this.position)) return null;
+    return [this.deck[this.position]!, this.deck[this.position + 1]!];
+  }
+
+  /** The discarded card that is back on the table for a second look, or null (IKI-54-R7). */
+  get secondLook(): DeckItem | null {
+    return this.look === null ? null : this.deck[this.look] ?? null;
+  }
+
+  /** Whether the deck is finished and a second look is still to be offered (IKI-54-R7, IKI-54-R9). */
+  get secondLookDue(): boolean {
+    return this.phase === 'play' && this.isDeckFinished && this.look === null && !this.lookDone && this.discarded().length > 0;
+  }
+
+  /** The cards in all four circles, when there are more than may stay; otherwise none (IKI-54-R10, IKI-54-R11). */
+  get finalCutCards(): readonly SoloCard[] {
+    const centre = this.cards.filter(inAllCircles);
+    return centre.length > finalCutLimit ? centre : [];
+  }
+
+  get needsFinalCut(): boolean {
+    return this.finalCutCards.length > 0;
   }
 
   get isDeckFinished(): boolean {
@@ -159,7 +221,52 @@ export class SoloGame {
     if (!item) return refuse('NoCardOnTable');
     if (!validCircles(chosen)) return refuse('CircleInvalid');
     if (item.kind !== 'deck') return refuse('NotADeckCard');
+    if (this.look !== null) {
+      // The second-look card is kept where the deck stands: the deck is already finished (IKI-54-R8).
+      return this.next({
+        cards: [...this.cards, soloCard(this.nextId, item.text, 'deck', chosen)], nextId: this.nextId + 1,
+        history: remember(this.history, { id: this.nextId, adv: false, look: this.look }), look: null, lookDone: true,
+      });
+    }
     return this.store(item.text, 'deck', chosen, true);
+  }
+
+  /**
+   * Chooses one card of the duel on the table. The other card is discarded, and the chosen card is on the table to
+   * be sorted (IKI-54-R4).
+   */
+  chooseDuel(pick: DuelPick): SoloResult {
+    if (this.phase !== 'play') return refuse('WrongPhase');
+    if (!this.duel || (pick !== 0 && pick !== 1)) return refuse('NoDuelOnTable');
+    return this.next({ pick, history: remember(this.history, { id: null, adv: false, duel: true }) });
+  }
+
+  /** Puts one discarded deck card, chosen at random, back on the table once the deck is finished (IKI-54-R7). */
+  dealSecondLook(random: RandomSource): SoloResult {
+    if (!this.secondLookDue) return refuse('NoSecondLook');
+    const discarded = this.discarded();
+    return this.next({ look: discarded[Math.floor(random.next() * discarded.length)]! });
+  }
+
+  /** What a final cut with these choices still lacks, or null when it can be confirmed (IKI-54-R12). */
+  finalCutMissing(stays: readonly number[], least: Readonly<Record<number, Circle>>): FinalCutMissing | null {
+    const centre = this.finalCutCards.map((card) => card.id);
+    if (stays.length !== finalCutLimit || new Set(stays).size !== stays.length || !stays.every((id) => centre.includes(id))) return 'ChooseThree';
+    return centre.every((id) => stays.includes(id) || isCircle(least[id])) ? null : 'ChooseCircle';
+  }
+
+  /**
+   * Makes the final cut: the cards named stay in all four circles, and each other card that was there loses the
+   * circle chosen for it (IKI-54-R13). It is not in the undo history.
+   */
+  confirmFinalCut(stays: readonly number[], least: Readonly<Record<number, Circle>>): SoloResult {
+    if (!this.needsFinalCut) return refuse('FinalCutNotNeeded');
+    const missing = this.finalCutMissing(stays, least);
+    if (missing) return refuse(missing);
+    return this.next({
+      cards: this.cards.map((card) => (!inAllCircles(card) || stays.includes(card.id)
+        ? card : soloCard(card.id, card.text.value, card.source, circles.filter((circle) => circle !== least[card.id])))),
+    });
   }
 
   /** Keeps the player's answer to the prompt card on the table as a card, and deals the next card (IKI-5-R3). */
@@ -185,7 +292,8 @@ export class SoloGame {
   discardCurrent(): SoloResult {
     if (this.phase !== 'play') return refuse('WrongPhase');
     if (!this.current) return refuse('NoCardOnTable');
-    return this.next({ position: this.position + 1, history: remember(this.history, { id: null, adv: true }) });
+    if (this.look !== null) return this.next({ history: remember(this.history, { id: null, adv: false, look: this.look }), look: null, lookDone: true });
+    return this.next({ ...this.dealt(), history: remember(this.history, this.entry(null, true)) });
   }
 
   /** Steps back from the most recent keep, discard or skip (IKI-6-R2). */
@@ -193,11 +301,17 @@ export class SoloGame {
     if (this.phase !== 'play') return refuse('WrongPhase');
     const last = this.history[this.history.length - 1];
     if (!last) return refuse('NothingToUndo');
-    return this.next({
-      history: this.history.slice(0, -1),
-      cards: last.id === null ? this.cards : this.cards.filter((card) => card.id !== last.id),
-      position: last.adv && this.position > 0 ? this.position - 1 : this.position,
-    });
+    const history = this.history.slice(0, -1);
+    const cards = last.id === null ? this.cards : this.cards.filter((card) => card.id !== last.id);
+    // The second-look decision: the same card is back on the table (IKI-54-R8).
+    if (last.look !== undefined) return this.next({ history, cards, look: last.look, lookDone: false });
+    // The choice of a duel: both cards are back on the table (IKI-54-R6).
+    if (last.duel) return this.next({ history, pick: null });
+    if (!last.adv) return this.next({ history, cards });
+    // A card that moved the deck on. After a duel it moved past two cards, and the chosen card is back on the table.
+    // A second look that was on offer is taken away with the card before it.
+    const step = last.pick === undefined ? 1 : 2;
+    return this.next({ history, cards, position: Math.max(0, this.position - step), pick: last.pick ?? null, look: null });
   }
 
   /** Picks the questions for a friend and asks for the device to be handed over (IKI-7-R1). */
@@ -280,6 +394,9 @@ export class SoloGame {
       friendQueue: this.friendQueue.map((q) => ({ ...q })),
       pending: this.pending.map((p) => ({ ...p })),
       nextId: this.nextId,
+      ...(this.pick !== null ? { pick: this.pick } : {}),
+      ...(this.look !== null ? { look: this.look } : {}),
+      ...(this.lookDone ? { lookDone: true as const } : {}),
     };
   }
 
@@ -304,7 +421,12 @@ export class SoloGame {
       // The history and the friend round are read leniently, as the prototype read them: what cannot be right is
       // dropped, and the phase falls back to the nearest one that can be right.
       const history = list(saved.history).slice(-maxHistory).flatMap((raw): HistoryEntry[] =>
-        isRecord(raw) && typeof raw.adv === 'boolean' && (raw.id === null || ids.includes(raw.id as number)) ? [{ id: raw.id as number | null, adv: raw.adv }] : []);
+        isRecord(raw) && typeof raw.adv === 'boolean' && (raw.id === null || ids.includes(raw.id as number)) ? [{
+          id: raw.id as number | null, adv: raw.adv,
+          ...(raw.duel === true ? { duel: true as const } : {}),
+          ...(raw.pick === 0 || raw.pick === 1 ? { pick: raw.pick } : {}),
+          ...(isDeckCardAt(deck, raw.look) ? { look: raw.look as number } : {}),
+        }] : []);
       const friendQueue = list(saved.friendQueue).slice(0, maxFriendItems).flatMap((raw): FriendQuestion[] =>
         isRecord(raw) && isCircle(raw.circle) && CardText.isValid(raw.text as string) ? [{ circle: raw.circle, text: raw.text as string }] : []);
       const pending = list(saved.pending).slice(0, maxFriendItems).flatMap((raw): PendingCard[] =>
@@ -314,8 +436,13 @@ export class SoloGame {
       if ((phase === 'handover' || phase === 'friend') && friendQueue.length === 0) phase = phase === 'friend' && pending.length > 0 ? 'handback' : 'play';
       if ((phase === 'handback' || phase === 'review') && pending.length === 0) phase = 'play';
       const inFriendTurn = phase === 'handover' || phase === 'friend';
+      // A duel choice counts only on a duel, and a second-look card only once the deck is finished.
+      const position = saved.pos as number;
+      const pick = (saved.pick === 0 || saved.pick === 1) && isDuelAt(deck, position) ? saved.pick : null;
+      const look = position === deck.length && isDeckCardAt(deck, saved.look) ? (saved.look as number) : null;
 
       return new SoloGame({
+        pick, look, lookDone: look === null && saved.lookDone === true,
         mode: saved.mode, deck: Object.freeze(deck), position: saved.pos as number, cards, nextId: saved.nextId as number,
         phase, history, friendQueue: inFriendTurn ? friendQueue : [], pending: phase === 'play' || phase === 'handover' ? [] : pending,
       });
@@ -328,7 +455,38 @@ export class SoloGame {
     return {
       mode: this.mode, deck: this.deck, position: this.position, cards: this.cards, nextId: this.nextId,
       phase: this.phase, history: this.history, friendQueue: this.friendQueue, pending: this.pending,
+      pick: this.pick, look: this.look, lookDone: this.lookDone,
     };
+  }
+
+  /** The move past the card on the table: one place, or two when it was the chosen card of a duel (IKI-54-R5). */
+  private dealt(): Pick<State, 'position' | 'pick'> {
+    return { position: this.position + (this.pick === null ? 1 : 2), pick: null };
+  }
+
+  private entry(id: number | null, adv: boolean): HistoryEntry {
+    return adv && this.pick !== null ? { id, adv, pick: this.pick } : { id, adv };
+  }
+
+  /**
+   * The places in the deck of the deck cards that were discarded, read from the history: a discarded card, and the
+   * card that lost a duel (IKI-54-R7). None when the history does not account for every card dealt.
+   */
+  private discarded(): number[] {
+    const places: number[] = [];
+    let place = 0;
+    for (const entry of this.history) {
+      if (!entry.adv) continue;
+      if (entry.pick !== undefined) {
+        places.push(place + 1 - entry.pick);
+        if (entry.id === null) places.push(place + entry.pick);
+        place += 2;
+      } else {
+        if (entry.id === null) places.push(place);
+        place += 1;
+      }
+    }
+    return place === this.position ? places.filter((at) => this.deck[at]?.kind === 'deck').sort((a, b) => a - b) : [];
   }
 
   private next(change: Partial<State>): SoloResult {
@@ -340,8 +498,8 @@ export class SoloGame {
     return this.next({
       cards: [...this.cards, soloCard(this.nextId, text, source, chosen)],
       nextId: this.nextId + 1,
-      position: dealsNext ? this.position + 1 : this.position,
-      history: remember(this.history, { id: this.nextId, adv: dealsNext }),
+      ...(dealsNext ? this.dealt() : {}),
+      history: remember(this.history, this.entry(this.nextId, dealsNext)),
     });
   }
 
@@ -365,6 +523,20 @@ export function soloCard(id: number, text: string, source: CardSource, chosen: r
   return Object.freeze({ id, text: CardText.create(text), source, circles: set, region: Region.from(set) });
 }
 
+function inAllCircles(card: SoloCard): boolean {
+  return circles.every((circle) => card.circles.contains(circle));
+}
+
+/** Whether the card at this place opens a duel: it is marked, and it and the next item are both deck cards. */
+function isDuelAt(deck: readonly DeckItem[], place: number): boolean {
+  const first = deck[place];
+  return first?.kind === 'deck' && first.duel === true && deck[place + 1]?.kind === 'deck';
+}
+
+function isDeckCardAt(deck: readonly DeckItem[], place: unknown): boolean {
+  return Number.isInteger(place) && deck[place as number]?.kind === 'deck';
+}
+
 function validCircles(chosen: readonly Circle[]): boolean {
   return chosen.length > 0 && chosen.every(isCircle);
 }
@@ -379,7 +551,7 @@ function list(value: unknown): unknown[] {
 
 function readDeckItem(raw: unknown): DeckItem {
   if (!isRecord(raw) || typeof raw.text !== 'string' || raw.text.length === 0) throw new RangeError('deck item');
-  if (raw.kind === 'deck') return Object.freeze({ kind: 'deck', text: raw.text });
+  if (raw.kind === 'deck') return Object.freeze(raw.duel === true ? { kind: 'deck', text: raw.text, duel: true } : { kind: 'deck', text: raw.text });
   if (raw.kind === 'prompt' && isCircle(raw.circle)) return Object.freeze({ kind: 'prompt', circle: raw.circle, text: raw.text });
   throw new RangeError('deck item kind');
 }

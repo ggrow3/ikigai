@@ -39,7 +39,12 @@ public static class SoloGameCleaner
             var kind = Text(item, "kind");
             var text = Text(item, "text");
             if (text is null || text.Length == 0 || text.Length > MaxDeckText) return null;
-            if (kind == "deck") deck.Add(new JsonObject { ["kind"] = "deck", ["text"] = text });
+            if (kind == "deck")
+            {
+                var card = new JsonObject { ["kind"] = "deck", ["text"] = text };
+                if (IsTrue(item, "duel")) card["duel"] = true;
+                deck.Add(card);
+            }
             else if (kind == "prompt" && Circles.Contains(Text(item, "circle"))) deck.Add(new JsonObject { ["kind"] = "prompt", ["circle"] = Text(item, "circle"), ["text"] = text });
             else return null;
         }
@@ -79,13 +84,16 @@ public static class SoloGameCleaner
             var isNull = !entry.TryGetProperty("id", out var idRaw) || idRaw.ValueKind == JsonValueKind.Null;
             var id = Whole(entry, "id");
             if (!isNull && (id is null || !ids.Contains(id.Value))) continue;
-            history.Add(new JsonObject { ["id"] = isNull ? null : id, ["adv"] = adv.GetBoolean() });
+            var cleanedEntry = new JsonObject { ["id"] = isNull ? null : id, ["adv"] = adv.GetBoolean() };
+            if (IsTrue(entry, "duel")) cleanedEntry["duel"] = true;
+            AddMarks(cleanedEntry, entry, deck);
+            history.Add(cleanedEntry);
         }
 
         var position = Whole(raw, "pos") ?? 0;
         var nextId = Whole(raw, "nextId") ?? 0;
         var phase = Text(raw, "phase");
-        return new JsonObject
+        var game = new JsonObject
         {
             ["v"] = 1,
             ["phase"] = Phases.Contains(phase) ? phase : "play",
@@ -98,7 +106,24 @@ public static class SoloGameCleaner
             ["pending"] = FriendItems(raw, "pending", withPrompt: true),
             ["nextId"] = Math.Max(nextId, highest + 1),
         };
+        AddMarks(game, raw, deck);
+        if (IsTrue(raw, "lookDone")) game["lookDone"] = true;
+        return game;
     }
+
+    /// <summary>
+    /// The marks of IKI-54, kept where they can be right and left out otherwise: a duel choice is 0 or 1, and a
+    /// second-look card is a deck card of this deck.
+    /// </summary>
+    private static void AddMarks(JsonObject cleaned, JsonElement owner, JsonArray deck)
+    {
+        if (Whole(owner, "pick") is 0 or 1) cleaned["pick"] = Whole(owner, "pick");
+        var look = Whole(owner, "look");
+        if (look is >= 0 && look < deck.Count && deck[(int)look.Value]!["kind"]!.GetValue<string>() == "deck") cleaned["look"] = look;
+    }
+
+    private static bool IsTrue(JsonElement owner, string name) =>
+        owner.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
 
     private static JsonArray FriendItems(JsonElement raw, string name, bool withPrompt)
     {

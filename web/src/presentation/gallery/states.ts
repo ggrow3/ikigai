@@ -1,6 +1,7 @@
 // The sample data the gallery shows each built screen with (IKI-51-R10, IKI-51-R11): its empty, typical and full
 // states where it has them.
 import type { Component } from 'vue';
+import { sampleFinalCut } from '@/application/queries/finalCut';
 import { sampleRooms } from '@/application/queries/sampleRooms';
 import { sampleResults } from '@/application/queries/soloResults';
 import type { Circle } from '@/domain/shared/circle';
@@ -12,6 +13,7 @@ import ScoresScreen from '../views/room/ScoresScreen.vue';
 import GalleryVotingScreen from '../views/room/GalleryVotingScreen.vue';
 import VotingScreen from '../views/room/VotingScreen.vue';
 import WritingScreen from '../views/room/WritingScreen.vue';
+import FinalCutScreen from '../views/solo/FinalCutScreen.vue';
 import FriendAnswerScreen from '../views/solo/FriendAnswerScreen.vue';
 import FriendPassScreen from '../views/solo/FriendPassScreen.vue';
 import FriendReviewScreen from '../views/solo/FriendReviewScreen.vue';
@@ -61,6 +63,15 @@ export const galleryStates: Record<string, GalleryState[]> = {
       props: { position: 20, total: 20, item: null, keptIn: { love: 6, good: 7, needs: 4, paid: 5 }, keptCards: 12 } },
     { name: 'Deck finished with nothing kept', component: SortingScreen,
       props: { position: 20, total: 20, item: null, keptIn: none, keptCards: 0 } },
+    { name: 'A duel', component: SortingScreen,
+      props: { position: 4, total: 20, item: { kind: 'deck', text: 'Making music' }, duel: ['Making music', 'Fixing what is broken'], keptIn: { love: 1, good: 2, needs: 0, paid: 1 }, keptCards: 3, canUndo: true } },
+    { name: 'A duel of the longest cards', component: SortingScreen,
+      props: { position: 30, total: 45, item: { kind: 'deck', text: 'x' }, keptIn: { love: 12, good: 10, needs: 11, paid: 10 }, keptCards: 20, canUndo: true,
+        duel: ['Supercalifragilisticexpialidocious and other very long words that fill the card', 'Explaining complicated ideas simply to people who are new to them, every day'] } },
+    { name: 'The chosen card, to be sorted', component: SortingScreen,
+      props: { position: 4, total: 20, item: { kind: 'deck', text: 'Fixing what is broken' }, keptIn: { love: 1, good: 2, needs: 0, paid: 1 }, keptCards: 3, canUndo: true } },
+    { name: 'A second look', component: SortingScreen,
+      props: { position: 20, total: 20, item: { kind: 'deck', text: 'Planning a big event' }, secondLook: true, keptIn: { love: 6, good: 7, needs: 4, paid: 5 }, keptCards: 12, canUndo: true } },
   ],
   'prompt-card': [
     { name: 'A prompt card', component: SortingScreen,
@@ -96,7 +107,7 @@ export const galleryStates: Record<string, GalleryState[]> = {
       props: { card: { text: 'Supercalifragilisticexpialidocious and other very long words that fill the card', prompt: 'What do they talk about with the most energy?', circle: 'love' }, left: 1 } },
   ],
   'create-join': [
-    { name: 'Create or join', component: CreateJoinScreen, props: { error: null } },
+    { name: 'Create or join',component: CreateJoinScreen, props: { error: null } },
     { name: 'Opened from a shared link', component: CreateJoinScreen, props: { code: 'K7QXM', error: null } },
     { name: 'Error: no such room', component: CreateJoinScreen, props: { error: { errorCode: 'RoomNotFound', message: '' }, errorOn: 'join' } },
     { name: 'Error: name taken', component: CreateJoinScreen, props: { code: 'K7QXM', error: { errorCode: 'NameTaken', message: '' } } },
@@ -158,5 +169,10 @@ export const galleryStates: Record<string, GalleryState[]> = {
       props: { results: sampleResults([{ text: 'Long walks', circles: ['love'] }, { text: 'Spreadsheets', circles: ['paid'] }]) } },
     { name: 'Full: every region, long texts', component: ResultsScreen,
       props: { results: sampleResults(everyRegion.flatMap((circles) => [1, 2, 3].map((n) => ({ text: `Supercalifragilisticexpialidocious and other very long words, card ${n} of ${circles.length}`, circles })))) } },
+    { name: 'The final cut, four cards: one must go', component: FinalCutScreen,
+      props: { cut: sampleFinalCut(['Teaching someone a skill', 'Cooking for other people', 'Fixing what is broken', 'Playing music']) } },
+    { name: 'The final cut, seven cards, one the longest', component: FinalCutScreen,
+      props: { cut: sampleFinalCut(['Teaching someone a skill', 'Cooking for other people', 'Fixing what is broken', 'Playing music', 'Looking after the allotment',
+        'Supercalifragilisticexpialidocious and other very long words that fill the card', 'Long walks']) } },
   ],
 };

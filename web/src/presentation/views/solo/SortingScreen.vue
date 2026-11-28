@@ -28,8 +28,13 @@ const props = withDefaults(defineProps<{
   own?: boolean;
   /** Whether there is a decision to step back from (IKI-6-R3). */
   canUndo?: boolean;
-}>(), { own: false, canUndo: false });
+  /** The texts of the two cards of the duel on the table, when there is one (IKI-54-R3). */
+  duel?: readonly [string, string] | null;
+  /** Whether the card on the table is a discarded card back for a second look (IKI-54-R7). */
+  secondLook?: boolean;
+}>(), { own: false, canUndo: false, duel: null, secondLook: false });
 defineEmits<{
+  choose: [pick: 0 | 1];
   keep: [circles: Circle[]];
   answer: [text: string, circles: Circle[]];
   discard: [];
@@ -45,12 +50,12 @@ const circles = Object.keys(circleTokens) as Circle[];
 const finished = ref<HTMLElement | null>(null);
 
 // The card forms take the focus themselves. The "deck finished" card has no form, so its heading is given the
-// focus here (IKI-12-R3).
+// focus here (IKI-12-R3). So is the heading of a duel, which has two buttons and no form.
 async function focusFinished() {
   await nextTick();
-  if (!props.item && !props.own) finished.value?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  if ((!props.item || props.duel) && !props.own) finished.value?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
 }
-watch(() => [props.position, props.own, props.keptCards], focusFinished);
+watch(() => [props.position, props.own, props.keptCards, props.duel], focusFinished);
 onMounted(focusFinished);
 </script>
 
@@ -58,7 +63,8 @@ onMounted(focusFinished);
   <section>
     <h1 class="hidden">{{ messages.solo.title }}</h1>
     <div class="top">
-      <strong>{{ item ? text.cardOf(position + 1, total) : text.allDealt(total) }}</strong>
+      <strong v-if="duel && !own">{{ text.duelOf(position + 1, total) }}</strong>
+      <strong v-else>{{ item && !secondLook ? text.cardOf(position + 1, total) : text.allDealt(total) }}</strong>
       <ul class="chips" :aria-label="text.keptIn">
         <li v-for="circle in circles" :key="circle" class="chip">
           <span class="dot" aria-hidden="true" :style="{ background: `var(${cssName(circleTokens[circle].colour)})` }"></span>
@@ -72,7 +78,19 @@ onMounted(focusFinished);
       :placeholder="text.ownPlaceholder" :discard-label="text.cancel"
       @keep="(chosen, answer) => $emit('keepOwn', answer, chosen)" @discard="$emit('cancelOwn')" />
 
-    <CardForm v-else-if="item?.kind === 'deck'" :key="`deck-${position}-${keptCards}`" :kicker="text.fromDeck" :title="item.text"
+    <div v-else-if="duel" ref="finished">
+      <GameCard :kicker="text.duelKicker" :title="text.duelTitle">
+        <p class="muted note">{{ text.duelContext }}</p>
+        <div class="duel">
+          <button v-for="(card, index) in duel" :key="index" type="button" class="choice" @click="$emit('choose', index === 0 ? 0 : 1)">{{ card }}</button>
+        </div>
+      </GameCard>
+    </div>
+
+    <CardForm v-else-if="item?.kind === 'deck' && secondLook" :key="`look-${keptCards}`" :kicker="text.lookKicker" :title="item.text" :context="text.lookContext"
+      @keep="(chosen) => $emit('keep', chosen)" @discard="$emit('discard')" />
+
+    <CardForm v-else-if="item?.kind === 'deck'" :key="`deck-${position}-${keptCards}-${item.text}`" :kicker="text.fromDeck" :title="item.text"
       @keep="(chosen) => $emit('keep', chosen)" @discard="$emit('discard')" />
 
     <CardForm v-else-if="item" :key="`prompt-${position}-${keptCards}`" kicker="" :kicker-circle="item.circle"
@@ -92,7 +110,7 @@ onMounted(focusFinished);
       <AppButton :disabled="!canUndo" @click="$emit('undo')">{{ text.undo }}</AppButton>
       <AppButton v-if="item" to="/solo/results">{{ text.finish }}</AppButton>
     </div>
-    <p v-if="item || own" class="keys muted">{{ text.keys }}</p>
+    <p v-if="(item && !duel) || own" class="keys muted">{{ text.keys }}</p>
   </section>
 </template>
 
@@ -109,6 +127,12 @@ progress::-webkit-progress-value { background: var(--colour-ink); }
 progress::-moz-progress-bar { background: var(--colour-ink); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
 .note { margin-top: var(--space-3); }
+.duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-5); }
+.choice { font: inherit; font-size: var(--type-body); font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; cursor: pointer; color: var(--colour-ink);
+  background: var(--colour-surface); border: var(--border-thick) solid var(--colour-line); border-radius: var(--radius-card); padding: var(--space-5) var(--space-4);
+  transition: border-color var(--motion-fast); }
+.choice:hover { border-color: var(--colour-ink); }
+@media (max-width: 520px) { .duel { grid-template-columns: minmax(0, 1fr); } }
 .under { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 .keys { text-align: center; font-size: var(--type-small); margin-top: var(--space-4); }
 /* A device with no hover has no keyboard to speak of, so the key hints are hidden (IKI-12-R8). */

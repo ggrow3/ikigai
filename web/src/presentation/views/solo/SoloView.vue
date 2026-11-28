@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAppStore } from '@/application/stores/appStore';
 import { useSoloStore } from '@/application/stores/soloStore';
 import { answerPrompt } from '@/application/useCases/answerPrompt';
+import { chooseDuelCard } from '@/application/useCases/chooseDuelCard';
 import { discardCard } from '@/application/useCases/discardCard';
+import { offerSecondLook } from '@/application/useCases/offerSecondLook';
 import { exportFileName, exportSoloGame } from '@/application/useCases/exportSoloGame';
 import { importSoloGame } from '@/application/useCases/importSoloGame';
 import {
@@ -40,6 +42,13 @@ const playing = ref(useRoute().query.at === 'table' && solo.game !== null);
 const own = ref(false);
 
 const game = computed(() => solo.game);
+const duel = computed(() => {
+  const pair = solo.game?.duel;
+  return pair ? ([pair[0].text, pair[1].text] as const) : null;
+});
+// When the deck is finished and a card was discarded, one comes back before the "Deck finished" card is shown
+// (IKI-54-R7). The game says when it is due; this asks for it at once, so that the finished card is not seen first.
+watch(() => solo.game, (now) => { if (now?.secondLookDue) offerSecondLook(); }, { immediate: true, flush: 'sync' });
 
 function start(mode: 'quick' | 'full') {
   startSoloGame(mode);
@@ -81,8 +90,8 @@ async function importGame(file: File) {
     @start="start" @continue="playing = true" @export="exportGame" @import="importGame" />
 
   <SortingScreen v-else-if="game.phase === 'play'" :position="game.position" :total="game.total" :item="game.current" :kept-in="game.keptIn"
-    :kept-cards="game.cards.length" :own="own" :can-undo="game.canUndo"
-    @keep="(circles) => keepCard(circles)" @answer="(text, circles) => answerPrompt(text, circles)" @discard="discardCard()"
+    :kept-cards="game.cards.length" :own="own" :can-undo="game.canUndo" :duel="duel" :second-look="game.secondLook !== null"
+    @choose="(pick) => chooseDuelCard(pick)" @keep="(circles) => keepCard(circles)" @answer="(text, circles) => answerPrompt(text, circles)" @discard="discardCard()"
     @write-own="own = true" @keep-own="keepOwn" @cancel-own="own = false" @undo="undo" @friend-round="friendRound" />
 
   <FriendPassScreen v-else-if="game.phase === 'handover'" step="handover" :count="game.friendQueue.length"

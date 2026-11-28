@@ -14,7 +14,7 @@ export const gameModes: Readonly<Record<GameMode, { deckCards: number; prompts: 
 
 /** One item of a dealt deck: a ready-made card, or a prompt whose answer becomes a card. */
 export type DeckItem =
-  | { readonly kind: 'deck'; readonly text: string }
+  | { readonly kind: 'deck'; readonly text: string; /** This card and the next one are a duel (IKI-54). */ readonly duel?: true }
   | { readonly kind: 'prompt'; readonly circle: Circle; readonly text: string };
 
 /** A copy of the list in a random order. */
@@ -42,5 +42,30 @@ export function buildDeck(mode: GameMode, random: RandomSource): readonly DeckIt
   for (let round = 0; round < evenRounds; round++) for (const circle of circles) draw(circle);
   while (drawn.length < counts.prompts) draw(shuffle(circles.filter((c) => unused[c].length > 0), random)[0]!);
 
-  return Object.freeze(shuffle([...cards, ...drawn], random).map((item) => Object.freeze(item)));
+  return markDuels(shuffle([...cards, ...drawn], random), duelPairs[mode], random);
+}
+
+/** How many pairs of deck cards each mode marks as duels (IKI-54-R1). */
+export const duelPairs: Readonly<Record<GameMode, number>> = Object.freeze({ quick: 2, full: 4 });
+
+/**
+ * Marks pairs of neighbouring deck cards as duels, chosen at random, with no card in two pairs (IKI-54-R1). The
+ * first card of a pair carries the mark. A deck with too few pairs gets as many as it has (IKI-54-R2). The order
+ * of the deck is not changed.
+ */
+export function markDuels(deck: readonly DeckItem[], pairs: number, random: RandomSource): readonly DeckItem[] {
+  const places = deck.map((_, i) => i).filter((i) => deck[i]!.kind === 'deck' && deck[i + 1]?.kind === 'deck');
+  const take = (order: readonly number[], limit: number) => {
+    const starts: number[] = [];
+    for (const place of order) if (starts.length < limit && starts.every((start) => Math.abs(start - place) > 1)) starts.push(place);
+    return starts;
+  };
+  let starts = take(shuffle(places, random), pairs);
+  // A pair taken from the middle of a run can leave no room for another. Then every pair there is, from the left,
+  // is found, and the ones to mark are drawn from those.
+  if (starts.length < pairs) starts = shuffle(take(places, places.length), random).slice(0, pairs);
+  return Object.freeze(deck.map((item, i): DeckItem => {
+    if (item.kind === 'prompt') return Object.freeze({ kind: 'prompt', circle: item.circle, text: item.text });
+    return Object.freeze(starts.includes(i) ? { kind: 'deck', text: item.text, duel: true } : { kind: 'deck', text: item.text });
+  }));
 }

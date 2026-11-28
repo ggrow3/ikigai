@@ -36,7 +36,7 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
   const deck: SoloSnapshot['deck'] = [];
   for (const item of raw.deck as unknown[]) {
     if (!isRecord(item) || typeof item.text !== 'string' || item.text.length === 0 || item.text.length > maxDeckText) return null;
-    if (item.kind === 'deck') deck.push({ kind: 'deck', text: item.text });
+    if (item.kind === 'deck') deck.push(item.duel === true ? { kind: 'deck', text: item.text, duel: true } : { kind: 'deck', text: item.text });
     else if (item.kind === 'prompt' && isCircle(item.circle)) deck.push({ kind: 'prompt', circle: item.circle, text: item.text });
     else return null;
   }
@@ -58,11 +58,20 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
   const cards = kept.map((card) => ({ id: card.id ?? ++highest, text: card.text, source: card.source, circles: card.circles }));
   const ids = cards.map((card) => card.id);
 
+  // The marks of IKI-54 are kept where they can be right and left out otherwise: a duel choice is 0 or 1, and a
+  // second-look card is a deck card of this deck.
+  const pick = (value: unknown) => (value === 0 || value === 1 ? { pick: value } as const : {});
+  const look = (value: unknown) => {
+    const place = whole(value);
+    return place !== null && deck[place]?.kind === 'deck' ? { look: place } : {};
+  };
+
   const history: SoloSnapshot['history'] = [];
   for (const entry of list(raw.history).slice(-maxHistory)) {
     if (!isRecord(entry) || typeof entry.adv !== 'boolean') continue;
-    if (entry.id === null || entry.id === undefined) history.push({ id: null, adv: entry.adv });
-    else if (whole(entry.id) !== null && ids.includes(entry.id as number)) history.push({ id: entry.id as number, adv: entry.adv });
+    const marks = { ...(entry.duel === true ? { duel: true as const } : {}), ...pick(entry.pick), ...look(entry.look) };
+    if (entry.id === null || entry.id === undefined) history.push({ id: null, adv: entry.adv, ...marks });
+    else if (whole(entry.id) !== null && ids.includes(entry.id as number)) history.push({ id: entry.id as number, adv: entry.adv, ...marks });
   }
 
   const friendItems = (value: unknown) => list(value).slice(0, maxFriendItems).flatMap((item) => {
@@ -82,5 +91,8 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
     friendQueue: friendItems(raw.friendQueue).map(({ circle, text }) => ({ circle, text })),
     pending: friendItems(raw.pending),
     nextId: Math.max(whole(raw.nextId) ?? 0, highest + 1),
+    ...pick(raw.pick),
+    ...look(raw.look),
+    ...(raw.lookDone === true ? { lookDone: true as const } : {}),
   };
 }
