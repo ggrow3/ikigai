@@ -43,8 +43,11 @@ And once, in `rg-ikigai-shared`: the App Service plan `plan-ikigai` (Linux, B1) 
 5. Deploy the server.
 
        dotnet publish server/src/Ikigai.Api --configuration Release --output publish
-       Compress-Archive -Path publish/* -DestinationPath server.zip -Force
+       tar -a -c -f server.zip -C publish .
        az webapp deploy --resource-group rg-ikigai-dev --name <webAppName> --src-path server.zip --type zip
+
+   Use `tar` for the package, not `Compress-Archive`: Windows PowerShell 5.1 writes folder names in a way the
+   Linux Web App cannot unpack.
 
 6. Build the web client for that server and upload it. The upload uses the Static Web Apps CLI.
 
