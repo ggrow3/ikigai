@@ -4,6 +4,7 @@ import type { Component } from 'vue';
 import { sampleFinalCut } from '@/application/queries/finalCut';
 import { sampleRooms } from '@/application/queries/sampleRooms';
 import { sampleResults } from '@/application/queries/soloResults';
+import { sampleVoyages } from '@/application/queries/voyage';
 import type { Circle } from '@/domain/shared/circle';
 import BuildingScreen from '../views/room/BuildingScreen.vue';
 import CreateJoinScreen from '../views/room/CreateJoinScreen.vue';
@@ -13,10 +14,14 @@ import ScoresScreen from '../views/room/ScoresScreen.vue';
 import GalleryVotingScreen from '../views/room/GalleryVotingScreen.vue';
 import VotingScreen from '../views/room/VotingScreen.vue';
 import WritingScreen from '../views/room/WritingScreen.vue';
+import ArrivalScreen from '../views/solo/ArrivalScreen.vue';
+import CameBackScreen from '../views/solo/CameBackScreen.vue';
+import DockScreen from '../views/solo/DockScreen.vue';
 import FinalCutScreen from '../views/solo/FinalCutScreen.vue';
 import FriendAnswerScreen from '../views/solo/FriendAnswerScreen.vue';
 import FriendPassScreen from '../views/solo/FriendPassScreen.vue';
 import FriendReviewScreen from '../views/solo/FriendReviewScreen.vue';
+import IslandScreen from '../views/solo/IslandScreen.vue';
 import ResultsScreen from '../views/solo/ResultsScreen.vue';
 import SortingScreen from '../views/solo/SortingScreen.vue';
 import StartScreen from '../views/solo/StartScreen.vue';
@@ -44,13 +49,27 @@ const typical = sampleResults([
   { text: 'Spreadsheets', circles: ['paid'] },
 ]);
 
+// The voyage (IKI-62) is shown under the screens it stands beside: its dock and islands with the sorting of a card,
+// and its arrival with the results.
+const voyages = sampleVoyages();
+
 export const galleryStates: Record<string, GalleryState[]> = {
   start: [
     { name: 'No saved game', component: StartScreen, props: { savedCards: null } },
     { name: 'A saved game with 19 cards kept', component: StartScreen, props: { savedCards: 19 } },
     { name: 'A saved game with 1 card kept', component: StartScreen, props: { savedCards: 1 } },
+    { name: 'A voyage under way, 9 cards aboard', component: StartScreen, props: { savedCards: 0, aboard: 9 } },
   ],
   sorting: [
+    { name: 'Voyage: the dock, nothing aboard', component: DockScreen, props: { dock: voyages.dockEmpty } },
+    { name: 'Voyage: the dock, ready to cast off, with two own cards and a question', component: DockScreen,
+      props: { dock: voyages.dockReady, idea: 'What do you lose track of time doing?' } },
+    { name: 'Voyage: the dock, the ship full', component: DockScreen, props: { dock: voyages.dockFull } },
+    { name: 'Voyage: the first card of the first island', component: IslandScreen, props: { island: voyages.islandFirst } },
+    { name: 'Voyage: part way through the third island', component: IslandScreen, props: { island: voyages.islandLater } },
+    { name: 'Voyage: an island finished', component: IslandScreen, props: { island: voyages.islandDone } },
+    { name: 'Voyage: the last island finished', component: IslandScreen, props: { island: voyages.islandLast } },
+    { name: 'Voyage: the card that came back', component: CameBackScreen, props: { card: voyages.cameBack.card, circles: voyages.cameBack.circles } },
     { name: 'First card, nothing kept', component: SortingScreen,
       props: { position: 0, total: 20, item: { kind: 'deck', text: 'Fixing what is broken' }, keptIn: none, keptCards: 0 } },
     { name: 'Part way through', component: SortingScreen,
@@ -164,6 +183,7 @@ export const galleryStates: Record<string, GalleryState[]> = {
     { name: 'With points for each card', component: ScoresScreen, props: { room: sampleRooms.scoresPerCard(), saved: null } },
   ],
   results: [
+    { name: 'Voyage: the arrival and the logbook', component: ArrivalScreen, props: { arrival: voyages.arrival } },
     { name: 'Nothing kept', component: ResultsScreen, props: { results: sampleResults([]) } },
     { name: 'Typical, one ikigai card', component: ResultsScreen, props: { results: typical } },
     { name: 'No ikigai card yet', component: ResultsScreen,

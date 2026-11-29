@@ -4,6 +4,12 @@ import type { HowToNumbers } from '@/application/queries/howToPlay';
 
 /** A number with its noun: "1 minute", "6 minutes". */
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** "1 card" or "5 cards". */
+const cards = (n: number) => count(n, 'card', 'cards');
+/** A card's words as they are quoted in a sentence. */
+const quoted = (text: string) => `“${text}”`;
+/** Words in a row: "A", "A and B", "A, B and C". */
+const listed = (words: readonly string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
 /** The share of a hand in words, where it is a quarter, a half, three quarters or the whole. */
 const shareOf = (percent: number) => (({ 25: 'a quarter', 50: 'half', 75: 'three quarters', 100: 'all' } as Record<number, string>)[percent] ?? `${percent} in 100`);
 
@@ -39,6 +45,7 @@ export const messages = {
     solo: {
       title: 'Solo Discovery',
       idea: 'You sort cards into the four circles on your own and see where they overlap. Your game is saved as you go, and you need no account.',
+      voyage: 'The main game is the voyage: press “Set sail”. You take cards aboard at the dock and visit four islands. Each island asks one question about each card, and at the end the four circles come together. Each screen says what to do. The steps below are for Classic sort.',
       steps: (n: HowToNumbers['solo']): string[] => [
         `Choose Quick (${n.quick.cards} cards to sort and ${n.quick.prompts} questions) or Full (${n.full.cards} and ${n.full.prompts}).`,
         'Cards come one at a time. Switch on every circle a card fits and press “Keep card”. Or press “Discard”.',
@@ -144,8 +151,13 @@ export const messages = {
     start: {
       title: 'Ikigai',
       tagline: 'A card game for finding your reason for being.',
-      howTo: 'Cards are dealt one at a time. Put each card in every circle it fits: what you love, what you are good at, what the world needs, and what you can be paid for. Some cards ask a question and your answer becomes a card of your own. Cards that land in all four circles are your ikigai.',
-      ownToo: 'You can also write cards of your own at any time: press “Write your own card” under the card on the table.',
+      howTo: 'Take cards aboard and visit four islands. Each island asks one question about each card: do you love it, are you good at it, does the world need it, could you be paid for it? At the end the four circles come together and you see where your cards overlap. The cards in all four circles are your ikigai.',
+      ownToo: 'You can write cards of your own too: at the dock on a voyage, and at any time in Classic sort.',
+      sail: 'Set sail',
+      sailDetail: 'A voyage to four islands · about 10 minutes',
+      continueVoyage: (aboard: number) => `Continue your voyage (${cards(aboard)} aboard)`,
+      classic: 'Classic sort',
+      classicText: 'The game as it was: one card at a time, with all four circles at once.',
       continue: (kept: number) => `Continue your game (${kept === 1 ? '1 card' : `${kept} cards`} kept)`,
       replaces: 'Starting a new game replaces the saved one.',
       quick: 'Quick game',
@@ -199,6 +211,87 @@ export const messages = {
       duelContext: 'Choose one. The other is discarded.',
       lookKicker: 'A second look. Are you sure?',
       lookContext: 'You discarded this card. Keep it after all, or let it go for good.',
+    },
+    voyage: {
+      // What a remark calls a thread (IKI-62-R25). The word "thread" is never shown.
+      threads: {
+        making: 'making and mending', caring: 'caring for people', teaching: 'teaching and coaching', leading: 'leading and persuading',
+        thinking: 'thinking things through', telling: 'telling and showing', outdoors: 'the outdoors and living things',
+        organising: 'organising and bringing people together',
+      },
+      // A circle as part of a sentence: "Nothing you love is something you can be paid for."
+      phrase: { love: 'you love', good: 'you are good at', needs: 'the world needs', paid: 'you can be paid for' },
+      dock: {
+        title: 'The dock',
+        intro: (onDock: number, least: number, most: number) => `${onDock} cards lie on the dock. Take aboard every card that has something to do with you: at least ${least}, at most ${most}. Press a card to take it, and again to put it back.`,
+        cards: 'Cards on the dock',
+        ownLabel: 'Write a card of your own',
+        ownPlaceholder: 'For example: restoring old bikes',
+        add: 'Take it aboard',
+        idea: 'Show me a question',
+        yours: 'Your own cards aboard',
+        ashore: 'Put ashore',
+        remove: (text: string) => `Put ${quoted(text)} ashore`,
+        aboard: (n: number) => `${cards(n)} aboard.`,
+        more: (n: number) => `Take ${n === 1 ? '1 more card' : `${n} more cards`} aboard to cast off.`,
+        ready: 'You can cast off, or take more aboard.',
+        full: 'The ship is full. Put a card ashore to take another.',
+        castOff: 'Cast off',
+      },
+      island: {
+        title: (island: number, islands: number, circle: string) => `Island ${island} of ${islands}: ${circle}`,
+        questions: {
+          love: 'Would you happily spend a free day on this?',
+          good: 'Would a friend ask you for help with this?',
+          needs: 'Does the world need more of this?',
+          paid: 'Could this earn you money, now or with practice?',
+        },
+        cardOf: (position: number, total: number) => `Card ${position} of ${total}`,
+        yours: 'Your own card',
+        inCircle: (n: number) => `${n} in`,
+        in: 'In',
+        out: 'Not this one',
+        undo: 'Undo',
+        more: 'More actions',
+        drag: 'Drag the card into the circle, or use the buttons.',
+        keys: 'Keyboard: Enter puts it in, Backspace leaves it out.',
+        done: 'Every card has been asked',
+        wentIn: (n: number, of: number) => (n === 0 ? `None of your ${cards(of)} went in.` : `${n} of your ${cards(of)} went in.`),
+        first: (text: string) => `The first was ${quoted(text)}.`,
+        only: (text: string) => `It was ${quoted(text)}.`,
+        thread: (n: number, of: number, thread: string) => `${n} of the ${of} are about ${thread}.`,
+        sailOn: 'Sail on',
+        arrive: 'See where they meet',
+      },
+      back: {
+        heading: 'A card followed you',
+        kicker: 'Left on the dock',
+        text: 'You left this card on the dock, and it came after you. Take it aboard?',
+        ask: 'It missed three islands. Tick each question you would answer yes to.',
+        take: 'Take it aboard',
+        letGo: 'Let it go',
+      },
+      arrival: {
+        title: 'You have arrived',
+        lead: (kept: number) => (kept === 0 ? 'No card went into a circle on this voyage.' : `Your four circles have come together. ${kept === 1 ? '1 card has' : `${kept} cards have`} landed.`),
+        logbook: 'The logbook',
+        nothing: 'Nothing stood out on this voyage.',
+        centre: (texts: readonly string[]) => (texts.length === 1
+          ? `1 card went into all four circles: ${quoted(texts[0]!)}. You said yes to it four times, at four islands.`
+          : `${texts.length} cards went into all four circles. You said yes to each four times, at four islands.`),
+        nearest: (text: string, circle: string) => `No card went into all four circles. ${quoted(text)} came nearest: it missed only ${quoted(circle)}.`,
+        neverTogether: (first: string, second: string) => `Nothing ${first} is something ${second}.`,
+        alwaysTogether: (first: string, second: string) => `Everything ${first} is something ${second}.`,
+        thread: (n: number, of: number, thread: string) => `${n} of your ${cards(of)} are about ${thread}.`,
+        nowhere: (texts: readonly string[]) => (texts.length === 1
+          ? `${quoted(texts[0]!)} sailed all the way and went into no circle.`
+          : `${texts.length} cards sailed all the way and went into no circle: ${listed(texts.map(quoted))}.`),
+        fullest: (fullest: string, most: number, emptiest: string, least: number) =>
+          `Your fullest circle is ${quoted(fullest)}, with ${cards(most)}. Your emptiest is ${quoted(emptiest)}, with ${least === 0 ? 'none' : cards(least)}.`,
+        left: 'Left on the dock',
+        leftThread: (thread: string) => `You left every card about ${thread} on the dock.`,
+        explore: 'Explore my ikigai',
+      },
     },
     finalCut: {
       title: 'The final cut',

@@ -9,6 +9,9 @@ import { circleTokens, cssName, textOnRegion } from '../tokens/tokens';
 // The four-circle diagram with a count in every region (IKI-9). It is given the cards and the selected region,
 // and says which region the player chose. It holds no game state of its own (IKI-9-R8), so the multiplayer
 // reveal can use it too (IKI-23).
+// Where it is shown, its four circles come together and then the counts of its regions arrive in turn: the
+// regions of one circle, of two, of three, and the centre last (IKI-63-R5). That is five moves of `motion.slow`,
+// one after another, and nothing waits for them (IKI-63-R6, IKI-63-R9).
 const props = defineProps<{
   cards: readonly { region: { key: string } }[];
   /** The key of the selected region. */
@@ -36,6 +39,8 @@ const regions = computed(() =>
     const count = props.cards.filter((card) => card.region.key === region.key).length;
     return {
       key: region.key,
+      // The more circles a region is in, the later its count arrives.
+      step: `step-${region.key.split('+').length}`,
       spot,
       badge: badgeCentre(drawn),
       count,
@@ -58,12 +63,12 @@ function pick(event: MouseEvent) {
 <template>
   <svg ref="svg" class="diagram" :viewBox="`0 0 ${shape.width} ${shape.height}`" role="group" :aria-label="labels?.diagram ?? text.diagram" @click="pick">
     <g class="discs" aria-hidden="true">
-      <circle v-for="disc in discs" :key="disc.circle" :cx="disc.x" :cy="disc.y" :r="shape.radius" :style="{ fill: disc.fill }" />
+      <circle v-for="disc in discs" :key="disc.circle" :class="disc.circle" :cx="disc.x" :cy="disc.y" :r="shape.radius" :style="{ fill: disc.fill }" />
     </g>
     <g class="edges" aria-hidden="true">
-      <circle v-for="disc in discs" :key="disc.circle" :cx="disc.x" :cy="disc.y" :r="shape.radius" />
+      <circle v-for="disc in discs" :key="disc.circle" :class="disc.circle" :cx="disc.x" :cy="disc.y" :r="shape.radius" />
     </g>
-    <g v-for="region in regions" :key="region.key" class="region" :class="{ zero: region.count === 0, selected: region.key === selected }"
+    <g v-for="region in regions" :key="region.key" class="region" :class="[region.step, { zero: region.count === 0, selected: region.key === selected }]"
       role="button" tabindex="0" :aria-label="region.name" :aria-pressed="region.key === selected"
       @click.stop="emit('select', region.key)" @keydown.enter.prevent="emit('select', region.key)" @keydown.space.prevent="emit('select', region.key)">
       <text v-for="(line, index) in region.spot.lines" :key="line" class="label" :x="region.spot.x" :y="region.spot.y + index * layout.lineHeight"
@@ -91,4 +96,20 @@ text { font-family: inherit; font-weight: 700; text-anchor: middle; pointer-even
 .selected .badge { fill: var(--colour-ink); stroke: var(--colour-surface); stroke-width: var(--border-thick); stroke-dasharray: none; }
 .selected .count { fill: var(--colour-surface); font-weight: 700; }
 .region:focus-visible .ring { fill: var(--colour-surface); stroke: var(--colour-ink); stroke-width: var(--border-thick); }
+/* The circles come together: each starts a little way out, on its own side. */
+.discs circle, .edges circle { transform-box: fill-box; animation: gather var(--motion-slow) ease-out backwards; }
+.love { --from: translateY(-35%); }
+.good { --from: translateX(-35%); }
+.needs { --from: translateX(35%); }
+.paid { --from: translateY(35%); }
+@keyframes gather { from { opacity: 0; transform: var(--from); } to { opacity: 1; transform: none; } }
+/* Then the counts arrive in turn, each step when the one before it has ended. */
+.region { animation: appear var(--motion-slow) ease-out backwards; }
+.step-1 { animation-delay: calc(var(--motion-slow) * 1); }
+.step-2 { animation-delay: calc(var(--motion-slow) * 2); }
+.step-3 { animation-delay: calc(var(--motion-slow) * 3); }
+.step-4 { animation-delay: calc(var(--motion-slow) * 4); }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+/* On paper the diagram is whole at once. */
+@media print { .discs circle, .edges circle, .region { animation: none; } }
 </style>

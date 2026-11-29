@@ -8,8 +8,9 @@ import { circleTokens, cssName } from '../../tokens/tokens';
 // The first screen of the solo game (IKI-2). It only shows and asks: starting and continuing are done by whoever
 // uses it, so that the gallery can show it with sample data.
 // `onServer` says that games are also saved to the game server, which changes the notice (IKI-2-R1).
-const props = defineProps<{ savedCards: number | null; onServer?: boolean; importError?: boolean }>();
-const emit = defineEmits<{ start: [mode: 'quick' | 'full']; continue: []; export: []; import: [file: File]; howTo: [] }>();
+// `aboard` is given for a saved voyage that has not arrived: how many cards are aboard (IKI-62-R3).
+const props = defineProps<{ savedCards: number | null; aboard?: number | null; onServer?: boolean; importError?: boolean }>();
+const emit = defineEmits<{ sail: []; start: [mode: 'quick' | 'full']; continue: []; export: []; import: [file: File]; howTo: [] }>();
 
 const text = messages.solo.start;
 // The mark is the ikigai itself: the four circles of the diagram, in their places and their colours, overlapping.
@@ -25,7 +26,7 @@ function picked() {
   if (picker.value) picker.value.value = '';
 }
 
-// The main button has the focus when the screen opens: Continue if a game is saved, otherwise Quick game.
+// The main button has the focus when the screen opens: Continue if a game is saved, otherwise Set sail (IKI-62-R1).
 onMounted(async () => {
   await nextTick();
   first.value?.focus({ preventScroll: true });
@@ -45,14 +46,21 @@ const saved = props.savedCards !== null;
     <!-- A plain link to the directions for Solo Discovery, which whoever uses the screen follows without loading the page again (IKI-61-R8). -->
     <p class="small"><a href="/how-to-play#solo" @click.prevent="$emit('howTo')">{{ messages.howTo.link }}</a></p>
     <div v-if="saved" class="stack">
-      <button ref="first" type="button" class="mode primary wide" @click="$emit('continue')">{{ text.continue(savedCards ?? 0) }}</button>
+      <button ref="first" type="button" class="mode primary wide" @click="$emit('continue')">
+        {{ aboard !== null && aboard !== undefined ? text.continueVoyage(aboard) : text.continue(savedCards ?? 0) }}
+      </button>
       <p class="muted">{{ text.replaces }}</p>
     </div>
-    <div class="modes">
-      <button :ref="(el) => { if (!saved) first = el as HTMLButtonElement; }" type="button" class="mode" :class="{ primary: !saved }" @click="$emit('start', 'quick')">
-        {{ text.quick }} <small>{{ text.quickDetail }}</small>
-      </button>
-      <button type="button" class="mode" @click="$emit('start', 'full')">{{ text.full }} <small>{{ text.fullDetail }}</small></button>
+    <button :ref="(el) => { if (!saved) first = el as HTMLButtonElement; }" type="button" class="mode wide" :class="{ primary: !saved }" @click="$emit('sail')">
+      {{ text.sail }} <small>{{ text.sailDetail }}</small>
+    </button>
+    <div class="classic stack">
+      <h2>{{ text.classic }}</h2>
+      <p class="muted small">{{ text.classicText }}</p>
+      <div class="modes">
+        <button type="button" class="mode" @click="$emit('start', 'quick')">{{ text.quick }} <small>{{ text.quickDetail }}</small></button>
+        <button type="button" class="mode" @click="$emit('start', 'full')">{{ text.full }} <small>{{ text.fullDetail }}</small></button>
+      </div>
     </div>
     <div class="files">
       <button v-if="saved" type="button" class="file" @click="$emit('export')">{{ text.export }}</button>
@@ -77,6 +85,8 @@ const saved = props.savedCards !== null;
 .mode.primary { background: var(--colour-ink); border-color: var(--colour-ink); color: var(--colour-surface); }
 .mode.primary small { color: var(--colour-line); }
 .wide { width: 100%; }
+.classic { border-top: var(--border-thin) solid var(--colour-line); padding-top: var(--space-4); }
+.classic h2 { font-size: var(--type-body); }
 .files { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); }
 .file { font: inherit; font-size: var(--type-small); color: var(--colour-ink); background: none; border: 0; padding: var(--space-1); text-decoration: underline;
   cursor: pointer; }

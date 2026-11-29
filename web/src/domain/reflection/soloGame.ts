@@ -8,6 +8,10 @@ import { CircleSet } from '../shared/circleSet';
 import type { RandomSource } from '../shared/randomSource';
 import { Region } from '../shared/region';
 import { buildDeck, gameModes, shuffle, type DeckItem, type GameMode } from './deckBuilder';
+import { Voyage, type VoyageResult, type VoyageSnapshot, type VoyageViolation } from './voyage';
+
+/** How a solo game is played: Quick or Full, which are Classic sort (IKI-2-R2), or as a voyage (IKI-62). */
+export type SoloMode = GameMode | 'voyage';
 
 /** Where a kept card came from. */
 export type CardSource = 'deck' | 'prompt' | 'own' | 'friend';
@@ -68,7 +72,7 @@ const maxFriendItems = 20;
 /** Why a method refused to change the game. */
 export type RuleViolation =
   | 'NoCardOnTable' | 'CircleInvalid' | 'NotADeckCard' | 'NotAPromptCard' | 'TextInvalid' | 'NothingToUndo' | 'WrongPhase'
-  | 'NoDuelOnTable' | 'NoSecondLook' | 'FinalCutNotNeeded' | FinalCutMissing;
+  | 'NoDuelOnTable' | 'NoSecondLook' | 'FinalCutNotNeeded' | FinalCutMissing | 'NotOnVoyage' | VoyageViolation;
 
 /** What the final cut still lacks: 3 cards to stay, or a circle for a card that does not stay (IKI-54-R12). */
 export type FinalCutMissing = 'ChooseThree' | 'ChooseCircle';
@@ -79,7 +83,7 @@ export type SoloResult = { ok: true; game: SoloGame } | { ok: false; code: RuleV
 export interface SoloSnapshot {
   v: 1;
   phase: Phase;
-  mode: GameMode;
+  mode: SoloMode;
   deck: DeckItem[];
   pos: number;
   cards: { id: number; text: string; source: CardSource; circles: Circle[] }[];
@@ -93,10 +97,13 @@ export interface SoloSnapshot {
   look?: number;
   /** The second look has been used. Left out until then (IKI-54-R9). */
   lookDone?: true;
+  /** The voyage, in a game of the mode `voyage`. Its dock is the deck (IKI-62-R30). */
+  voyage?: VoyageSnapshot;
 }
 
 interface State {
-  readonly mode: GameMode;
+  readonly mode: SoloMode;
+  readonly voyage: Voyage | null;
   readonly deck: readonly DeckItem[];
   readonly position: number;
   readonly cards: readonly SoloCard[];
@@ -113,7 +120,9 @@ interface State {
 const refuse = (code: RuleViolation): SoloResult => ({ ok: false, code });
 
 export class SoloGame {
-  readonly mode: GameMode;
+  readonly mode: SoloMode;
+  /** The voyage, when the game is played as one (IKI-62). Otherwise null. */
+  readonly voyage: Voyage | null;
   /** The dealt deck. Its order is fixed for the whole game (IKI-3-R4). */
   readonly deck: readonly DeckItem[];
   /** How many cards have been kept, discarded or skipped. */
@@ -137,6 +146,7 @@ export class SoloGame {
     this.look = state.look;
     this.lookDone = state.lookDone;
     this.mode = state.mode;
+    this.voyage = state.voyage;
     this.deck = state.deck;
     this.position = state.position;
     this.cards = Object.freeze([...state.cards]);
@@ -156,7 +166,20 @@ export class SoloGame {
   /** A new game on a deck that has already been dealt. */
   static withDeck(mode: GameMode, deck: readonly DeckItem[]): SoloGame {
     return new SoloGame({
-      mode, deck: Object.freeze(deck.map((item) => Object.freeze({ ...item }))), position: 0, cards: [], nextId: 1,
+      mode, voyage: null, deck: Object.freeze(deck.map((item) => Object.freeze({ ...item }))), position: 0, cards: [], nextId: 1,
+      phase: 'play', history: [], friendQueue: [], pending: [], pick: null, look: null, lookDone: false,
+    });
+  }
+
+  /** Starts a new voyage: 20 deck cards on the dock, and nothing aboard (IKI-62-R2). */
+  static startVoyage(random: RandomSource): SoloGame {
+    return SoloGame.withVoyage(Voyage.start(random));
+  }
+
+  /** A new game on a voyage that has already been laid out. The dock is the game's deck. */
+  static withVoyage(voyage: Voyage): SoloGame {
+    return new SoloGame({
+      mode: 'voyage', voyage, deck: Object.freeze(voyage.dock.map((text) => Object.freeze({ kind: 'deck' as const, text }))), position: 0, cards: [], nextId: 1,
       phase: 'play', history: [], friendQueue: [], pending: [], pick: null, look: null, lookDone: false,
     });
   }
@@ -170,13 +193,14 @@ export class SoloGame {
    * during a second look it is the card that came back (IKI-54).
    */
   get current(): DeckItem | null {
+    if (this.voyage) return null;
     if (this.look !== null) return this.deck[this.look] ?? null;
     return this.deck[this.position + (this.pick ?? 0)] ?? null;
   }
 
   /** The two cards of the duel on the table, or null when the card on the table is not an undecided duel (IKI-54-R3). */
   get duel(): readonly [DeckItem, DeckItem] | null {
-    if (this.look !== null || this.pick !== null || !isDuelAt(this.deck, this.position)) return null;
+    if (this.voyage || this.look !== null || this.pick !== null || !isDuelAt(this.deck, this.position)) return null;
     return [this.deck[this.position]!, this.deck[this.position + 1]!];
   }
 
@@ -187,7 +211,7 @@ export class SoloGame {
 
   /** Whether the deck is finished and a second look is still to be offered (IKI-54-R7, IKI-54-R9). */
   get secondLookDue(): boolean {
-    return this.phase === 'play' && this.isDeckFinished && this.look === null && !this.lookDone && this.discarded().length > 0;
+    return this.atTable && this.isDeckFinished && this.look === null && !this.lookDone && this.discarded().length > 0;
   }
 
   /** The cards in all four circles, when there are more than may stay; otherwise none (IKI-54-R10, IKI-54-R11). */
@@ -214,9 +238,25 @@ export class SoloGame {
     return Object.fromEntries(circles.map((c) => [c, this.cards.filter((card) => card.circles.contains(c)).length])) as Record<Circle, number>;
   }
 
+  /**
+   * Changes the voyage. When the voyage arrives, each card aboard that is in at least one circle becomes a kept card
+   * (IKI-62-R21). A game that is not on a voyage refuses.
+   */
+  sail(change: (voyage: Voyage) => VoyageResult): SoloResult {
+    if (!this.voyage) return refuse('NotOnVoyage');
+    const result = change(this.voyage);
+    if (!result.ok) return refuse(result.code);
+    const landed = this.voyage.stage !== 'arrived' && result.voyage.stage === 'arrived' ? result.voyage.aboard.filter((card) => card.circles.length > 0) : [];
+    return this.next({
+      voyage: result.voyage,
+      cards: [...this.cards, ...landed.map((card, index) => soloCard(this.nextId + index, card.text, card.own ? 'own' : 'deck', card.circles))],
+      nextId: this.nextId + landed.length,
+    });
+  }
+
   /** Keeps the deck card on the table in the circles chosen, and deals the next card (IKI-4-R4). */
   keepCurrent(chosen: readonly Circle[]): SoloResult {
-    if (this.phase !== 'play') return refuse('WrongPhase');
+    if (!this.atTable) return refuse('WrongPhase');
     const item = this.current;
     if (!item) return refuse('NoCardOnTable');
     if (!validCircles(chosen)) return refuse('CircleInvalid');
@@ -236,7 +276,7 @@ export class SoloGame {
    * be sorted (IKI-54-R4).
    */
   chooseDuel(pick: DuelPick): SoloResult {
-    if (this.phase !== 'play') return refuse('WrongPhase');
+    if (!this.atTable) return refuse('WrongPhase');
     if (!this.duel || (pick !== 0 && pick !== 1)) return refuse('NoDuelOnTable');
     return this.next({ pick, history: remember(this.history, { id: null, adv: false, duel: true }) });
   }
@@ -271,7 +311,7 @@ export class SoloGame {
 
   /** Keeps the player's answer to the prompt card on the table as a card, and deals the next card (IKI-5-R3). */
   answerPrompt(text: string, chosen: readonly Circle[]): SoloResult {
-    if (this.phase !== 'play') return refuse('WrongPhase');
+    if (!this.atTable) return refuse('WrongPhase');
     const item = this.current;
     if (!item) return refuse('NoCardOnTable');
     if (item.kind !== 'prompt') return refuse('NotAPromptCard');
@@ -282,7 +322,7 @@ export class SoloGame {
 
   /** Keeps a card the player wrote. The card on the table stays where it is (IKI-5-R5, IKI-5-R6). */
   keepOwn(text: string, chosen: readonly Circle[]): SoloResult {
-    if (this.phase !== 'play') return refuse('WrongPhase');
+    if (!this.atTable) return refuse('WrongPhase');
     if (!validCircles(chosen)) return refuse('CircleInvalid');
     if (!CardText.isValid(text)) return refuse('TextInvalid');
     return this.store(text, 'own', chosen, false);
@@ -290,7 +330,7 @@ export class SoloGame {
 
   /** Discards the card on the table, or skips a prompt, and deals the next card (IKI-4-R5, IKI-5-R4). */
   discardCurrent(): SoloResult {
-    if (this.phase !== 'play') return refuse('WrongPhase');
+    if (!this.atTable) return refuse('WrongPhase');
     if (!this.current) return refuse('NoCardOnTable');
     if (this.look !== null) return this.next({ history: remember(this.history, { id: null, adv: false, look: this.look }), look: null, lookDone: true });
     return this.next({ ...this.dealt(), history: remember(this.history, this.entry(null, true)) });
@@ -298,7 +338,7 @@ export class SoloGame {
 
   /** Steps back from the most recent keep, discard or skip (IKI-6-R2). */
   undo(): SoloResult {
-    if (this.phase !== 'play') return refuse('WrongPhase');
+    if (!this.atTable) return refuse('WrongPhase');
     const last = this.history[this.history.length - 1];
     if (!last) return refuse('NothingToUndo');
     const history = this.history.slice(0, -1);
@@ -316,7 +356,7 @@ export class SoloGame {
 
   /** Picks the questions for a friend and asks for the device to be handed over (IKI-7-R1). */
   startFriendRound(random: RandomSource): SoloResult {
-    if (this.phase !== 'play') return refuse('WrongPhase');
+    if (!this.atTable) return refuse('WrongPhase');
     return this.next({ phase: 'handover', friendQueue: shuffle(friendPrompts, random).slice(0, friendRoundQuestions), pending: [] });
   }
 
@@ -397,6 +437,7 @@ export class SoloGame {
       ...(this.pick !== null ? { pick: this.pick } : {}),
       ...(this.look !== null ? { look: this.look } : {}),
       ...(this.lookDone ? { lookDone: true as const } : {}),
+      ...(this.voyage ? { voyage: this.voyage.toSnapshot() } : {}),
     };
   }
 
@@ -404,7 +445,7 @@ export class SoloGame {
   static restore(saved: unknown): SoloGame | null {
     try {
       if (!isRecord(saved) || saved.v !== 1) return null;
-      if (saved.mode !== 'quick' && saved.mode !== 'full') return null;
+      if (saved.mode !== 'quick' && saved.mode !== 'full' && saved.mode !== 'voyage') return null;
       if (!Array.isArray(saved.deck) || saved.deck.length === 0 || saved.deck.length > gameModes.full.total) return null;
       const deck = saved.deck.map(readDeckItem);
       if (!Number.isInteger(saved.pos) || (saved.pos as number) < 0 || (saved.pos as number) > deck.length) return null;
@@ -417,6 +458,17 @@ export class SoloGame {
       const ids = cards.map((c) => c.id);
       if (new Set(ids).size !== ids.length) return null;
       if (!Number.isInteger(saved.nextId) || (saved.nextId as number) <= Math.max(0, ...ids)) return null;
+
+      // A voyage has no table, so nothing of the table is read back: no history, friend round, duel or second look
+      // (IKI-62-R33). Without its voyage it is not a saved game (IKI-62-R32).
+      if (saved.mode === 'voyage') {
+        const voyage = Voyage.restore(saved.voyage, deck.filter((item) => item.kind === 'deck').map((item) => item.text));
+        if (!voyage) return null;
+        return new SoloGame({
+          mode: 'voyage', voyage, deck: Object.freeze(deck), position: 0, cards, nextId: saved.nextId as number,
+          phase: 'play', history: [], friendQueue: [], pending: [], pick: null, look: null, lookDone: false,
+        });
+      }
 
       // The history and the friend round are read leniently, as the prototype read them: what cannot be right is
       // dropped, and the phase falls back to the nearest one that can be right.
@@ -442,7 +494,7 @@ export class SoloGame {
       const look = position === deck.length && isDeckCardAt(deck, saved.look) ? (saved.look as number) : null;
 
       return new SoloGame({
-        pick, look, lookDone: look === null && saved.lookDone === true,
+        pick, look, lookDone: look === null && saved.lookDone === true, voyage: null,
         mode: saved.mode, deck: Object.freeze(deck), position: saved.pos as number, cards, nextId: saved.nextId as number,
         phase, history, friendQueue: inFriendTurn ? friendQueue : [], pending: phase === 'play' || phase === 'handover' ? [] : pending,
       });
@@ -453,10 +505,15 @@ export class SoloGame {
 
   private state(): State {
     return {
-      mode: this.mode, deck: this.deck, position: this.position, cards: this.cards, nextId: this.nextId,
+      mode: this.mode, voyage: this.voyage, deck: this.deck, position: this.position, cards: this.cards, nextId: this.nextId,
       phase: this.phase, history: this.history, friendQueue: this.friendQueue, pending: this.pending,
       pick: this.pick, look: this.look, lookDone: this.lookDone,
     };
+  }
+
+  /** Whether the game is at the table of Classic sort: not in a friend round, and not on a voyage (IKI-62-R33). */
+  private get atTable(): boolean {
+    return this.phase === 'play' && this.voyage === null;
   }
 
   /** The move past the card on the table: one place, or two when it was the chosen card of a duel (IKI-54-R5). */

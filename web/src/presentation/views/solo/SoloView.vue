@@ -20,17 +20,24 @@ import { refreshSoloGame } from '@/application/useCases/refreshSoloGame';
 import { startSoloGame } from '@/application/useCases/startSoloGame';
 import { undoLastCard } from '@/application/useCases/undoLastCard';
 import { maxSavedGameSize } from '@/application/queries/savedGame';
+import { cardsAboard, questionIdea, voyageView } from '@/application/queries/voyage';
+import { castOff, decideCard, letGo, putAshore, sailOn, setSail, takeAboard, takeBackAboard, undoDecision, writeCardAboard } from '@/application/useCases/voyage';
 import type { Circle } from '@/domain/shared/circle';
+import ArrivalScreen from './ArrivalScreen.vue';
+import CameBackScreen from './CameBackScreen.vue';
+import DockScreen from './DockScreen.vue';
 import FriendAnswerScreen from './FriendAnswerScreen.vue';
 import FriendPassScreen from './FriendPassScreen.vue';
 import FriendReviewScreen from './FriendReviewScreen.vue';
+import IslandScreen from './IslandScreen.vue';
 import SaveNotice from './SaveNotice.vue';
 import SortingScreen from './SortingScreen.vue';
 import StartScreen from './StartScreen.vue';
 
 // The solo game. It opens on the start screen (IKI-2-R1) and moves to the table when a game is started or
 // continued. Which screen is shown follows the game's phase, so a reload during a friend round comes back to the
-// same screen (IKI-7). The screens only show and ask; every change goes through a use case (IKI-30-R4).
+// same screen (IKI-7). A voyage is shown by its stage: the dock, an island, the card that came back or the arrival
+// (IKI-62). The screens only show and ask; every change goes through a use case (IKI-30-R4).
 const solo = useSoloStore();
 const app = useAppStore();
 const router = useRouter();
@@ -43,6 +50,11 @@ const playing = ref(useRoute().query.at === 'table' && solo.game !== null);
 const own = ref(false);
 
 const game = computed(() => solo.game);
+// What to show of a voyage, or null when the game is a Quick or a Full one.
+const voyage = computed(() => voyageView(solo.game));
+// A prompt shown at the dock as an idea for a card of the player's own. It is a moment on the screen, not a part
+// of the saved game (IKI-62-R6).
+const idea = ref<string | null>(null);
 const duel = computed(() => {
   const pair = solo.game?.duel;
   return pair ? ([pair[0].text, pair[1].text] as const) : null;
@@ -54,6 +66,12 @@ watch(() => solo.game, (now) => { if (now?.secondLookDue) offerSecondLook(); }, 
 function start(mode: 'quick' | 'full') {
   startSoloGame(mode);
   own.value = false;
+  playing.value = true;
+}
+function sail() {
+  setSail();
+  own.value = false;
+  idea.value = null;
   playing.value = true;
 }
 function keepOwn(text: string, circles: Circle[]) {
@@ -87,8 +105,17 @@ async function importGame(file: File) {
 
 <template>
   <SaveNotice />
-  <StartScreen v-if="!playing || !game" :saved-cards="game ? game.cards.length : null" :on-server="!app.demo" :import-error="importError"
-    @start="start" @continue="playing = true" @export="exportGame" @import="importGame" @how-to="router.push('/how-to-play#solo')" />
+  <StartScreen v-if="!playing || !game" :saved-cards="game ? game.cards.length : null" :aboard="cardsAboard(game)" :on-server="!app.demo" :import-error="importError"
+    @sail="sail" @start="start" @continue="playing = true" @export="exportGame" @import="importGame" @how-to="router.push('/how-to-play#solo')" />
+
+  <DockScreen v-else-if="voyage?.stage === 'dock'" :dock="voyage" :idea="idea" @take="(text) => takeAboard(text)" @ashore="(text) => putAshore(text)"
+    @write="(text) => writeCardAboard(text)" @idea="idea = questionIdea(idea)" @cast-off="castOff()" />
+
+  <IslandScreen v-else-if="voyage?.stage === 'island'" :island="voyage" @decide="(goesIn) => decideCard(goesIn)" @undo="undoDecision()" @sail-on="sailOn()" />
+
+  <CameBackScreen v-else-if="voyage?.stage === 'return'" :card="voyage.card" :circles="voyage.circles" @take="(circles) => takeBackAboard(circles)" @let-go="letGo()" />
+
+  <ArrivalScreen v-else-if="voyage?.stage === 'arrived'" :arrival="voyage" @explore="router.push('/solo/results')" />
 
   <SortingScreen v-else-if="game.phase === 'play'" :position="game.position" :total="game.total" :item="game.current" :kept-in="game.keptIn"
     :kept-cards="game.cards.length" :own="own" :can-undo="game.canUndo" :duel="duel" :second-look="game.secondLook !== null"

@@ -55,6 +55,14 @@ a { color: inherit; }
   .preview { zoom: 1; display: block; }
   .page { border: 0; }
 }
+/* A screen arrives with a short rise and a fade (IKI-63-R1). Only what arrives is animated: nothing waits for a
+   screen to leave, so the focus is on the new heading at once (IKI-63-R2). */
+main > section, main > .phase > section { animation: arrive var(--motion-slow) ease-out; }
+@keyframes arrive { from { opacity: 0; transform: translateY(var(--space-3)); } to { opacity: 1; transform: none; } }
+@media print {
+  main > section, main > .phase > section { animation: none; }
+}
+/* For a user who asked for reduced motion every change is shown at once (IKI-12-R6, IKI-63-R8). */
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

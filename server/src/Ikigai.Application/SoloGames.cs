@@ -17,10 +17,14 @@ public static class SoloGameCleaner
     public const int MaxHistory = 500;
     public const int MaxFriendItems = 20;
     public const int MaxDeckText = 200;
+    /// <summary>The most cards aboard a voyage: 12 at cast off, and the one that came back (IKI-62).</summary>
+    public const int MaxAboard = 13;
+    private const int LastIsland = 3;
 
     private static readonly string[] Circles = ["love", "good", "needs", "paid"];
     private static readonly string[] Sources = ["deck", "prompt", "own", "friend"];
     private static readonly string[] Phases = ["play", "handover", "friend", "handback", "review"];
+    private static readonly string[] Stages = ["dock", "island", "return", "arrived"];
 
     /// <summary>The cleaned game, or null when it is not a saved game at all.</summary>
     public static JsonObject? Clean(JsonElement raw)
@@ -28,7 +32,10 @@ public static class SoloGameCleaner
         if (raw.ValueKind != JsonValueKind.Object) return null;
         if (Whole(raw, "v") != 1) return null;
         var mode = Text(raw, "mode");
-        if (mode is not ("quick" or "full")) return null;
+        if (mode is not ("quick" or "full" or "voyage")) return null;
+        // A game of the mode voyage with no voyage is not a saved game (IKI-62-R32).
+        JsonElement voyage = default;
+        if (mode == "voyage" && (!raw.TryGetProperty("voyage", out voyage) || voyage.ValueKind != JsonValueKind.Object)) return null;
         if (!raw.TryGetProperty("deck", out var deckRaw) || deckRaw.ValueKind != JsonValueKind.Array || deckRaw.GetArrayLength() > MaxDeckItems) return null;
         if (!raw.TryGetProperty("cards", out var cardsRaw) || cardsRaw.ValueKind != JsonValueKind.Array || cardsRaw.GetArrayLength() > MaxCards) return null;
 
@@ -108,7 +115,43 @@ public static class SoloGameCleaner
         };
         AddMarks(game, raw, deck);
         if (IsTrue(raw, "lookDone")) game["lookDone"] = true;
+        if (mode == "voyage") game["voyage"] = CleanVoyage(voyage);
         return game;
+    }
+
+    /// <summary>
+    /// The voyage of a saved game, cleaned (IKI-62-R31): each card aboard has its text cleaned and cut and only known
+    /// circles, at most 13 cards are aboard, an unknown stage is the dock, and the island and the place are within
+    /// their limits. What is true of a voyage beyond that is put right by the client when the game is read back.
+    /// </summary>
+    private static JsonObject CleanVoyage(JsonElement raw)
+    {
+        var aboard = new JsonArray();
+        foreach (var item in List(raw, "aboard"))
+        {
+            if (aboard.Count == MaxAboard) break;
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            var text = Cut(Text(item, "text"));
+            if (text.Length == 0) continue;
+            var circles = item.TryGetProperty("circles", out var list) && list.ValueKind == JsonValueKind.Array
+                ? Circles.Where(known => list.EnumerateArray().Any(c => c.ValueKind == JsonValueKind.String && c.GetString() == known)).ToArray()
+                : [];
+            var card = new JsonObject { ["text"] = text };
+            if (IsTrue(item, "own")) card["own"] = true;
+            card["circles"] = new JsonArray(circles.Select(c => (JsonNode)c).ToArray());
+            aboard.Add(card);
+        }
+        var stage = Text(raw, "stage");
+        var cleaned = new JsonObject
+        {
+            ["stage"] = Stages.Contains(stage) ? stage : "dock",
+            ["island"] = Math.Clamp(Whole(raw, "island") ?? 0, 0, LastIsland),
+            ["at"] = Math.Clamp(Whole(raw, "at") ?? 0, 0, aboard.Count),
+            ["aboard"] = aboard,
+        };
+        var back = Cut(Text(raw, "back"));
+        if (back.Length > 0) cleaned["back"] = back;
+        return cleaned;
     }
 
     /// <summary>

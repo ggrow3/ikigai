@@ -10,11 +10,15 @@ const maxHistory = 500;
 const maxFriendItems = 20;
 const maxDeckText = 200;
 const maxCardText = 80;
+/** The most cards aboard a voyage: 12 at cast off, and the one that came back (IKI-62). */
+const maxAboard = 13;
+const lastIsland = 3;
 /** The largest file that is read as a saved game (IKI-11-R8). */
 export const maxSavedGameSize = 2_000_000;
 
 const sources = ['deck', 'prompt', 'own', 'friend'] as const;
 const phases = ['play', 'handover', 'friend', 'handback', 'review'] as const;
+const stages = ['dock', 'island', 'return', 'arrived'] as const;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const whole = (value: unknown): number | null => (typeof value === 'number' && Number.isSafeInteger(value) ? value : null);
@@ -29,7 +33,9 @@ function cut(text: unknown): string {
 /** The cleaned game, or null when it is not a saved game at all. */
 export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
   if (!isRecord(raw) || raw.v !== 1) return null;
-  if (raw.mode !== 'quick' && raw.mode !== 'full') return null;
+  if (raw.mode !== 'quick' && raw.mode !== 'full' && raw.mode !== 'voyage') return null;
+  // A game of the mode voyage with no voyage is not a saved game (IKI-62-R32).
+  if (raw.mode === 'voyage' && !isRecord(raw.voyage)) return null;
   if (!Array.isArray(raw.deck) || raw.deck.length > maxDeckItems) return null;
   if (!Array.isArray(raw.cards) || raw.cards.length > maxCards) return null;
 
@@ -94,5 +100,31 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
     ...pick(raw.pick),
     ...look(raw.look),
     ...(raw.lookDone === true ? { lookDone: true as const } : {}),
+    ...(raw.mode === 'voyage' ? { voyage: cleanVoyage(raw.voyage as Record<string, unknown>) } : {}),
+  };
+}
+
+/**
+ * The voyage of a saved game, cleaned (IKI-62-R31): each card aboard has its text cleaned and cut and only known
+ * circles, at most 13 cards are aboard, an unknown stage is the dock, and the island and the place are within their
+ * limits. What is true of a voyage beyond that is put right when the game is read back.
+ */
+function cleanVoyage(raw: Record<string, unknown>): NonNullable<SoloSnapshot['voyage']> {
+  const aboard: NonNullable<SoloSnapshot['voyage']>['aboard'] = [];
+  for (const item of list(raw.aboard)) {
+    if (aboard.length === maxAboard) break;
+    if (!isRecord(item)) continue;
+    const text = cut(item.text);
+    if (text.length === 0) continue;
+    const given = list(item.circles);
+    aboard.push({ text, ...(item.own === true ? { own: true as const } : {}), circles: circles.filter((circle) => given.includes(circle)) });
+  }
+  const back = cut(raw.back);
+  return {
+    stage: stages.find((known) => known === raw.stage) ?? 'dock',
+    island: Math.min(Math.max(whole(raw.island) ?? 0, 0), lastIsland),
+    at: Math.min(Math.max(whole(raw.at) ?? 0, 0), aboard.length),
+    aboard,
+    ...(back.length > 0 ? { back } : {}),
   };
 }

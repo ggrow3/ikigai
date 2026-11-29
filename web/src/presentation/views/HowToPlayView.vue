@@ -39,6 +39,7 @@ const parts = [
     <section id="solo" class="panel stack">
       <h2>{{ text.solo.title }}</h2>
       <p>{{ text.solo.idea }}</p>
+      <p>{{ text.solo.voyage }}</p>
       <ol>
         <li v-for="step in text.solo.steps(solo)" :key="step">{{ step }}</li>
       </ol>
