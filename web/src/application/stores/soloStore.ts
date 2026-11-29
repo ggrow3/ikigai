@@ -22,5 +22,10 @@ export const useSoloStore = defineStore('solo', () => {
   function bestPatience(turns: number | null) {
     patienceBest.value = turns;
   }
-  return { game, saveState, patienceBest, replace, saving, bestPatience };
+  /** The fewest doubts turned in a game of Sweep that was won, or null (IKI-59-R16). */
+  const sweepBest = ref<number | null>(null);
+  function bestSweep(doubtsTurned: number | null) {
+    sweepBest.value = doubtsTurned;
+  }
+  return { game, saveState, patienceBest, sweepBest, replace, saving, bestPatience, bestSweep };
 });

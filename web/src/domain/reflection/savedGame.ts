@@ -11,6 +11,9 @@ const maxFriendItems = 20;
 const maxDeckText = 200;
 const maxCardText = 80;
 const patienceCards = 20;
+const sweepTiles = 20;
+const sweepCards = 17;
+const sweepDoubts = 3;
 /** The largest file that is read as a saved game (IKI-11-R8). */
 export const maxSavedGameSize = 2_000_000;
 
@@ -30,7 +33,7 @@ function cut(text: unknown): string {
 /** The cleaned game, or null when it is not a saved game at all. */
 export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
   if (!isRecord(raw) || raw.v !== 1) return null;
-  if (raw.mode !== 'quick' && raw.mode !== 'full' && raw.mode !== 'patience') return null;
+  if (raw.mode !== 'quick' && raw.mode !== 'full' && raw.mode !== 'patience' && raw.mode !== 'sweep') return null;
   if (!Array.isArray(raw.deck) || raw.deck.length > maxDeckItems) return null;
   if (!Array.isArray(raw.cards) || raw.cards.length > maxCards) return null;
 
@@ -43,6 +46,19 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
   }
   // A game of Patience is 20 deck cards and nothing else (IKI-58-R2).
   if (raw.mode === 'patience' && (deck.length !== patienceCards || deck.some((item) => item.kind !== 'deck'))) return null;
+
+  // A game of Sweep is 17 deck cards with 3 doubts on its 20 tiles, or nothing yet (IKI-59-R3). Its marks are lists
+  // of tiles: each tile once, and a doubt that was turned is one of the doubts.
+  const tilesIn = (value: unknown) => [...new Set(list(value).filter((tile): tile is number => whole(tile) !== null && (tile as number) >= 0 && (tile as number) < sweepTiles))];
+  const sweep = raw.mode === 'sweep';
+  const doubts = sweep ? tilesIn(raw.doubts) : [];
+  if (sweep && deck.length > 0
+    && (deck.length !== sweepCards || deck.some((item) => item.kind !== 'deck') || doubts.length !== sweepDoubts || list(raw.doubts).length !== sweepDoubts)) return null;
+  const hit = tilesIn(raw.hit).filter((tile) => doubts.includes(tile));
+  const flags = sweep ? tilesIn(raw.flags) : [];
+  const sweepMarks = sweep ? {
+    ...(deck.length > 0 ? { doubts } : {}), ...(deck.length > 0 && hit.length > 0 ? { hit } : {}), ...(flags.length > 0 ? { flags } : {}),
+  } : {};
 
   // Cards: text cleaned and cut, unknown circles removed, cards with no text or no circle dropped, unknown sources
   // set to "own". A card whose id cannot be right is given the next free one.
@@ -104,5 +120,6 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
     ...(raw.lookDone === true ? { lookDone: true as const } : {}),
     ...placed('table', raw.table),
     ...(raw.gaveUp === true ? { gaveUp: true as const } : {}),
+    ...sweepMarks,
   };
 }

@@ -19,6 +19,8 @@ import { keepOwnCard } from '@/application/useCases/keepOwnCard';
 import { loadSoloGame } from '@/application/useCases/loadSoloGame';
 import { refreshSoloGame } from '@/application/useCases/refreshSoloGame';
 import { startSoloGame } from '@/application/useCases/startSoloGame';
+import { decideSweepCard, flagSweepTile, loadSweepBest, startSweepGame, turnSweepTile } from '@/application/useCases/sweep';
+import { sweepColumns } from '@/application/queries/sweep';
 import { undoLastCard } from '@/application/useCases/undoLastCard';
 import { maxSavedGameSize } from '@/application/queries/savedGame';
 import type { Circle } from '@/domain/shared/circle';
@@ -29,6 +31,7 @@ import PatienceScreen from './PatienceScreen.vue';
 import SaveNotice from './SaveNotice.vue';
 import SortingScreen from './SortingScreen.vue';
 import StartScreen from './StartScreen.vue';
+import SweepScreen from './SweepScreen.vue';
 
 // The solo game. It opens on the start screen (IKI-2-R1) and moves to the table when a game is started or
 // continued. Which screen is shown follows the game's phase, so a reload during a friend round comes back to the
@@ -39,6 +42,7 @@ loadSoloGame();
 // The game saved on the server is asked for too. What the browser has is shown meanwhile (IKI-11-R3).
 void refreshSoloGame();
 loadPatienceBest();
+loadSweepBest();
 // Coming back from the results goes straight to the table.
 const playing = ref(useRoute().query.at === 'table' && solo.game !== null);
 // Writing an own card is a moment on the screen, not a part of the saved game (IKI-5-R5).
@@ -53,8 +57,9 @@ const duel = computed(() => {
 // (IKI-54-R7). The game says when it is due; this asks for it at once, so that the finished card is not seen first.
 watch(() => solo.game, (now) => { if (now?.secondLookDue) offerSecondLook(); }, { immediate: true, flush: 'sync' });
 
-function start(mode: 'quick' | 'full' | 'patience') {
-  if (mode === 'patience') startPatienceGame();
+function start(mode: 'quick' | 'full' | 'patience' | 'sweep') {
+  if (mode === 'sweep') startSweepGame();
+  else if (mode === 'patience') startPatienceGame();
   else startSoloGame(mode);
   own.value = false;
   playing.value = true;
@@ -90,13 +95,18 @@ async function importGame(file: File) {
 
 <template>
   <SaveNotice />
-  <StartScreen v-if="!playing || !game" :saved-cards="game ? game.cards.length : null" :on-server="!app.demo" :import-error="importError" :patience-best="solo.patienceBest"
+  <StartScreen v-if="!playing || !game" :saved-cards="game ? game.cards.length : null" :on-server="!app.demo" :import-error="importError" :patience-best="solo.patienceBest" :sweep-best="solo.sweepBest"
     @start="start" @continue="playing = true" @export="exportGame" @import="importGame" />
 
   <!-- A game of Patience has a table of its own (IKI-58). -->
   <PatienceScreen v-else-if="game.patience" :view="game.patience" :item="game.current" :kept-cards="game.cards.length" :can-undo="game.canUndo"
     @take="(place) => takePatienceCard(place)" @put-back="putPatienceCardBack()" @keep="(circles) => keepPatienceCard(circles)" @discard="discardCard()"
     @undo="undoLastCard()" @give-up="giveUpPatience()" @again="start('patience')" />
+
+  <!-- So has a game of Sweep (IKI-59). -->
+  <SweepScreen v-else-if="game.sweep" :view="game.sweep" :item="game.current" :columns="sweepColumns"
+    @turn="(tile) => turnSweepTile(tile)" @flag="(tile) => flagSweepTile(tile)" @keep="(circles) => decideSweepCard(circles)" @discard="decideSweepCard(null)"
+    @again="start('sweep')" />
 
   <SortingScreen v-else-if="game.phase === 'play'" :position="game.position" :total="game.total" :item="game.current" :kept-in="game.keptIn"
     :kept-cards="game.cards.length" :own="own" :can-undo="game.canUndo" :duel="duel" :second-look="game.secondLook !== null"
