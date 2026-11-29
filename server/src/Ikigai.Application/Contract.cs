@@ -12,7 +12,7 @@ public sealed record CommandResult(bool Ok, string? ErrorCode = null, string? Me
 /// <summary>The answer to CreateRoom and JoinRoom, which also say which room the caller is now in.</summary>
 public sealed record RoomResult(bool Ok, string? RoomCode = null, string? ErrorCode = null, string? Message = null);
 
-public sealed record SettingsDto(int WritingMinutes, int BuildingMinutes, int VotingSeconds, int ChoicePercent, bool ShowAuthors, bool Introductions = false);
+public sealed record SettingsDto(int WritingMinutes, int BuildingMinutes, int VotingSeconds, int ChoicePercent, bool ShowAuthors, bool Introductions = false, bool AntiIkigai = false);
 
 // Introductions (IKI-57). Kind is "biographical" or "interpersonal". Answered is a count, never a text (IKI-57-R8).
 public sealed record QuestionDto(string QuestionId, string Kind, string Text);
@@ -28,16 +28,17 @@ public sealed record IntroductionDto(QuestionDto[] Questions, AnsweredDto[] Answ
 
 public sealed record PlayerSummary(string PlayerId, string DisplayName, int Seat, bool Connected, bool Ready, bool Spectator, int Score);
 
-public sealed record SlotDto(string SlotId, string SubjectId, string Circle, string Text);
+/// <summary>Anti says the slot asks the opposite question for its circle (IKI-60-R4).</summary>
+public sealed record SlotDto(string SlotId, string SubjectId, string Circle, string Text, bool Anti = false);
 
 /// <summary>
 /// A card. AuthorId is empty in every message before Reveal, and after it where authors are not shown (IKI-25-R3).
 /// In the Duo variant it is always given, since each player knows who wrote their cards (IKI-40-R7).
 /// </summary>
-public record CardDto(string CardId, string Text, string SuggestedCircle, string[] Circles, string AuthorId);
+public record CardDto(string CardId, string Text, string SuggestedCircle, string[] Circles, string AuthorId, bool Anti = false);
 
-public sealed record RevealedCardDto(string CardId, string Text, string SuggestedCircle, string[] Circles, string AuthorId, int FunniestVotes, int AccurateVotes)
-    : CardDto(CardId, Text, SuggestedCircle, Circles, AuthorId);
+public sealed record RevealedCardDto(string CardId, string Text, string SuggestedCircle, string[] Circles, string AuthorId, int FunniestVotes, int AccurateVotes, bool Anti = false)
+    : CardDto(CardId, Text, SuggestedCircle, Circles, AuthorId, Anti);
 
 public sealed record BoardDto(string SubjectId, RevealedCardDto[] Cards, bool Submitted);
 

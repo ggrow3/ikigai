@@ -32,6 +32,8 @@ export interface Settings {
   showAuthors: boolean;
   /** Whether players answer the introduction questions in the lobby. Left out means off (IKI-57-R1). */
   introductions?: boolean;
+  /** Whether half of the cards written are anti cards. Left out, it is off (IKI-60-R1). */
+  antiIkigai?: boolean;
 }
 
 /** The most characters an introduction answer may have (IKI-57-R6). */
@@ -86,6 +88,8 @@ export interface SlotDto {
   subjectId: string;
   circle: Circle;
   text: string;
+  /** The slot asks the opposite question for its circle (IKI-60-R4). */
+  anti?: boolean;
 }
 
 export interface CardDto {
@@ -96,6 +100,8 @@ export interface CardDto {
   circles: Circle[];
   /** Empty in every message before Reveal, and after it where authors are not shown (IKI-25-R3). */
   authorId: string;
+  /** An anti card: its circles are anti circles, and it belongs to its subject's anti board (IKI-60-R5, IKI-60-R7). */
+  anti?: boolean;
 }
 
 export interface BoardDto {

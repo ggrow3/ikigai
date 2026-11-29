@@ -16,7 +16,7 @@ import { CardText } from '@/domain/shared/cardText';
 import { circles as circleOrder, isCircle, type Circle } from '@/domain/shared/circle';
 import type { RandomSource } from '@/domain/shared/randomSource';
 import { sampleAnswers, sampleQuestions } from './sampleIntroductions';
-import { sampleNames, sampleTexts } from './sampleTexts';
+import { sampleAntiTexts, sampleNames, sampleTexts } from './sampleTexts';
 
 /** Runs something later. The real one uses the browser's timers; tests move time by hand. */
 export interface Scheduler {
@@ -33,7 +33,7 @@ export interface DemoOptions {
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type Unversioned = DistributiveOmit<RoomEvent, 'version'>;
 interface Slot extends SlotDto { authorId: string }
-interface MatchCard { cardId: string; authorId: string; subjectId: string; text: string; suggestedCircle: Circle; circles: Circle[] }
+interface MatchCard { cardId: string; authorId: string; subjectId: string; text: string; suggestedCircle: Circle; circles: Circle[]; anti?: boolean }
 
 interface Room {
   code: string;
@@ -140,7 +140,8 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     return this.command('Lobby', true, (room) => {
       const within = (Object.keys(settingsLimits) as (keyof typeof settingsLimits)[]).every((key) =>
         Number.isInteger(settings[key]) && settings[key] >= settingsLimits[key].min && settings[key] <= settingsLimits[key].max);
-      if (!within || typeof settings.showAuthors !== 'boolean' || !['boolean', 'undefined'].includes(typeof settings.introductions)) return 'WrongPhase';
+      if (!within || typeof settings.showAuthors !== 'boolean' || !['boolean', 'undefined'].includes(typeof settings.introductions)
+        || !['boolean', 'undefined'].includes(typeof settings.antiIkigai)) return 'WrongPhase';
       room.settings = { ...settings };
       this.send({ type: 'SettingsChanged', settings: { ...room.settings } });
       if (!settings.introductions) return null;
@@ -305,7 +306,7 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
       this.beginWriting();
     } else if (phase === 'Writing') {
       this.botsActNow();
-      for (const slot of room.slots.filter((s) => s.authorId === viewer && s.text === '')) slot.text = this.sampleText(slot.circle);
+      for (const slot of room.slots.filter((s) => s.authorId === viewer && s.text === '')) slot.text = this.sampleText(slot.circle, slot.anti);
       this.beginBuilding();
     } else if (phase === 'Building') {
       this.botsActNow();
@@ -333,6 +334,8 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     room.slots = room.players.flatMap((author) => room.players.filter((p) => p !== author).flatMap((subject) =>
       Array.from({ length: perSubject }, (_, index): Slot => ({
         slotId: this.id('s'), authorId: author.playerId, subjectId: subject.playerId, text: '', circle: circleOrder[(author.seat + subject.seat + index) % 4]!,
+        // With Anti-ikigai on, the last half of an author's slots about a subject are anti slots (IKI-60-R3).
+        ...(room.settings.antiIkigai && index >= perSubject - Math.floor(perSubject / 2) ? { anti: true } : {}),
       }))));
     room.phase = 'Writing';
     this.setDeadline(room.settings.writingMinutes * 60, () => this.beginBuilding());
@@ -344,7 +347,7 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     for (const bot of this.bots())
       this.botActs([
         ...room.slots.filter((s) => s.authorId === bot.playerId).map((slot) => () => {
-          slot.text = this.sampleText(slot.circle);
+          slot.text = this.sampleText(slot.circle, slot.anti);
           this.sendProgress([bot.playerId]);
         }),
         () => {
@@ -360,7 +363,7 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     this.stopEverything();
     // Every slot with text becomes a card; each hand is dealt in a random order (IKI-19-R8, IKI-20-R1).
     room.cards = this.shuffled(room.slots.filter((s) => s.text !== '')).map((slot): MatchCard => ({
-      cardId: this.id('c'), authorId: slot.authorId, subjectId: slot.subjectId, text: slot.text, suggestedCircle: slot.circle, circles: [],
+      cardId: this.id('c'), authorId: slot.authorId, subjectId: slot.subjectId, text: slot.text, suggestedCircle: slot.circle, circles: [], ...(slot.anti ? { anti: true } : {}),
     }));
     room.phase = 'Building';
     room.ready.clear();
@@ -552,12 +555,12 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
   }
 
   private slotsOf(authorId: string): SlotDto[] {
-    return this.room!.slots.filter((s) => s.authorId === authorId).map(({ slotId, subjectId, circle, text }) => ({ slotId, subjectId, circle, text }));
+    return this.room!.slots.filter((s) => s.authorId === authorId).map(({ slotId, subjectId, circle, text, anti }) => ({ slotId, subjectId, circle, text, ...(anti ? { anti: true } : {}) }));
   }
 
   /** The author is sent only at Reveal and after, and only where authors are shown (IKI-25-R3). */
   private cardDto(card: MatchCard, withAuthor: boolean): CardDto {
-    return { cardId: card.cardId, text: card.text, suggestedCircle: card.suggestedCircle, circles: [...card.circles], authorId: withAuthor ? card.authorId : '' };
+    return { cardId: card.cardId, text: card.text, suggestedCircle: card.suggestedCircle, circles: [...card.circles], authorId: withAuthor ? card.authorId : '', ...(card.anti ? { anti: true } : {}) };
   }
 
   private votingBoard(): VotingBoardDto {
@@ -676,8 +679,8 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     return circleOrder.filter((c) => c === card.suggestedCircle || this.options.random.next() < 0.3);
   }
 
-  private sampleText(circle: Circle): string {
-    const texts = sampleTexts[circle];
+  private sampleText(circle: Circle, anti = false): string {
+    const texts = (anti ? sampleAntiTexts : sampleTexts)[circle];
     return texts[this.pick(texts.length)]!;
   }
 

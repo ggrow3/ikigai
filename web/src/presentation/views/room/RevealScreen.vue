@@ -15,9 +15,15 @@ const props = defineProps<{ room: RoomView }>();
 const emit = defineEmits<{ next: []; removeCard: [cardId: string]; pause: [paused: boolean] }>();
 
 const text = messages.room.reveal;
-const cards = computed(() => (props.room.reveal?.cards ?? []).map((card) => ({ ...card, region: regionOf(card.circles)! })).filter((card) => card.region));
+const anti = messages.room.anti;
+const every = computed(() => (props.room.reveal?.cards ?? []).map((card) => ({ ...card, region: regionOf(card.circles)! })).filter((card) => card.region));
+// The anti cards make a second diagram, beside the first (IKI-60-R11).
+const cards = computed(() => every.value.filter((card) => !card.anti));
+const antiCards = computed(() => every.value.filter((card) => card.anti));
+const antiSelected = ref<string | null>(null);
+const antiShown = computed(() => (antiSelected.value ? antiCards.value.filter((card) => card.region.key === antiSelected.value) : antiCards.value));
 const selected = ref<string | null>(null);
-watch(() => props.room.reveal?.subjectId, () => (selected.value = null));
+watch(() => props.room.reveal?.subjectId, () => (selected.value = antiSelected.value = null));
 const shown = computed(() => (selected.value ? cards.value.filter((card) => card.region.key === selected.value) : cards.value));
 const last = computed(() => props.room.reveal?.boardNumber === props.room.reveal?.boardCount);
 const timed = computed(() => props.room.variant === 'LargeGroup');
@@ -33,7 +39,7 @@ const timed = computed(() => props.room.variant === 'LargeGroup');
       <CountdownTimer v-if="timed && !room.revealPaused" :deadline="room.deadline" />
     </div>
 
-    <p v-if="cards.length === 0" class="panel">{{ text.noCards(room.nameOf(room.reveal.subjectId)) }}</p>
+    <p v-if="every.length === 0" class="panel">{{ text.noCards(room.nameOf(room.reveal.subjectId)) }}</p>
     <div v-else class="columns">
       <IkigaiDiagram :cards="cards" :selected="selected" @select="selected = selected === $event ? null : $event" />
       <div class="panel" aria-live="polite">
@@ -51,6 +57,27 @@ const timed = computed(() => props.room.variant === 'LargeGroup');
         </ul>
       </div>
     </div>
+
+    <template v-if="antiCards.length > 0">
+      <h2 class="anti-title">{{ anti.title(room.nameOf(room.reveal.subjectId)) }}</h2>
+      <div class="columns anti-board">
+        <IkigaiDiagram :cards="antiCards" :selected="antiSelected" :labels="anti.diagram" @select="antiSelected = antiSelected === $event ? null : $event" />
+        <div class="panel" aria-live="polite">
+          <h3>{{ antiSelected ? anti.regionName(antiSelected, regionOf(antiSelected.split('+') as never)?.name ?? '') : anti.cardsTitle }}</h3>
+          <p v-if="antiShown.length === 0" class="muted">{{ messages.solo.results.noCards }}</p>
+          <ul class="plain list">
+            <li v-for="card in antiShown" :key="card.cardId">
+              <p class="words">{{ card.text }}</p>
+              <p class="small where"><RegionDots :circles="card.circles" />{{ anti.regionName(card.region.key, card.region.name) }}</p>
+              <p class="small muted">
+                {{ text.votes(card.funniestVotes, card.accurateVotes) }}<template v-if="card.authorId"> · {{ text.by(room.nameOf(card.authorId)) }}</template>
+              </p>
+              <AppButton v-if="room.isHost" :aria-label="messages.room.voting.removeFor(card.text)" @click="emit('removeCard', card.cardId)">{{ messages.room.voting.remove }}</AppButton>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </template>
 
     <div class="actions">
       <AppButton v-if="room.isHost" kind="primary" @click="emit('next')">{{ last ? text.scores : text.next }}</AppButton>

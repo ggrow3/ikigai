@@ -8,7 +8,8 @@ import { circleTokens, cssName } from '../tokens/tokens';
 const chosen = defineModel<Circle[]>({ required: true });
 // With shortcuts, each switch shows the key that works it: 1 to 4 (IKI-12-R1).
 // A circle named in `full` has no place left: its switch cannot be turned on, and says so in words (IKI-58-R8).
-defineProps<{ legend: string; shortcuts?: boolean; disabled?: boolean; full?: readonly Circle[] }>();
+// `names` gives the circles other names, as the anti circles have (IKI-60-R6).
+defineProps<{ legend: string; shortcuts?: boolean; disabled?: boolean; full?: readonly Circle[]; names?: Readonly<Record<Circle, string>> }>();
 
 const all = Object.keys(circleTokens) as Circle[];
 
@@ -28,7 +29,7 @@ const colours = (circle: Circle) => ({
     <div class="grid">
       <button v-for="(circle, index) in all" :key="circle" type="button" class="toggle" :style="colours(circle)" :aria-pressed="chosen.includes(circle)" :disabled="disabled || (full?.includes(circle) && !chosen.includes(circle))" @click="toggle(circle)">
         <span class="dot" aria-hidden="true"></span>
-        <span class="name">{{ messages.circles[circle] }}<span v-if="full?.includes(circle)" class="is-full"> · {{ messages.solo.patience.full }}</span></span>
+        <span class="name">{{ names?.[circle] ?? messages.circles[circle] }}<span v-if="full?.includes(circle)" class="is-full"> · {{ messages.solo.patience.full }}</span></span>
         <span class="tick" aria-hidden="true">✓</span>
         <kbd v-if="shortcuts" aria-hidden="true">{{ index + 1 }}</kbd>
       </button>

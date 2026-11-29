@@ -96,6 +96,9 @@ export class RoomView {
     return allocationFor(this.playing.length, this.rules);
   }
 
+  /** Whether half of the cards written in this room are anti cards (IKI-60-R1). */
+  get antiIkigaiOn(): boolean { return this.state.settings.antiIkigai ?? false; }
+
   /** The variant of the match being played, or null in the lobby (IKI-40-R1). */
   get variant(): Variant | null { return this.state.variant ?? null; }
 

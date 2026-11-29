@@ -22,13 +22,13 @@ public sealed class Match
     /// `ring` is the order in which the players of a large group sit for writing: each writes about the next four.
     /// It is shuffled when the match starts, so that joining order does not decide it (IKI-40-R11).
     /// </summary>
-    internal Match(IReadOnlyList<SeatedPlayer> players, Variant variant, IRuleSet rules, IReadOnlyList<PlayerId>? ring = null)
+    internal Match(IReadOnlyList<SeatedPlayer> players, Variant variant, IRuleSet rules, IReadOnlyList<PlayerId>? ring = null, bool antiIkigai = false)
     {
         Players = players.OrderBy(p => p.Seat).ToList();
         Variant = variant;
         Rules = rules;
         var order = ring ?? Players.Select(p => p.Id).ToList();
-        _slots = SlotAllocator.Allocate(order.Select((id, index) => (id, index)).ToList(), variant, rules);
+        _slots = SlotAllocator.Allocate(order.Select((id, index) => (id, index)).ToList(), variant, rules, antiIkigai);
     }
 
     /// <summary>Reads a match back from what was written down. A player who still has a seat is the room's own object.</summary>
@@ -37,10 +37,10 @@ public sealed class Match
         Players = state.Players.Select(p => seated(new PlayerId(p.Id)) ?? Room.PlayerFrom(p)).ToList();
         Variant = state.Variant;
         Rules = rules;
-        _slots = state.Slots.Select(s => new WritingSlot(s.Id, new PlayerId(s.Author), new PlayerId(s.Subject), s.Circle) { Text = s.Text }).ToList();
+        _slots = state.Slots.Select(s => new WritingSlot(s.Id, new PlayerId(s.Author), new PlayerId(s.Subject), s.Circle) { Text = s.Text, Anti = s.Anti }).ToList();
         foreach (var saved in state.Cards)
         {
-            var card = new MatchCard(saved.Id, new PlayerId(saved.Author), new PlayerId(saved.Subject), saved.SuggestedCircle, CardText.Create(saved.Text));
+            var card = new MatchCard(saved.Id, new PlayerId(saved.Author), new PlayerId(saved.Subject), saved.SuggestedCircle, CardText.Create(saved.Text)) { Anti = saved.Anti };
             if (saved.Circles is { Count: > 0 }) card.Place(CircleSet.Of(saved.Circles));
             if (saved.Removed) card.Remove();
             _cards.Add(card);
@@ -57,8 +57,8 @@ public sealed class Match
     internal MatchState ToState() => new(
         Variant,
         Players.Select(Room.StateOf).ToList(),
-        _slots.Select(s => new SlotState(s.Id, s.Author.Value, s.Subject.Value, s.Circle, s.Text)).ToList(),
-        _cards.Select(c => new CardState(c.Id, c.Author.Value, c.Subject.Value, c.SuggestedCircle, c.Text.Value, c.Circles?.Circles.ToList(), c.Removed)).ToList(),
+        _slots.Select(s => new SlotState(s.Id, s.Author.Value, s.Subject.Value, s.Circle, s.Text, s.Anti)).ToList(),
+        _cards.Select(c => new CardState(c.Id, c.Author.Value, c.Subject.Value, c.SuggestedCircle, c.Text.Value, c.Circles?.Circles.ToList(), c.Removed, c.Anti)).ToList(),
         _boards.Select(b => new BoardState(b.Subject.Value, b.ChoiceLimit, b.Submitted, b.Skipped)).ToList(),
         _votes.Select(v => new VoteState(v.Voter.Value, v.Subject.Value, v.Category, v.Card)).ToList(),
         _votingOrder.Select(id => id.Value).ToList(),
@@ -172,7 +172,7 @@ public sealed class Match
             (written[i], written[j]) = (written[j], written[i]);
         }
         foreach (var slot in written)
-            _cards.Add(new MatchCard($"c{_cards.Count + 1}", slot.Author, slot.Subject, slot.Circle, CardText.Create(slot.Text)));
+            _cards.Add(new MatchCard($"c{_cards.Count + 1}", slot.Author, slot.Subject, slot.Circle, CardText.Create(slot.Text)) { Anti = slot.Anti });
         foreach (var player in Players)
         {
             var hand = HandOf(player.Id).Count;

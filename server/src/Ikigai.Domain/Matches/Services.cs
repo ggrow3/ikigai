@@ -20,7 +20,8 @@ public static class SlotAllocator
     /// modulo 4, so that every subject is offered a near-even spread of circles (IKI-19-R2). Seats here are the
     /// players' places in seat order, counted from 0.
     /// </summary>
-    public static List<WritingSlot> Allocate(IReadOnlyList<(PlayerId Player, int Seat)> players, Variant variant, IRuleSet? rules = null)
+    /// <remarks>With anti-ikigai, the last half, rounded down, of an author's slots about a subject are anti slots (IKI-60-R3).</remarks>
+    public static List<WritingSlot> Allocate(IReadOnlyList<(PlayerId Player, int Seat)> players, Variant variant, IRuleSet? rules = null, bool antiIkigai = false)
     {
         var ordered = players.OrderBy(p => p.Seat).Select(p => p.Player).ToList();
         var row = (rules ?? ShippedRules.Standard).RowFor(ordered.Count)
@@ -30,7 +31,10 @@ public static class SlotAllocator
         {
             foreach (var subject in SubjectsOf(author, ordered.Count, variant, row.AuthorsPerSubject))
                 for (var index = 0; index < row.SlotsPerSubject; index++)
-                    slots.Add(new WritingSlot($"s{slots.Count + 1}", ordered[author], ordered[subject], Order[(author + subject + index) % Order.Length]));
+                    slots.Add(new WritingSlot($"s{slots.Count + 1}", ordered[author], ordered[subject], Order[(author + subject + index) % Order.Length])
+                    {
+                        Anti = antiIkigai && index >= row.SlotsPerSubject - row.SlotsPerSubject / 2,
+                    });
         }
         return slots;
     }

@@ -16,6 +16,7 @@ const props = defineProps<{ room: RoomView }>();
 const emit = defineEmits<{ save: [slotId: string, text: string]; ready: [ready: boolean] }>();
 
 const text = messages.room.writing;
+const anti = messages.room.anti;
 const base = useId();
 const drafts = reactive<Record<string, string>>(
   Object.fromEntries(props.room.slotsBySubject.flatMap((group) => group.slots.map((slot) => [slot.slotId, slot.text]))));
@@ -64,8 +65,12 @@ onBeforeUnmount(() => [...waiting.keys()].forEach(send));
             <p v-else class="muted">{{ text.noIntroduction(group.subject.displayName) }}</p>
           </template>
           <div v-for="slot in group.slots" :key="slot.slotId" class="slot">
-            <CircleBadge :circle="slot.circle" />
-            <label class="label" :for="`${base}-${slot.slotId}`">{{ text.questions[slot.circle](group.subject.displayName) }}</label>
+            <!-- An anti slot asks the opposite question for its circle, and says so in words (IKI-60-R4). -->
+            <span class="which">
+              <CircleBadge :circle="slot.circle" :label="slot.anti ? anti.circles[slot.circle] : undefined" />
+              <span v-if="slot.anti" class="anti">{{ anti.tag }}</span>
+            </span>
+            <label class="label" :for="`${base}-${slot.slotId}`">{{ (slot.anti ? anti.questions : text.questions)[slot.circle](group.subject.displayName) }}</label>
             <input :id="`${base}-${slot.slotId}`" v-model="drafts[slot.slotId]" class="field" type="text" autocomplete="off" :maxlength="cardTextMax"
               :placeholder="text.placeholder" @input="typed(slot.slotId)" @blur="send(slot.slotId)" />
           </div>
@@ -90,6 +95,9 @@ fieldset { margin: 0; min-width: 0; }
 legend { font-weight: 700; font-size: var(--type-card); padding: 0 var(--space-2); }
 .slot { display: grid; gap: var(--space-2); justify-items: start; }
 .slot .label { margin: 0; }
+.which { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.anti { font-size: var(--type-small); font-weight: 700; text-transform: uppercase; letter-spacing: var(--type-tracking); border: var(--border-thick) solid var(--colour-ink);
+  border-radius: var(--radius-pill); padding: 0 var(--space-2); }
 .introduction { border: var(--border-thin) solid var(--colour-line); border-radius: var(--radius-control); padding: var(--space-3); display: grid; gap: var(--space-2); }
 .introduction h2 { font-size: var(--type-small); text-transform: uppercase; letter-spacing: var(--type-tracking); color: var(--colour-muted); margin: 0; }
 .introduction dl { margin: 0; display: grid; gap: var(--space-2); }

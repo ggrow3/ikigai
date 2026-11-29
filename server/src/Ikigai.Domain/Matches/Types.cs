@@ -112,7 +112,8 @@ public sealed record DisplayName
 
 /// <summary>The settings a host can change in the lobby. Their starting values and their limits are in the rule set (IKI-14, IKI-50).</summary>
 /// <summary>Introductions is whether players answer the introduction questions in the lobby; it starts off (IKI-57-R1).</summary>
-public sealed record MatchSettings(int WritingSeconds, int BuildingSeconds, int VotingSeconds, int ChoicePercent, bool ShowAuthors, bool Introductions = false)
+/// <summary>AntiIkigai is whether half of the cards written are anti cards; it starts off (IKI-60-R1).</summary>
+public sealed record MatchSettings(int WritingSeconds, int BuildingSeconds, int VotingSeconds, int ChoicePercent, bool ShowAuthors, bool Introductions = false, bool AntiIkigai = false)
 {
     /// <summary>The settings of the standard rule set.</summary>
     public static MatchSettings Default => ShippedRules.Standard.DefaultSettings;
@@ -144,6 +145,9 @@ public sealed class WritingSlot(string id, PlayerId author, PlayerId subject, Ci
 
     /// <summary>What the author has written so far, cleaned. Empty until they write something.</summary>
     public string Text { get; internal set; } = "";
+
+    /// <summary>The slot asks the opposite question for its circle, and its card will be an anti card (IKI-60-R3).</summary>
+    public bool Anti { get; init; }
 }
 
 /// <summary>A card in a match: who wrote it, who it is about, and where its subject placed it.</summary>
@@ -155,7 +159,10 @@ public sealed class MatchCard(string id, PlayerId author, PlayerId subject, Circ
     public Circle SuggestedCircle { get; } = suggestedCircle;
     public CardText Text { get; } = text;
 
-    /// <summary>The circles its subject placed it in, or null while it is not chosen.</summary>
+    /// <summary>The card answers the opposite question for its circle, and belongs to its subject's anti board (IKI-60-R5, IKI-60-R7).</summary>
+    public bool Anti { get; init; }
+
+    /// <summary>The circles its subject placed it in, or null while it is not chosen. For an anti card they are its anti circles.</summary>
     public CircleSet? Circles { get; private set; }
 
     /// <summary>Removed by the host: it neither shows nor scores (IKI-25-R8).</summary>
@@ -230,8 +237,8 @@ public sealed record IntroductionAnswerSaved(PlayerId Player) : DomainEvent;
 // A room written down whole, as plain data (IKI-34-R8). The store keeps this and nothing else; Room.Restore reads
 // it back. These types hold no rule.
 public sealed record PlayerState(string Id, string Name, int Seat, bool Connected, bool Ready, bool Spectator, DateTimeOffset? DisconnectedAt);
-public sealed record SlotState(string Id, string Author, string Subject, Circle Circle, string Text);
-public sealed record CardState(string Id, string Author, string Subject, Circle SuggestedCircle, string Text, IReadOnlyList<Circle>? Circles, bool Removed);
+public sealed record SlotState(string Id, string Author, string Subject, Circle Circle, string Text, bool Anti = false);
+public sealed record CardState(string Id, string Author, string Subject, Circle SuggestedCircle, string Text, IReadOnlyList<Circle>? Circles, bool Removed, bool Anti = false);
 public sealed record BoardState(string Subject, int ChoiceLimit, bool Submitted, bool Skipped = false);
 public sealed record VoteState(string Voter, string Subject, VoteCategory Category, string Card);
 public sealed record MatchState(

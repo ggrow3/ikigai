@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue';
+import { diagramShape } from '@/application/queries/soloResults';
+import type { Circle } from '@/domain/shared/circle';
 import { messages } from '../../i18n/messages.en';
 import { circleTokens, cssName } from '../../tokens/tokens';
 
@@ -11,7 +13,9 @@ const props = defineProps<{ savedCards: number | null; onServer?: boolean; impor
 const emit = defineEmits<{ start: [mode: 'quick' | 'full' | 'patience']; continue: []; export: []; import: [file: File] }>();
 
 const text = messages.solo.start;
-const dots = Object.values(circleTokens).map((pair) => `var(${cssName(pair.colour)})`);
+// The mark is the ikigai itself: the four circles of the diagram, in their places and their colours, overlapping.
+const shape = diagramShape;
+const discs = (Object.keys(shape.centres) as Circle[]).map((circle) => ({ circle, ...shape.centres[circle], fill: `var(${cssName(circleTokens[circle].colour)})` }));
 const first = ref<HTMLButtonElement | null>(null);
 const picker = ref<HTMLInputElement | null>(null);
 
@@ -32,7 +36,9 @@ const saved = props.savedCards !== null;
 
 <template>
   <section class="start stack">
-    <div class="dots" aria-hidden="true"><span v-for="colour in dots" :key="colour" :style="{ background: colour }"></span></div>
+    <svg class="mark" :viewBox="`0 0 ${shape.width} ${shape.height}`" aria-hidden="true" focusable="false">
+      <circle v-for="disc in discs" :key="disc.circle" :cx="disc.x" :cy="disc.y" :r="shape.radius" :style="{ fill: disc.fill }" />
+    </svg>
     <h1 tabindex="-1">{{ text.title }}</h1>
     <p class="muted">{{ text.tagline }}</p>
     <p>{{ text.howTo }}</p>
@@ -62,8 +68,8 @@ const saved = props.savedCards !== null;
 
 <style scoped>
 .start { max-width: var(--size-measure); margin: 0 auto; text-align: center; padding-top: var(--space-5); }
-.dots { display: flex; justify-content: center; }
-.dots span { width: var(--size-swatch); height: var(--size-swatch); border-radius: var(--radius-pill); margin: 0 calc(var(--space-2) * -1); mix-blend-mode: multiply; }
+.mark { display: block; width: calc(var(--size-swatch) * 3); height: auto; margin: 0 auto; isolation: isolate; }
+.mark circle { mix-blend-mode: multiply; }
 .modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .mode { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); font: inherit; font-weight: 600; color: var(--colour-ink); cursor: pointer;
   background: var(--colour-surface); border: var(--border-thick) solid var(--colour-line); border-radius: var(--radius-card); padding: var(--space-4);

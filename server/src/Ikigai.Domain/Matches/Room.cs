@@ -278,7 +278,7 @@ public sealed class Room
         // Settings made under an earlier rule set that the new one does not allow go back to where the new one starts.
         if (!rules.Allows(Settings))
         {
-            Settings = rules.DefaultSettings with { Introductions = Settings.Introductions };
+            Settings = rules.DefaultSettings with { Introductions = Settings.Introductions, AntiIkigai = Settings.AntiIkigai };
             _events.Add(new SettingsChanged());
         }
         var variant = rules.RowFor(playing.Count)!.Variant;
@@ -292,7 +292,7 @@ public sealed class Room
                 (ring[i], ring[j]) = (ring[j], ring[i]);
             }
         }
-        Match = new Match(playing, variant, rules, ring);
+        Match = new Match(playing, variant, rules, ring, Settings.AntiIkigai);
         RevealPaused = false;
         Phase = Phase.Writing;
         Deadline = now.AddSeconds(Settings.WritingSeconds);

@@ -3,6 +3,14 @@ import type { Circle } from '@/domain/shared/circle';
 
 export const sampleNames: readonly string[] = ['Ana', 'Ben', 'Cy', 'Di', 'Eve', 'Flo', 'Gus'];
 
+/** What the simulated players write on anti cards (IKI-60). */
+export const sampleAntiTexts: Readonly<Record<Circle, readonly string[]>> = {
+  love: ['Group chats with 40 people', 'Assembling flat-pack furniture', 'Small talk in lifts', 'Queues of any kind'],
+  good: ['Reading a map the right way up', 'Keeping a plant alive', 'Whispering', 'Arriving on time'],
+  needs: ['Another podcast', 'Their opinions on parking', 'A fourth group chat', 'More reply-all emails'],
+  paid: ['Karaoke', 'Giving directions', 'Folding fitted sheets', 'Guessing how long things take'],
+};
+
 export const sampleTexts: Readonly<Record<Circle, readonly string[]>> = {
   love: [
     'Long walks with no plan', 'Cooking for a full table', 'Telling the same story twice', 'Board games that take all night',

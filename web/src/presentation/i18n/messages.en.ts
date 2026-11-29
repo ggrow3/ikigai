@@ -269,6 +269,8 @@ export const messages = {
       playSolo: 'Play solo instead',
       waiting: (host: string) => `Waiting for ${host} to start the match.`,
       introductions: 'Introductions: everyone answers six questions about themselves',
+      antiIkigai: 'Anti-ikigai: half the cards say what a player should never do',
+      antiWarning: 'Anti-ikigai cards tease. Play it with people who will laugh.',
       introductionsTitle: 'Introduce yourself',
       introductionsNote: 'The people you write about will read your answers. Leave out anything you would rather not share.',
       introductionsKinds: { biographical: 'About your life', interpersonal: 'About you and other people' },
@@ -297,6 +299,34 @@ export const messages = {
       readyNote: 'You can still change your cards until the time is up.',
       introductionOf: (name: string) => `What ${name} said about themselves`,
       noIntroduction: (name: string) => `${name} gave no introduction`,
+    },
+    anti: {
+      tag: 'Anti',
+      circles: { love: 'What you hate', good: 'What you are bad at', needs: 'What the world does not need', paid: 'What nobody would pay you for' },
+      questions: {
+        love: (name: string) => `What does ${name} hate doing?`,
+        good: (name: string) => `What is ${name} hopeless at?`,
+        needs: (name: string) => `What does the world not need from ${name}?`,
+        paid: (name: string) => `What would nobody pay ${name} for?`,
+      },
+      handTitle: 'Your anti-ikigai',
+      handIntro: 'These say what you should never do. Choose the ones that ring true and put each in every anti circle it fits.',
+      whichCircles: 'Which anti circles does it fit?',
+      preview: 'Your anti-ikigai so far',
+      title: (name: string) => `${name}’s anti-ikigai`,
+      cardsTitle: 'The anti cards chosen',
+      regionName: (key: string, name: string): string => (({
+        'love': 'What you hate', 'good': 'What you are bad at', 'needs': 'What the world does not need', 'paid': 'What nobody would pay you for',
+        'love+good': 'Anti-passion', 'love+needs': 'Anti-mission', 'good+paid': 'Anti-profession', 'needs+paid': 'Anti-vocation', 'love+good+needs+paid': 'Anti-ikigai',
+      } as Record<string, string>)[key] ?? `Anti: ${name}`),
+      diagram: {
+        diagram: 'The anti-ikigai diagram',
+        lines: {
+          'love': ['What you', 'hate'], 'good': ['What you', 'are bad at'], 'needs': ['What nobody', 'needs'], 'paid': ['What nobody', 'pays you for'],
+          'love+good': ['Anti-passion'], 'love+needs': ['Anti-mission'], 'good+paid': ['Anti-profession'], 'needs+paid': ['Anti-vocation'], 'love+good+needs+paid': ['Anti-ikigai'],
+        } as Record<string, readonly string[]>,
+        name: (key: string, name: string): string => messages.room.anti.regionName(key, name),
+      },
     },
     building: {
       title: 'Build your ikigai',

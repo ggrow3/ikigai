@@ -13,6 +13,8 @@ const props = defineProps<{
   cards: readonly { region: { key: string } }[];
   /** The key of the selected region. */
   selected: string | null;
+  /** Other words for the regions, as the anti-ikigai has: the lines drawn in a region and its spoken name (IKI-60-R11, IKI-60-R12). */
+  labels?: { lines: Readonly<Record<string, readonly string[]>>; name: (key: string, name: string) => string; diagram: string };
 }>();
 const emit = defineEmits<{ select: [key: string] }>();
 
@@ -29,14 +31,15 @@ const discs = (Object.keys(shape.centres) as Circle[]).map((circle) => ({
 
 const regions = computed(() =>
   drawableRegions().map((region) => {
-    const spot = layout.spots[region.key]!;
+    const drawn = layout.spots[region.key]!;
+    const spot = { ...drawn, lines: props.labels?.lines[region.key] ?? drawn.lines };
     const count = props.cards.filter((card) => card.region.key === region.key).length;
     return {
       key: region.key,
       spot,
-      badge: badgeCentre(spot),
+      badge: badgeCentre(drawn),
       count,
-      name: text.badge(region.name, count),
+      name: text.badge(props.labels ? props.labels.name(region.key, region.name) : region.name, count),
       labelFill: `var(${cssName(textOnRegion(region.key.split('+') as Circle[]))})`,
     };
   }));
@@ -53,7 +56,7 @@ function pick(event: MouseEvent) {
 </script>
 
 <template>
-  <svg ref="svg" class="diagram" :viewBox="`0 0 ${shape.width} ${shape.height}`" role="group" :aria-label="text.diagram" @click="pick">
+  <svg ref="svg" class="diagram" :viewBox="`0 0 ${shape.width} ${shape.height}`" role="group" :aria-label="labels?.diagram ?? text.diagram" @click="pick">
     <g class="discs" aria-hidden="true">
       <circle v-for="disc in discs" :key="disc.circle" :cx="disc.x" :cy="disc.y" :r="shape.radius" :style="{ fill: disc.fill }" />
     </g>
@@ -64,7 +67,7 @@ function pick(event: MouseEvent) {
       role="button" tabindex="0" :aria-label="region.name" :aria-pressed="region.key === selected"
       @click.stop="emit('select', region.key)" @keydown.enter.prevent="emit('select', region.key)" @keydown.space.prevent="emit('select', region.key)">
       <text v-for="(line, index) in region.spot.lines" :key="line" class="label" :x="region.spot.x" :y="region.spot.y + index * layout.lineHeight"
-        :font-size="region.spot.big ? layout.bigLabelSize : layout.labelSize" :style="{ fill: region.labelFill }">{{ line }}</text>
+        :font-size="region.spot.big && !labels ? layout.bigLabelSize : layout.labelSize" :style="{ fill: region.labelFill }">{{ line }}</text>
       <circle class="ring" :cx="region.badge.x" :cy="region.badge.y" :r="layout.badgeRadius + layout.ringGap" />
       <circle class="badge" :cx="region.badge.x" :cy="region.badge.y" :r="layout.badgeRadius" />
       <text class="count" :x="region.badge.x" :y="region.badge.y" :font-size="layout.countSize" dominant-baseline="central">{{ region.count }}</text>

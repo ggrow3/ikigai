@@ -15,7 +15,7 @@ const props = defineProps<{ room: RoomView; error: Refusal | null }>();
 const emit = defineEmits<{ updateSettings: [settings: Settings]; removePlayer: [playerId: string]; start: []; leave: []; saveIntroduction: [questionId: string, text: string] }>();
 
 const text = messages.room.lobby;
-const ids = { writing: useId(), building: useId(), voting: useId(), share: useId(), authors: useId(), introductions: useId() };
+const ids = { writing: useId(), building: useId(), voting: useId(), share: useId(), authors: useId(), introductions: useId(), anti: useId() };
 const link = computed(() => `${globalThis.location?.origin ?? ''}/room/${props.room.code}`);
 const copied = ref(false);
 async function copy() {
@@ -106,6 +106,10 @@ function setNumber(key: Timed, event: Event) {
             <input :id="ids.introductions" type="checkbox" :checked="room.introductionsOn" @change="emit('updateSettings', { ...room.settings, introductions: ($event.target as HTMLInputElement).checked })" />
             {{ text.introductions }}
           </label>
+          <label class="check" :for="ids.anti">
+            <input :id="ids.anti" type="checkbox" :checked="room.antiIkigaiOn" @change="emit('updateSettings', { ...room.settings, antiIkigai: ($event.target as HTMLInputElement).checked })" />
+            {{ text.antiIkigai }}
+          </label>
         </template>
         <template v-else>
           <p class="muted small">{{ text.settingsHost(room.host?.displayName ?? '') }}</p>
@@ -114,8 +118,11 @@ function setNumber(key: Timed, event: Event) {
             <dt>{{ text.choicePercent }}</dt><dd>{{ shareText(room.settings.choicePercent) }}</dd>
             <dt>{{ text.showAuthors }}</dt><dd>{{ room.settings.showAuthors ? text.on : text.off }}</dd>
             <dt>{{ text.introductions }}</dt><dd>{{ room.introductionsOn ? text.on : text.off }}</dd>
+            <dt>{{ text.antiIkigai }}</dt><dd>{{ room.antiIkigaiOn ? text.on : text.off }}</dd>
           </dl>
         </template>
+        <!-- Anti cards tease, and everyone is told so before the match (IKI-60-R2). -->
+        <p v-if="room.antiIkigaiOn" class="warning">{{ text.antiWarning }}</p>
       </div>
     </div>
 
@@ -147,6 +154,7 @@ function setNumber(key: Timed, event: Event) {
 .tag.host { color: var(--colour-ink); border: var(--border-thin) solid var(--colour-ink); border-radius: var(--radius-pill); padding: 0 var(--space-2); }
 .away { font-weight: 700; color: var(--colour-ink); }
 .number { max-width: var(--size-tile); }
+.warning { font-weight: 600; border: var(--border-thin) dashed var(--colour-ink); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); }
 .check { display: flex; align-items: center; gap: var(--space-2); font-weight: 600; }
 .settings { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2) var(--space-4); margin: 0; }
 .settings dd { margin: 0; font-weight: 700; text-align: right; }

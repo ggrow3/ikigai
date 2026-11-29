@@ -16,7 +16,8 @@ const text = messages.room.voting;
 <template>
   <ul class="plain cards">
     <li v-for="card in board.cards" :key="card.cardId" class="panel">
-      <p class="words"><RegionDots :circles="card.circles" />{{ card.text }}</p>
+      <!-- An anti card is on the board with the others, and says what it is in words (IKI-60-R9). -->
+      <p class="words"><RegionDots :circles="card.circles" />{{ card.text }}<span v-if="card.anti" class="anti">{{ messages.room.anti.tag }}</span></p>
       <p v-if="board.myCardIds.includes(card.cardId)" class="muted small">{{ text.yours }}</p>
       <p v-else-if="card.authorId" class="muted small">{{ messages.room.reveal.by(nameOf(card.authorId)) }}</p>
       <div class="actions">
@@ -34,6 +35,8 @@ const text = messages.room.voting;
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-column)), 1fr)); gap: var(--space-3); }
 .cards li { display: grid; gap: var(--space-3); align-content: start; }
 .words { display: flex; align-items: center; gap: var(--space-2); font-size: var(--type-card); font-weight: 700; overflow-wrap: anywhere; }
+.anti { font-size: var(--type-small); font-weight: 700; text-transform: uppercase; letter-spacing: var(--type-tracking); border: var(--border-thick) solid var(--colour-ink);
+  border-radius: var(--radius-pill); padding: 0 var(--space-2); }
 .vote { display: inline-flex; align-items: center; gap: var(--space-2); font: inherit; font-weight: 600; cursor: pointer; color: var(--colour-ink); background: var(--colour-surface);
   border: var(--border-thick) solid var(--colour-line); border-radius: var(--radius-pill); padding: var(--space-2) var(--space-4); }
 .vote:hover { border-color: var(--colour-ink); }

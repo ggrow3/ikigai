@@ -18,10 +18,10 @@ public static class ViewBuilder
     private static string Name(Circle circle) => circle.ToString().ToLowerInvariant();
 
     public static SettingsDto Settings(MatchSettings settings) =>
-        new(settings.WritingSeconds / 60, settings.BuildingSeconds / 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors, settings.Introductions);
+        new(settings.WritingSeconds / 60, settings.BuildingSeconds / 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors, settings.Introductions, settings.AntiIkigai);
 
     public static MatchSettings Settings(SettingsDto settings) =>
-        new(settings.WritingMinutes * 60, settings.BuildingMinutes * 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors, settings.Introductions);
+        new(settings.WritingMinutes * 60, settings.BuildingMinutes * 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors, settings.Introductions, settings.AntiIkigai);
 
     public static QuestionDto[] Questions(Room room) =>
         room.IntroductionQuestions.Select(q => new QuestionDto(q.Id, q.Kind.ToString().ToLowerInvariant(), q.Text)).ToArray();
@@ -81,7 +81,7 @@ public static class ViewBuilder
     }
 
     public static SlotDto[] SlotsOf(Room room, PlayerId author) =>
-        room.Match?.Slots.Where(s => s.Author == author).Select(s => new SlotDto(s.Id, s.Subject.Value, Name(s.Circle), s.Text)).ToArray() ?? [];
+        room.Match?.Slots.Where(s => s.Author == author).Select(s => new SlotDto(s.Id, s.Subject.Value, Name(s.Circle), s.Text, s.Anti)).ToArray() ?? [];
 
     private static string[] Circles(MatchCard card) => card.Circles?.Circles.Select(Name).ToArray() ?? [];
 
@@ -90,11 +90,11 @@ public static class ViewBuilder
 
     /// <summary>A card before the reveal: with no author on it, except in Duo.</summary>
     private static CardDto Hidden(Room room, MatchCard card) =>
-        new(card.Id, card.Text.Value, Name(card.SuggestedCircle), Circles(card), AuthorsKnown(room) ? card.Author.Value : "");
+        new(card.Id, card.Text.Value, Name(card.SuggestedCircle), Circles(card), AuthorsKnown(room) ? card.Author.Value : "", card.Anti);
 
     private static RevealedCardDto Revealed(Room room, MatchCard card) => new(
         card.Id, card.Text.Value, Name(card.SuggestedCircle), Circles(card), room.Settings.ShowAuthors || AuthorsKnown(room) ? card.Author.Value : "",
-        room.Match!.VotesFor(card.Id, VoteCategory.Funniest), room.Match.VotesFor(card.Id, VoteCategory.Accurate));
+        room.Match!.VotesFor(card.Id, VoteCategory.Funniest), room.Match.VotesFor(card.Id, VoteCategory.Accurate), card.Anti);
 
     public static CardDto[] HandOf(Room room, PlayerId subject) => room.Match?.HandOf(subject).Select(card => Hidden(room, card)).ToArray() ?? [];
 
