@@ -29,9 +29,15 @@ done
 if [ -n "$health" ]; then pass "health: $health"; else fail "health: $server/api/health did not answer${expected:+ with build $expected} within 5 minutes"; fi
 
 # 2. A new identity: the server makes a player, which it can only do if it reaches the store and the signing key.
-identity="$(curl -fsS --max-time 20 -X POST "$server/api/identity" 2>/dev/null || true)"
-token="$(printf '%s' "$identity" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
-if [ -n "$token" ]; then pass "identity: a new player was made"; else fail "identity: POST $server/api/identity gave no token"; fi
+# Straight after a restart the first call to the store can be slow, so this is tried up to 3 times, 10 seconds apart.
+token=""
+for try in 1 2 3; do
+  identity="$(curl -fsS --max-time 20 -X POST "$server/api/identity" 2>/dev/null || true)"
+  token="$(printf '%s' "$identity" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
+  if [ -n "$token" ]; then break; fi
+  if [ "$try" -lt 3 ]; then say "wait    identity: no token on try $try, trying again"; sleep 10; fi
+done
+if [ -n "$token" ]; then pass "identity: a new player was made"; else fail "identity: POST $server/api/identity gave no token in 3 tries"; fi
 
 # 3. The identity is known again, which reads the store.
 if [ -n "$token" ]; then
