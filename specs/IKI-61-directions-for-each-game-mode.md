@@ -72,6 +72,6 @@ flowchart LR
 - The first printed step sends the reader to "the table below". So the page shows that table under the steps, as the sheet does (IKI-61-R10).
 - The share of a hand that may be chosen is said in words where the rule set gives a quarter, a half, three quarters or the whole, and as a number in 100 otherwise.
 - A game withdrawn from the client has no directions: Patience (IKI-58) and Sweep (IKI-59) are not on the page.
-- The directions for the voyage (IKI-62) are added to the page when the voyage is built, ahead of the directions for Quick and Full.
+- Since the voyage (IKI-62) was built, the part about Solo Discovery says in two sentences what a voyage is, and the numbered steps under it are those of Classic sort. The voyage's own numbered steps are not on the page yet. The frozen test of the page fixes the nine steps under "Solo Discovery", and a frozen test is changed only with the designer's word (IKI-42). Until then the voyage gives its directions on its own screens: the dock, each island and the arrival each say what to do.
 - The links from the solo start screen and from the "Play with friends" screen are plain links that the client follows without loading the page again.
 - Open question: should the lobby link to the part of the page for the number of players in the room?

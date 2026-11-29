@@ -64,6 +64,13 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Duel | Two deck cards shown together, of which the player takes one to sort (IKI-54) |
 | Second look | The one discarded deck card that comes back at the end of the deck (IKI-54) |
 | Final cut | The choice of the 3 cards that stay in all four circles (IKI-54) |
+| Voyage | A solo game played as a trip to four islands: its dock, its cards aboard and how far it has come (IKI-62) |
+| Dock | The 20 deck cards laid out at the start of a voyage, from which the player takes cards aboard (IKI-62) |
+| Card aboard | A card the player took from the dock or wrote there, with the circles it has gone into so far (IKI-62) |
+| Island | One stop of a voyage: one circle and its one question, asked of each card aboard (IKI-62) |
+| Thread | What several deck cards have in common, such as making and mending; it is never shown on a card (IKI-62) |
+| Remark | A fact the game states about the player's decisions on a voyage (IKI-62) |
+| Logbook | The remarks made when a voyage arrives, and the cards left on the dock (IKI-62) |
 | Theme | A named pool of deck cards and prompts that the player may choose for a solo game (IKI-55) |
 | Rare card | A deck card that is dealt in only some solo games (IKI-55) |
 | Card of the day | The daily prompt that every player has on the same day (IKI-55) |
@@ -94,7 +101,7 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Context | Responsibility | Aggregates | Tickets |
 |---|---|---|---|
 | Shared Kernel | Circles, regions, card text | none; value objects only | IKI-8 |
-| Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56 |
+| Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56, IKI-62 |
 | Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25, IKI-57, IKI-60 |
 | Identity | Anonymous players and tokens | Player | IKI-33 |
 | Print (supporting) | Laying out printable cards and sheets | none; reads Shared Kernel and card data | IKI-35 to IKI-39 |
@@ -543,6 +550,7 @@ classDiagram
 - Match is an entity inside the Room aggregate, not a separate aggregate, because every match rule needs the room's players and phase, and the two are stored and versioned as one document (IKI-32).
 - Reflection rules run in the browser (TypeScript, `web/src/domain/reflection`) so the solo game works offline; the server validates saved solo games with the same rules in C# (IKI-11-R6).
 - The Print context is a supporting context with no aggregates of its own.
+- A voyage (IKI-62) is a value inside the SoloGame aggregate, not an aggregate of its own: it is saved, restored and cleaned with the solo game, and its cards become the solo game's kept cards when it arrives. A thread is not a theme: Theme is the term of IKI-55 for a pool of cards the player may choose.
 - The client does not copy the Room aggregate. Two copies of the match rules would drift apart, and the server must decide in any case (IKI-25). The client's Match context is therefore a read model, and the only match logic it runs is the pre-send checks, which use Shared Kernel rules that are already kept identical on both sides.
 - Pinia stores are application state, not domain objects: a store holds the current SoloGame or RoomView and exposes it to the screens, and the use cases are the only code that replaces what a store holds.
 - Open question: if matches become long-lived or rooms host many matches, Match may need to become its own aggregate.

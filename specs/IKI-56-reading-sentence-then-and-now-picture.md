@@ -99,5 +99,6 @@ flowchart TD
 - The last result is kept in the browser only, so that "Play again" still erases everything the store holds (IKI-11-R9). On another device there is no "Then and now". Open question: should the last result follow the player in the store?
 - The picture is made in the browser. Nothing is uploaded, and the game does not post anywhere: the player's device does the sharing.
 - The picture takes its colours from the design tokens (IKI-53) and has the ikigai sentence as its text alternative where it is shown on the page (IKI-12).
+- The logbook of a voyage (IKI-62) also states counts in words, but about the voyage: what went where, at which island. The reading of this ticket is about the kept cards on the results screen, whatever game they came from. When this ticket is built, the two must not say the same thing twice on one screen.
 - Out of scope: a public page for a result, a history of more than one game, and a picture of a match (IKI-23).
 - Not in a delivery slice of IKI-51 yet. A slice must be added before this is built.

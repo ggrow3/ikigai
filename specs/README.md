@@ -77,8 +77,10 @@ Each ticket has the same sections: a field table, Summary, User story, Requireme
 | [IKI-59](IKI-59-sweep.md) | Story | Sweep — a solo game of hidden cards and doubts (withdrawn) | IKI-1 | Withdrawn | — |
 | [IKI-60](IKI-60-anti-ikigai.md) | Story | Anti-ikigai — cards for what a player hates, is bad at, is not needed for and would not be paid for | IKI-13 | To Do | 8 |
 | [IKI-61](IKI-61-directions-for-each-game-mode.md) | Story | Directions for each way of playing | IKI-29 | To Do | 3 |
+| [IKI-62](IKI-62-the-voyage.md) | Story | The voyage — four islands, one question at a time | IKI-1 | To Do | 8 |
+| [IKI-63](IKI-63-motion-between-screens.md) | Story | Motion between screens | IKI-29 | To Do | 3 |
 
-Story points total 287 across 54 stories and tasks. IKI-58 and IKI-59 are withdrawn and not counted.
+Story points total 298 across 56 stories and tasks. IKI-58 and IKI-59 are withdrawn and not counted.
 
 **Order of work:** follow the delivery slices in IKI-51, which put something visible in the browser at every step.
 
@@ -109,6 +111,8 @@ Story points total 287 across 54 stories and tasks. IKI-58 and IKI-59 are withdr
 | Hub contract types | IKI-16 |
 | Vue layer dependencies, stores and use cases | IKI-30 |
 | Tabletop game flow | IKI-38 |
+| The stages of a voyage | IKI-62 |
+| A decision at an island and its moves | IKI-63 |
 
 ## Suggested build order
 
@@ -119,6 +123,7 @@ flowchart LR
     I30["IKI-30 Vue app"]
     I53["IKI-53 Visual design"]
     I61["IKI-61 Directions"]
+    I63["IKI-63 Motion"]
     I32["IKI-32 NoSQL store"]
     I33["IKI-33 Identity"]
     I31["IKI-31 Azure infrastructure"]
@@ -130,6 +135,7 @@ flowchart LR
     S4["IKI-11 Save"]
     S5["IKI-12 Accessibility"]
     S6["IKI-54 to IKI-56 Stakes, surprise and the ending"]
+    S7["IKI-62 The voyage"]
   end
   subgraph M["Multiplayer IKI-13"]
     M1["IKI-14 Rules"]
@@ -178,6 +184,8 @@ flowchart LR
   S3 --> S5
   S4 --> S6
   S5 --> S6
+  S6 --> S7
+  S7 --> I63
   I34 --> M2
   I31 --> M2
   M2 --> M3

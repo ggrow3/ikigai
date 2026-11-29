@@ -91,6 +91,7 @@ flowchart TD
 - The final cut is not in the undo history. Open question: should the player be able to take a cut back?
 - The saved game (IKI-11) gains the duel marks on deck items and a note that the second look has been used. A saved game without them is still valid and plays with no duel.
 - Keyboard and screen-reader use follow IKI-12: the two cards of a duel are buttons with the card text as their name.
+- A voyage (IKI-62) has no duel and no second look. It has its own card that comes back, from the dock, before the last island. The final cut applies to a voyage as to any solo game: it comes after the arrival and before the results (IKI-62-R23).
 - Open question: should the start screen offer a calm game with none of the three?
 - This is delivery slice 9 of IKI-51.
 - The screen never offers Keep or Discard on a duel (IKI-54-R3). The SoloGame aggregate still accepts a plain keep or discard while a duel is marked: it acts on the first card alone and the duel is over. This keeps the tests of IKI-4 that were frozen before duels existed true for a new game.

@@ -40,6 +40,7 @@ Each slice is delivered in this order and is done when the "What you can see" co
 | 12 | Withdrawn. Sweep was built and then removed (IKI-59) | IKI-59 | No |
 | 13 | Anti-ikigai: anti cards written, placed, voted for and revealed beside the ikigai | IKI-60 | Yes |
 | 14 | Directions for each way of playing, on a "How to play" page | IKI-61 | No |
+| 15 | Solo: the voyage, with its dock, four islands, the card that comes back, the arrival and the logbook; and motion between screens | IKI-62, IKI-63 | No |
 
 The verification tickets (IKI-42 to IKI-49) run alongside every slice: a slice's tests are written and frozen before its code (IKI-42).
 
