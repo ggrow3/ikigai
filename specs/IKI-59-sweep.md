@@ -113,4 +113,13 @@ flowchart TD
 - The best is kept in the browser only, as the last result of IKI-56 is.
 - A number and a doubt are told apart by words and shape, not by colour alone (IKI-12-R4). The card on the table carries the deck shape (IKI-53-R23). The grid stays 5 tiles wide on a phone and does not scroll sideways (IKI-53-R22).
 - Themes, rare cards and the card of the day (IKI-55) are not dealt into a Sweep game.
-- Not in a delivery slice of IKI-51 yet. A slice must be added before this is built.
+- This is delivery slice 12 of IKI-51.
+- Built on 2026-11-28. Choices made where this ticket leaves room:
+  - A game of Sweep is a SoloGame with the mode `sweep`, so saving, Continue, export, import and the results work as for any solo game. Its deck is empty until the first tile is turned, and then holds the 17 cards, which lie on the tiles with no doubt, row by row.
+  - The saved game gains three lists of tiles: `doubts`, `hit` (the doubts turned) and `flags`. It also uses the marks of IKI-58: `at` on a history entry is the card that was kept or discarded, and `table` is the card on the table. The client and the API refuse a game of Sweep whose deck is neither empty nor 17 deck cards with 3 doubts, and leave the three lists out of any other game.
+  - With a mouse or a finger there is no F key. A switch under the grid, "Flag tiles", makes a press on a tile flag it instead of turning it.
+  - A tile is too small for a card's words. When the game is lost, each tile that was never turned shows the deck shape, its name says its card, and the cards are listed under the grid by row and column (IKI-59-R12).
+  - A card that a doubt takes leaves its tile turned, with its number.
+  - What a doubt took is said until the next move. It is not saved, so it is not said again after a reload.
+  - The card on the table is saved too, so a reload comes back to it.
+  - Not built: an entry for the Sweep grid in the gallery (IKI-51-R10), for the reason given in IKI-58.
