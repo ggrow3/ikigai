@@ -76,8 +76,9 @@ Each ticket has the same sections: a field table, Summary, User story, Requireme
 | [IKI-58](IKI-58-patience.md) | Story | Patience — a solo game you can win or lose (withdrawn) | IKI-1 | Withdrawn | — |
 | [IKI-59](IKI-59-sweep.md) | Story | Sweep — a solo game of hidden cards and doubts (withdrawn) | IKI-1 | Withdrawn | — |
 | [IKI-60](IKI-60-anti-ikigai.md) | Story | Anti-ikigai — cards for what a player hates, is bad at, is not needed for and would not be paid for | IKI-13 | To Do | 8 |
+| [IKI-61](IKI-61-directions-for-each-game-mode.md) | Story | Directions for each way of playing | IKI-29 | To Do | 3 |
 
-Story points total 284 across 53 stories and tasks. IKI-58 and IKI-59 are withdrawn and not counted.
+Story points total 287 across 54 stories and tasks. IKI-58 and IKI-59 are withdrawn and not counted.
 
 **Order of work:** follow the delivery slices in IKI-51, which put something visible in the browser at every step.
 
@@ -117,6 +118,7 @@ flowchart LR
     I34["IKI-34 Domain model"]
     I30["IKI-30 Vue app"]
     I53["IKI-53 Visual design"]
+    I61["IKI-61 Directions"]
     I32["IKI-32 NoSQL store"]
     I33["IKI-33 Identity"]
     I31["IKI-31 Azure infrastructure"]
@@ -188,6 +190,7 @@ flowchart LR
   M6 --> M8
   M7 --> M8
   I30 --> R1
+  I30 --> I61
   S3 --> R2
   R1 --> R2
   M5 --> R3

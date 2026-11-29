@@ -39,6 +39,7 @@ Each slice is delivered in this order and is done when the "What you can see" co
 | 11 | Withdrawn. Patience was built and then removed (IKI-58) | IKI-58 | No |
 | 12 | Withdrawn. Sweep was built and then removed (IKI-59) | IKI-59 | No |
 | 13 | Anti-ikigai: anti cards written, placed, voted for and revealed beside the ikigai | IKI-60 | Yes |
+| 14 | Directions for each way of playing, on a "How to play" page | IKI-61 | No |
 
 The verification tickets (IKI-42 to IKI-49) run alongside every slice: a slice's tests are written and frozen before its code (IKI-42).
 

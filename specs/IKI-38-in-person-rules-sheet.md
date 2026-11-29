@@ -72,5 +72,6 @@ stateDiagram-v2
 - Pencil initials on the back keep authors hidden during play while still allowing the reveal.
 - Built with slice 8 on 2026-11-28. The sheet is two pages in 10 point type with room to spare on both paper sizes.
 - For IKI-38-R9 the sheet takes from the messages module the names of the circles, the names and notes of the regions, the column names of the scores, the names of the two votes, and the sentences that say what the Duo and Large group games are. Its numbers of blank cards come from the same allocation the online game uses. There is no online help page yet for the steps themselves to be shared with; they are written once, for the sheet.
+- The "How to play" page (IKI-61) shows this sheet's seven steps from the same messages, so the page and the sheet cannot drift apart (IKI-38-R9, IKI-61-R7).
 - The sheet says how many blank cards to take for the number of players at the first table, and gives the whole table for 3 to 8 players.
 - Open question: a facilitator's guide for workshops and classrooms is a likely follow-up.

@@ -66,5 +66,5 @@ flowchart TB
 
 ## Notes and open questions
 
-- Children: IKI-30, IKI-31, IKI-32, IKI-33, IKI-34, IKI-50, IKI-51.
+- Children: IKI-30, IKI-31, IKI-32, IKI-33, IKI-34, IKI-50, IKI-51, IKI-53, IKI-61.
 - Suggested repository layout: `web/` (Vue), `server/` (.NET solution), `infra/` (Bicep), `specs/` (these tickets). The prototype `index.html` stays at the root as a behaviour reference until the Vue solo game passes its tests.
