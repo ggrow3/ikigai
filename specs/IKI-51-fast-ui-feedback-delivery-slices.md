@@ -38,6 +38,7 @@ Each slice is delivered in this order and is done when the "What you can see" co
 | 10 | Introductions: questions answered in the lobby, read by authors while writing | IKI-57 | Yes |
 | 11 | Solo: Patience, a game of four face-up columns that can be won or lost | IKI-58 | No |
 | 12 | Withdrawn. Sweep was built and then removed (IKI-59) | IKI-59 | No |
+| 13 | Anti-ikigai: anti cards written, placed, voted for and revealed beside the ikigai | IKI-60 | Yes |
 
 The verification tickets (IKI-42 to IKI-49) run alongside every slice: a slice's tests are written and frozen before its code (IKI-42).
 

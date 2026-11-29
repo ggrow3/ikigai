@@ -92,4 +92,5 @@ sequenceDiagram
 - With 6 or 8 players the hand is larger than 12; this keeps slots per subject a whole number.
 - The table above is the standard game. Allocation for 2 players and for 9 to 16 is in IKI-40.
 - Where Introductions is on, each subject's answers are shown above that subject's slots (IKI-57-R12). The slots, their circles and their questions are as IKI-19-R3 says.
+- Where an author has more than 4 slots about one subject, as in Duo and with 3 players, a circle comes round again and its question is shown a second time with the same words. Where Anti-ikigai is on, the last half of the slots ask the anti questions instead (IKI-60-R3, IKI-60-R4).
 - Open question: should authors be allowed to write a free-choice circle, not only the assigned one?

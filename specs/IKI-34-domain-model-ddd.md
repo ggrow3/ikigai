@@ -89,6 +89,8 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Subject | The player a card is about |
 | Hand | The match cards written about one subject |
 | Board | The cards a subject chose from their hand, each with its circle set |
+| Anti card, Anti slot | A card, and the slot it is written in, that answers the opposite question for its circle: what a player hates, is bad at, is not needed for or would not be paid for (IKI-60) |
+| Anti circle, Anti board, Anti-ikigai | A circle under its anti name; the anti cards a subject chose; the region of all four anti circles (IKI-60) |
 | Vote | One player's choice of funniest or most accurate card on a board |
 | Score | Points an author earns from choices and votes (IKI-22) |
 
@@ -98,7 +100,7 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 |---|---|---|---|
 | Shared Kernel | Circles, regions, card text | none; value objects only | IKI-8 |
 | Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56, IKI-58 |
-| Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25, IKI-57 |
+| Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25, IKI-57, IKI-60 |
 | Identity | Anonymous players and tokens | Player | IKI-33 |
 | Print (supporting) | Laying out printable cards and sheets | none; reads Shared Kernel and card data | IKI-35 to IKI-39 |
 

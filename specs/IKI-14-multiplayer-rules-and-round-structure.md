@@ -41,6 +41,7 @@ As a player, I want clear, predictable rounds, so that I always know what I am m
 | Cards a player may choose | Half their hand, rounded up (their whole hand where IKI-40-R20 applies) | A quarter of the hand up to all of it |
 | Show authors at Reveal | On | On or off |
 | Introductions (IKI-57) | Off | On or off |
+| Anti-ikigai (IKI-60) | Off | On or off |
 
 ## Diagram
 

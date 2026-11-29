@@ -59,4 +59,5 @@ flowchart TD
 - The start screen also shows the theme choice and the card of the day (IKI-55). Neither changes the sizes of IKI-2-R2.
 - IKI-2-R2 was changed on 2026-11-28 so that a player has fewer questions to answer in writing: a Quick game had 14 deck cards and 6 prompts, a Full game 33 and 12. The totals of 20 and 45 did not change. The prototype `index.html` still deals the old numbers.
 - The start screen also offers the Patience game (IKI-58-R1), with its best result. It is a game of its own, not a size of the game of IKI-2-R2, and choosing it discards a saved game as IKI-2-R4 says of Quick and Full. The Sweep game (IKI-59) was withdrawn.
+- Since 2026-11-29 the mark above the title is the ikigai itself: the four circles of the diagram, overlapping, in their colours. It was four dots in a row, which did not look like an ikigai.
 - Out of scope: custom deck sizes.
