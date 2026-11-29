@@ -75,6 +75,10 @@ As a player on my own, I want to answer one small question at a time and be show
 - **IKI-62-R32** (Unwanted behaviour) If a saved game has the mode "voyage" and holds no voyage, then the client and the server shall refuse it as not a saved game.
 - **IKI-62-R33** (Ubiquitous) A voyage shall have no duel, no second look (IKI-54) and no friend round (IKI-7).
 
+### On a small screen
+
+- **IKI-62-R34** (State-driven) While the viewport is 520 pixels wide or less, the game shall show an island scrolled to its heading and shall keep the "In" and "Not this one" buttons at the foot of the screen.
+
 ## The islands
 
 | Island | Circle | Question |
@@ -153,6 +157,7 @@ stateDiagram-v2
 - Given a voyage at the third card of the second island, when the page is loaded again and "Continue your voyage" is chosen, then the same card is shown (IKI-62-R29, IKI-62-R30).
 - Given the shared cases of a saved voyage, then the client and the server clean each one to the same result (IKI-62-R31); a saved game of the mode "voyage" with no voyage is refused by both (IKI-62-R32).
 - Given a voyage, then no duel, second look or friend round is offered (IKI-62-R33).
+- Given a viewport 375 pixels wide and 620 high, when an island is shown, then its heading is at the top of the screen and the card is in view above the two buttons (IKI-62-R34).
 
 ## Notes and open questions
 
@@ -162,6 +167,7 @@ stateDiagram-v2
 - The numbers of a voyage are the solo game's own: 20 cards on the dock, 6 to 12 aboard, four islands, at most four remarks in the logbook. They are not in a rule set (IKI-50), which holds the numbers of a match.
 - A card the player wrote has no thread. It counts in every remark but those about threads.
 - The card that comes back makes 13 cards aboard at most.
+- IKI-62-R34 was added on 2026-11-28, when the first build was seen at the size of a phone. The menu took the top of the screen, so the two buttons were below its edge, or covered the card on a short screen. Each island is also a screen of its own, so that it arrives as one (IKI-63-R1) and its heading takes the focus (IKI-12-R3).
 - A card aboard that went into no circle is not a kept card, because a kept card is in at least one circle (IKI-34). The logbook still names it.
 - The final cut (IKI-54-R10) comes after the arrival. The logbook says what happened on the voyage, so it does not change when the final cut takes a circle from a card.
 - "Save to my solo game" (IKI-23-R6) adds a friend's cards to a voyage as it does to any solo game. They are among the kept cards at the results.
