@@ -115,7 +115,7 @@ flowchart TD
 - The best is kept in the browser only, as the last result of IKI-56 is.
 - A number and a doubt are told apart by words and shape, not by colour alone (IKI-12-R4). The card on the table carries the deck shape (IKI-53-R23). The grid stays 5 tiles wide on a phone and does not scroll sideways (IKI-53-R22).
 - Themes, rare cards and the card of the day (IKI-55) are not dealt into a Sweep game.
-- Sweep was delivery slice 12 of IKI-51. Its code, its tests and its shared cases were removed on 2026-11-28, when it was played and found not to be fun. The game now offers Quick, Full and Patience. A saved game with the mode `sweep` is no longer a saved game: the client and the API refuse it, and the player starts afresh.
+- Sweep was delivery slice 12 of IKI-51. Its code, its tests and its shared cases were removed on 2026-11-28, when it was played and found not to be fun. The game then offered Quick, Full and Patience; Patience was withdrawn later the same day (IKI-58). A saved game with the mode `sweep` is no longer a saved game: the client and the API refuse it, and the player starts afresh.
 - Why it may not have been fun, for whoever looks at this again: its luck has nothing to do with the words on the cards, a grid of 20 tiles is too small for the numbers to tell much, and each tile still asks for a card to be read and sorted, which slows the sweeping down.
 - What was built on 2026-11-28, before it was removed. Choices made where this ticket leaves room:
   - A game of Sweep is a SoloGame with the mode `sweep`, so saving, Continue, export, import and the results work as for any solo game. Its deck is empty until the first tile is turned, and then holds the 17 cards, which lie on the tiles with no doubt, row by row.

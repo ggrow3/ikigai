@@ -36,7 +36,7 @@ Each slice is delivered in this order and is done when the "What you can see" co
 | 8 | Two-player and large-group variants, printable sheets, selectable rule sets | IKI-40, IKI-36 to IKI-39, IKI-50 | Yes |
 | 9 | Solo: duels between two cards, a second look at a discarded card, and the final cut before the results | IKI-54 | No |
 | 10 | Introductions: questions answered in the lobby, read by authors while writing | IKI-57 | Yes |
-| 11 | Solo: Patience, a game of four face-up columns that can be won or lost | IKI-58 | No |
+| 11 | Withdrawn. Patience was built and then removed (IKI-58) | IKI-58 | No |
 | 12 | Withdrawn. Sweep was built and then removed (IKI-59) | IKI-59 | No |
 | 13 | Anti-ikigai: anti cards written, placed, voted for and revealed beside the ikigai | IKI-60 | Yes |
 

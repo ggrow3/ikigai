@@ -4,7 +4,7 @@
 |---|---|
 | Type | Story |
 | Epic | IKI-1 |
-| Status | To Do |
+| Status | Withdrawn |
 | Priority | Medium |
 | Story points | 8 |
 | Labels | solo, game-design |
@@ -12,6 +12,8 @@
 | Depends on | IKI-2, IKI-3, IKI-4, IKI-8, IKI-9, IKI-11, IKI-12 |
 
 ## Summary
+
+**Withdrawn on 2026-11-28.** Patience was built, played and removed: it was not fun. This ticket is kept as the record of what was tried. Nothing below is built or to be built.
 
 A third solo game beside Quick and Full, played like a game of patience. Twenty cards lie face up in four columns, and only the bottom card of a column can be taken. Each circle has room for six cards, and only three cards may be discarded. The player is out when Passion, Mission, Profession, Vocation and Ikigai each hold a card.
 
@@ -110,8 +112,9 @@ flowchart TD
 - Keyboard and screen reader use follow IKI-12: each card in a column is a button with its text as its name, and a free card says so in words. The columns stack on a phone so that nothing scrolls sideways (IKI-53-R22).
 - The card on the table carries the deck shape (IKI-53-R23).
 - Themes, rare cards and the card of the day (IKI-55) are not dealt into a Patience game. The reading and the ikigai sentence (IKI-56) appear on its results as on any other.
-- This is delivery slice 11 of IKI-51.
-- Built on 2026-11-28. Choices made where this ticket leaves room:
+- Patience was delivery slice 11 of IKI-51. Its code, its tests and its shared cases were removed on 2026-11-28, when it was played and found not to be fun. A saved game with the mode `patience` is no longer a saved game: the client and the API refuse it, and the player starts afresh.
+- Why it was not fun, as far as can be told: Patience and Sweep (IKI-59) each put a puzzle on top of the same move, a card and four switches. The puzzle had nothing to do with the player. IKI-62 changes the move itself.
+- What was built on 2026-11-28, before it was removed. Choices made where this ticket leaves room:
   - A game of Patience is a SoloGame with the mode `patience`, so saving, Continue, export, import and the results work as for any solo game. Its deck holds the 20 cards column by column, top to bottom.
   - The saved game gains three marks: `at` on a history entry (the place of the card that was kept or discarded), `table` (the card on the table) and `gaveUp`. The client and the API keep each where it names a deck card of the deck, and refuse a Patience game whose deck is not 20 deck cards.
   - A saved Patience game is read back by playing its history again from the deck. It is played as far as it can be right; what follows is dropped with its cards, as the rest of a saved game is read leniently (IKI-11).

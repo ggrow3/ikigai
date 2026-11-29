@@ -256,8 +256,12 @@ public class MatchHubTests : IClassFixture<WebApplicationFactory<Program>>
                 var subject = shown.GetProperty("subjectId").GetString();
                 var mine = shown.GetProperty("myCardIds").EnumerateArray().Select(c => c.GetString()).ToList();
                 var cards = shown.GetProperty("cards").EnumerateArray().Select(c => c.GetProperty("cardId").GetString()).ToList();
+                // A hand is dealt in a random order, so now and then all six cards a subject chose are by one author.
+                // That author has no card to vote for on this board, and the server does not wait for them (IKI-21-R6):
+                // the board may already have given way to the next, so nothing is asked of them here.
+                var other = cards.FirstOrDefault(c => !mine.Contains(c));
+                if (other is null) continue;
                 if (mine.Count > 0) Assert.Equal("OwnCardVote", (await player.Send("CastVote", subject, "funniest", mine[0])).ErrorCode);
-                var other = cards.First(c => !mine.Contains(c));
                 Assert.True((await player.Send("CastVote", subject, "funniest", other)).Ok);
                 Assert.True((await player.Send("CastVote", subject, "accurate", other)).Ok);
                 await Task.Delay(120);

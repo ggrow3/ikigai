@@ -70,11 +70,6 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Reading | One or two sentences that state the counts of a solo game's kept cards (IKI-56) |
 | Ikigai sentence | The sentence "My ikigai is ..." that the player finishes on the results screen (IKI-56) |
 | Last result | The counts and the ikigai sentence of the solo game before this one (IKI-56) |
-| Patience | The solo game of four face-up columns, in which the player tries to be out (IKI-58) |
-| Column, Free card | One of the four rows of five cards of a Patience game; its bottom card, the only one that can be taken (IKI-58) |
-| Place | Room for one card in a circle in a Patience game; each circle has 6 (IKI-58) |
-| Out | Having a card in each of Passion, Mission, Profession, Vocation and Ikigai, which wins a Patience game (IKI-58) |
-| Turn | One keep or one discard in a Patience game (IKI-58) |
 | Room | A group of up to 16 seated players and their settings, identified by a room code |
 | Variant | The form of the game chosen from the player count at match start: Duo, Standard or Large group (IKI-40) |
 | Rule set | The game's numbers as data, with an id and a version: the variant table, the points, the timers and the choice limit (IKI-50) |
@@ -99,7 +94,7 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Context | Responsibility | Aggregates | Tickets |
 |---|---|---|---|
 | Shared Kernel | Circles, regions, card text | none; value objects only | IKI-8 |
-| Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56, IKI-58 |
+| Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56 |
 | Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25, IKI-57, IKI-60 |
 | Identity | Anonymous players and tokens | Player | IKI-33 |
 | Print (supporting) | Laying out printable cards and sheets | none; reads Shared Kernel and card data | IKI-35 to IKI-39 |

@@ -103,7 +103,7 @@ flowchart TD
 
 ## Notes and open questions
 
-- Asked for on 2026-11-29, after a Duo match showed each question twice. In Duo an author writes 8 cards about the other player, two for each circle (IKI-40), and the second question for a circle has the same words as the first. With Anti-ikigai on, the second four are the anti questions, so nothing repeats. With it off they still repeat. Open question: with it off, should the second question of a circle be worded differently, for example "What else is NAME really good at?"
+- Asked for on 2026-11-28, after a Duo match showed each question twice. In Duo an author writes 8 cards about the other player, two for each circle (IKI-40), and the second question for a circle has the same words as the first. With Anti-ikigai on, the second four are the anti questions, so nothing repeats. With it off they still repeat. Open question: with it off, should the second question of a circle be worded differently, for example "What else is NAME really good at?"
 - Anti cards are about another person and are meant to tease. That is why the setting starts off and the lobby says what it is (IKI-60-R2). The host can still remove a card during Voting and Reveal (IKI-25-R8). Open question: should anti cards be refused where Introductions are on, since those players do not know each other (IKI-57)?
 - The anti circles are the same four circles with other names. A card's mark, not its circles, says which diagram it belongs to, so `PlaceCard` and the region model (IKI-8) do not change.
 - "The last half, rounded down" is written in IKI-60-R3 and is not among the dynamic values of IKI-50. The circle of a slot is still worked out as IKI-19-R2 says, so with 8 slots the anti slots are one for each circle. With fewer slots a subject gets anti cards for some of the circles from each author, and the circles differ from author to author.
@@ -113,7 +113,7 @@ flowchart TD
 - The solo game has no anti-ikigai. Open question: is a solo anti-ikigai wanted, sorting a deck of things to avoid?
 - The printed edition (IKI-35) is not changed.
 - This is delivery slice 13 of IKI-51.
-- Built on 2026-11-29. Choices made where this ticket leaves room:
+- Built on 2026-11-28. Choices made where this ticket leaves room:
   - Anti-ikigai is a setting like any other. A room that never turns it on plays exactly as before, and its messages carry no mark.
   - The server marks slots and cards with `anti`; a card's mark comes from its slot and never changes. The client decides nothing: it splits a hand and a board by the mark it is sent.
   - In Building the anti cards are listed under "Your anti-ikigai", their toggles carry the anti names of the circles, and a second diagram shows the anti cards chosen so far.

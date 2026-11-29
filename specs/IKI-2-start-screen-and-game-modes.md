@@ -58,6 +58,7 @@ flowchart TD
 - Stated durations (about 10 and 25 minutes) are guidance text only; nothing is timed.
 - The start screen also shows the theme choice and the card of the day (IKI-55). Neither changes the sizes of IKI-2-R2.
 - IKI-2-R2 was changed on 2026-11-28 so that a player has fewer questions to answer in writing: a Quick game had 14 deck cards and 6 prompts, a Full game 33 and 12. The totals of 20 and 45 did not change. The prototype `index.html` still deals the old numbers.
-- The start screen also offers the Patience game (IKI-58-R1), with its best result. It is a game of its own, not a size of the game of IKI-2-R2, and choosing it discards a saved game as IKI-2-R4 says of Quick and Full. The Sweep game (IKI-59) was withdrawn.
-- Since 2026-11-29 the mark above the title is the ikigai itself: the four circles of the diagram, overlapping, in their colours. It was four dots in a row, which did not look like an ikigai.
+- For part of 2026-11-28 the start screen also offered a Patience game (IKI-58) and a Sweep game (IKI-59). Both were withdrawn.
+- Since 2026-11-28 the mark above the title is the ikigai itself: the four circles of the diagram, overlapping, in their colours. It was four dots in a row, which did not look like an ikigai.
+- Since 2026-11-28 the screens call the solo game "Solo Discovery": in the menu, on the home page, as the heading of the table and in the gallery. "Solo game" stays the term of the ubiquitous language (IKI-34) and of the code, and sentences such as "Save to my solo game" are unchanged. The start screen also says that the player can write cards of their own at any time (IKI-5-R5).
 - Out of scope: custom deck sizes.
