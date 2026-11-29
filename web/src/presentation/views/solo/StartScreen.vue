@@ -8,9 +8,8 @@ import { circleTokens, cssName } from '../../tokens/tokens';
 // The first screen of the solo game (IKI-2). It only shows and asks: starting and continuing are done by whoever
 // uses it, so that the gallery can show it with sample data.
 // `onServer` says that games are also saved to the game server, which changes the notice (IKI-2-R1).
-// `patienceBest` is the fewest turns a game of Patience was won in, when one is kept (IKI-58-R18).
-const props = defineProps<{ savedCards: number | null; onServer?: boolean; importError?: boolean; patienceBest?: number | null }>();
-const emit = defineEmits<{ start: [mode: 'quick' | 'full' | 'patience']; continue: []; export: []; import: [file: File] }>();
+const props = defineProps<{ savedCards: number | null; onServer?: boolean; importError?: boolean }>();
+const emit = defineEmits<{ start: [mode: 'quick' | 'full']; continue: []; export: []; import: [file: File] }>();
 
 const text = messages.solo.start;
 // The mark is the ikigai itself: the four circles of the diagram, in their places and their colours, overlapping.
@@ -42,6 +41,7 @@ const saved = props.savedCards !== null;
     <h1 tabindex="-1">{{ text.title }}</h1>
     <p class="muted">{{ text.tagline }}</p>
     <p>{{ text.howTo }}</p>
+    <p>{{ text.ownToo }}</p>
     <div v-if="saved" class="stack">
       <button ref="first" type="button" class="mode primary wide" @click="$emit('continue')">{{ text.continue(savedCards ?? 0) }}</button>
       <p class="muted">{{ text.replaces }}</p>
@@ -51,10 +51,6 @@ const saved = props.savedCards !== null;
         {{ text.quick }} <small>{{ text.quickDetail }}</small>
       </button>
       <button type="button" class="mode" @click="$emit('start', 'full')">{{ text.full }} <small>{{ text.fullDetail }}</small></button>
-      <button type="button" class="mode patience" @click="$emit('start', 'patience')">
-        {{ text.patience }} <small>{{ text.patienceDetail }}</small>
-        <small v-if="patienceBest">{{ text.patienceBest(patienceBest) }}</small>
-      </button>
     </div>
     <div class="files">
       <button v-if="saved" type="button" class="file" @click="$emit('export')">{{ text.export }}</button>
@@ -75,7 +71,6 @@ const saved = props.savedCards !== null;
   background: var(--colour-surface); border: var(--border-thick) solid var(--colour-line); border-radius: var(--radius-card); padding: var(--space-4);
   transition: border-color var(--motion-fast); }
 .mode:hover { border-color: var(--colour-ink); }
-.mode.patience { grid-column: 1 / -1; }
 .mode small { font-weight: 400; font-size: var(--type-small); color: var(--colour-muted); }
 .mode.primary { background: var(--colour-ink); border-color: var(--colour-ink); color: var(--colour-surface); }
 .mode.primary small { color: var(--colour-line); }

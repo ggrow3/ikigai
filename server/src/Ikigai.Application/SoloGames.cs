@@ -17,7 +17,6 @@ public static class SoloGameCleaner
     public const int MaxHistory = 500;
     public const int MaxFriendItems = 20;
     public const int MaxDeckText = 200;
-    public const int PatienceCards = 20;
 
     private static readonly string[] Circles = ["love", "good", "needs", "paid"];
     private static readonly string[] Sources = ["deck", "prompt", "own", "friend"];
@@ -29,7 +28,7 @@ public static class SoloGameCleaner
         if (raw.ValueKind != JsonValueKind.Object) return null;
         if (Whole(raw, "v") != 1) return null;
         var mode = Text(raw, "mode");
-        if (mode is not ("quick" or "full" or "patience")) return null;
+        if (mode is not ("quick" or "full")) return null;
         if (!raw.TryGetProperty("deck", out var deckRaw) || deckRaw.ValueKind != JsonValueKind.Array || deckRaw.GetArrayLength() > MaxDeckItems) return null;
         if (!raw.TryGetProperty("cards", out var cardsRaw) || cardsRaw.ValueKind != JsonValueKind.Array || cardsRaw.GetArrayLength() > MaxCards) return null;
 
@@ -49,9 +48,6 @@ public static class SoloGameCleaner
             else if (kind == "prompt" && Circles.Contains(Text(item, "circle"))) deck.Add(new JsonObject { ["kind"] = "prompt", ["circle"] = Text(item, "circle"), ["text"] = text });
             else return null;
         }
-
-        // A game of Patience is 20 deck cards and nothing else (IKI-58-R2).
-        if (mode == "patience" && (deck.Count != PatienceCards || deck.Any(item => item!["kind"]!.GetValue<string>() != "deck"))) return null;
 
         // Cards: text cleaned and cut, unknown circles removed, cards with no text or no circle dropped, unknown
         // sources set to "own". A card whose id cannot be right is given the next free one.
@@ -91,7 +87,6 @@ public static class SoloGameCleaner
             var cleanedEntry = new JsonObject { ["id"] = isNull ? null : id, ["adv"] = adv.GetBoolean() };
             if (IsTrue(entry, "duel")) cleanedEntry["duel"] = true;
             AddMarks(cleanedEntry, entry, deck);
-            AddPlace(cleanedEntry, entry, "at", deck);
             history.Add(cleanedEntry);
         }
 
@@ -113,8 +108,6 @@ public static class SoloGameCleaner
         };
         AddMarks(game, raw, deck);
         if (IsTrue(raw, "lookDone")) game["lookDone"] = true;
-        AddPlace(game, raw, "table", deck);
-        if (IsTrue(raw, "gaveUp")) game["gaveUp"] = true;
         return game;
     }
 
@@ -127,13 +120,6 @@ public static class SoloGameCleaner
         if (Whole(owner, "pick") is 0 or 1) cleaned["pick"] = Whole(owner, "pick");
         var look = Whole(owner, "look");
         if (look is >= 0 && look < deck.Count && deck[(int)look.Value]!["kind"]!.GetValue<string>() == "deck") cleaned["look"] = look;
-    }
-
-    /// <summary>A mark of IKI-58: the place of a card of a Patience game, kept when it names a deck card of this deck.</summary>
-    private static void AddPlace(JsonObject cleaned, JsonElement owner, string name, JsonArray deck)
-    {
-        var place = Whole(owner, name);
-        if (place is >= 0 && place < deck.Count && deck[(int)place.Value]!["kind"]!.GetValue<string>() == "deck") cleaned[name] = place;
     }
 
     private static bool IsTrue(JsonElement owner, string name) =>

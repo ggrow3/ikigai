@@ -27,14 +27,8 @@ const props = withDefaults(defineProps<{
   preselected?: Circle;
   legend?: string;
   discardLabel?: string;
-  /** Circles with no place left, which cannot be chosen (IKI-58-R8). */
-  fullCircles?: readonly Circle[];
-  /** Whether the card may not be discarded (IKI-58-R10). */
-  discardDisabled?: boolean;
-  /** The words of a third action that sends the card back where it came from, when there is one (IKI-58-R5). */
-  backLabel?: string;
 }>(), { legend: messages.solo.play.whichCircles, discardLabel: messages.solo.play.discard });
-const emit = defineEmits<{ keep: [circles: Circle[], text: string]; discard: []; back: [] }>();
+const emit = defineEmits<{ keep: [circles: Circle[], text: string]; discard: [] }>();
 
 const text = messages.solo.play;
 const order = Object.keys(circleTokens) as Circle[];
@@ -54,7 +48,6 @@ function keep() {
   if (hasText.value && chosen.value.length > 0) emit('keep', chosen.value, answer.value);
 }
 function toggle(circle: Circle) {
-  if (props.fullCircles?.includes(circle) && !chosen.value.includes(circle)) return;
   const next = chosen.value.includes(circle) ? chosen.value.filter((c) => c !== circle) : [...chosen.value, circle];
   chosen.value = order.filter((c) => next.includes(c));
 }
@@ -71,7 +64,7 @@ function onKey(event: KeyboardEvent) {
   } else if (event.key === 'Enter' && !target.matches('button, a, label, [role="button"]')) {
     event.preventDefault();
     keep();
-  } else if (event.key === 'Backspace' && !props.discardDisabled) {
+  } else if (event.key === 'Backspace') {
     event.preventDefault();
     emit('discard');
   }
@@ -90,11 +83,10 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
       <template v-if="kickerCircle" #kicker><CircleBadge :circle="kickerCircle" /></template>
       <p v-if="context" class="muted context">{{ context }}</p>
       <input v-if="written" :id="inputId" v-model="answer" type="text" class="answer" :maxlength="cardTextMax" autocomplete="off" :placeholder="placeholder" />
-      <CircleToggles v-model="chosen" :legend="legend" :full="fullCircles" shortcuts />
+      <CircleToggles v-model="chosen" :legend="legend" shortcuts />
       <div class="actions">
         <button type="submit" class="keep" :disabled="!hasText || chosen.length === 0">{{ text.keep }}</button>
-        <button type="button" class="discard" :disabled="discardDisabled" @click="$emit('discard')">{{ discardLabel }}</button>
-        <button v-if="backLabel" type="button" class="discard" @click="$emit('back')">{{ backLabel }}</button>
+        <button type="button" class="discard" @click="$emit('discard')">{{ discardLabel }}</button>
       </div>
       <p class="hint" role="status">{{ hint }}</p>
     </GameCard>
@@ -112,7 +104,5 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .keep:disabled { color: var(--colour-muted); background: var(--colour-background); border-color: var(--colour-line); border-style: dashed; cursor: not-allowed; }
 .discard { color: var(--colour-ink); background: var(--colour-surface); border: var(--border-thick) solid var(--colour-line); }
 .discard:hover { border-color: var(--colour-ink); }
-.discard:disabled { color: var(--colour-muted); border-style: dashed; cursor: not-allowed; }
-.discard:disabled:hover { border-color: var(--colour-line); }
 .hint { font-size: var(--type-small); color: var(--colour-muted); margin-top: var(--space-3); min-height: var(--space-5); }
 </style>

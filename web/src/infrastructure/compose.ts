@@ -6,7 +6,6 @@ import type { Ports } from '@/application/ports';
 import { DemoMatchServer, type Scheduler } from './demo/demoMatchServer';
 import { IdentityClient, identityKey } from './identityClient';
 import { LocalPrintOptionsRepository } from './localPrintOptionsRepository';
-import { LocalPatienceBestRepository } from './localPatienceBestRepository';
 import { LocalSoloGameRepository } from './localSoloGameRepository';
 import { SignalRMatchGateway } from './signalRMatchGateway';
 import { SoloGameApi } from './soloGameApi';
@@ -46,13 +45,11 @@ export function createPorts(storage: Pick<Storage, 'getItem' | 'setItem' | 'remo
   const kept = new LocalSoloGameRepository(storage);
   // The print options are kept in this browser in both modes: printing needs no server (IKI-35-R4).
   const printOptions = new LocalPrintOptionsRepository(storage);
-  // The best result of Patience is kept in this browser in both modes (IKI-58-R17).
-  const patienceBest = new LocalPatienceBestRepository(storage);
   if (settings.demo) {
     const demo = new DemoMatchServer({ random, now: () => new Date(), scheduler: timers });
-    return { soloGames: kept, random, match: demo, demo, printOptions, patienceBest };
+    return { soloGames: kept, random, match: demo, demo, printOptions };
   }
   const identity = new IdentityClient(settings.apiBaseUrl, storage, identityKey(seat));
   const soloGames = new SyncedSoloGameRepository(kept, new SoloGameApi(settings.apiBaseUrl, identity), storage, timers);
-  return { soloGames, soloSync: soloGames, random, match: new SignalRMatchGateway(settings.hubBaseUrl, identity), printOptions, patienceBest };
+  return { soloGames, soloSync: soloGames, random, match: new SignalRMatchGateway(settings.hubBaseUrl, identity), printOptions };
 }
