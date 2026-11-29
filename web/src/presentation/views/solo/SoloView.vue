@@ -111,7 +111,8 @@ async function importGame(file: File) {
   <DockScreen v-else-if="voyage?.stage === 'dock'" :dock="voyage" :idea="idea" @take="(text) => takeAboard(text)" @ashore="(text) => putAshore(text)"
     @write="(text) => writeCardAboard(text)" @idea="idea = questionIdea(idea)" @cast-off="castOff()" />
 
-  <IslandScreen v-else-if="voyage?.stage === 'island'" :island="voyage" @decide="(goesIn) => decideCard(goesIn)" @undo="undoDecision()" @sail-on="sailOn()" />
+  <!-- Each island is a screen of its own, so that it arrives as one and its heading takes the focus (IKI-63-R1). -->
+  <IslandScreen v-else-if="voyage?.stage === 'island'" :key="`island-${voyage.island}`" :island="voyage" @decide="(goesIn) => decideCard(goesIn)" @undo="undoDecision()" @sail-on="sailOn()" />
 
   <CameBackScreen v-else-if="voyage?.stage === 'return'" :card="voyage.card" :circles="voyage.circles" @take="(circles) => takeBackAboard(circles)" @let-go="letGo()" />
 

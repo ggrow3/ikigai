@@ -101,6 +101,9 @@ watch(() => [props.island.island, props.island.position, props.island.card?.text
 onMounted(() => {
   document.addEventListener('keydown', onKey);
   void focusOn('h1');
+  // On a phone the island is scrolled to its heading, past the menu, so that the card is in view above the two
+  // answers at the foot of the screen.
+  if (globalThis.matchMedia?.('(max-width: 520px)').matches) root.value?.scrollIntoView?.({ block: 'start' });
 });
 onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 </script>
@@ -168,6 +171,8 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey));
 .table + .actions { margin-top: 0; }
 /* On a phone the circle is smaller, and the two answers stay at the foot of the screen, in reach of a thumb. */
 @media (max-width: 520px) {
+  .island { scroll-margin-top: var(--space-3); }
+  h1 { font-size: var(--type-card); }
   .circle { width: min(100%, var(--size-tile)); margin-top: var(--space-3); }
   .question { margin-top: var(--space-3); }
   .decide { position: sticky; bottom: 0; background: var(--colour-background); border-top: var(--border-thin) solid var(--colour-line); padding: var(--space-3) 0; }
