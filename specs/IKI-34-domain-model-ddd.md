@@ -75,10 +75,6 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Place | Room for one card in a circle in a Patience game; each circle has 6 (IKI-58) |
 | Out | Having a card in each of Passion, Mission, Profession, Vocation and Ikigai, which wins a Patience game (IKI-58) |
 | Turn | One keep or one discard in a Patience game (IKI-58) |
-| Sweep | The solo game of 20 face-down tiles, of which 3 hide a doubt (IKI-59) |
-| Tile | One place in the grid of a Sweep game, which hides a deck card or a doubt (IKI-59) |
-| Doubt | What 3 tiles of a Sweep game hide; turning one costs the card kept last (IKI-59) |
-| Flag | The player's mark on a tile they suspect hides a doubt (IKI-59) |
 | Room | A group of up to 16 seated players and their settings, identified by a room code |
 | Variant | The form of the game chosen from the player count at match start: Duo, Standard or Large group (IKI-40) |
 | Rule set | The game's numbers as data, with an id and a version: the variant table, the points, the timers and the choice limit (IKI-50) |
@@ -101,7 +97,7 @@ As a developer, I want the rules of the game expressed once, in plain domain cla
 | Context | Responsibility | Aggregates | Tickets |
 |---|---|---|---|
 | Shared Kernel | Circles, regions, card text | none; value objects only | IKI-8 |
-| Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56, IKI-58, IKI-59 |
+| Reflection | The solo game | SoloGame | IKI-2 to IKI-11, IKI-54 to IKI-56, IKI-58 |
 | Match | Rooms and multiplayer matches | Room (contains Match) | IKI-14 to IKI-25, IKI-57 |
 | Identity | Anonymous players and tokens | Player | IKI-33 |
 | Print (supporting) | Laying out printable cards and sheets | none; reads Shared Kernel and card data | IKI-35 to IKI-39 |

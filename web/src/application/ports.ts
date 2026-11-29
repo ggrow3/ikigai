@@ -5,7 +5,6 @@ import type { MatchGateway } from '@/domain/match/matchGateway';
 import type { PrintOptionsRepository } from '@/domain/print/printOptionsRepository';
 import type { PatienceBestRepository } from '@/domain/reflection/patienceBest';
 import type { SoloGameRepository, SoloGameSync } from '@/domain/reflection/soloGameRepository';
-import type { SweepBestRepository } from '@/domain/reflection/sweepBest';
 import type { RandomSource } from '@/domain/shared/randomSource';
 
 /** What demo mode adds: players that play on their own, and a jump to any phase (IKI-51-R6, IKI-51-R7). */
@@ -21,8 +20,6 @@ export interface Ports {
   random: RandomSource;
   /** Where the best result of Patience is kept (IKI-58-R17). Without it the best lasts for the visit only. */
   patienceBest?: PatienceBestRepository;
-  /** Where the best result of Sweep is kept (IKI-59-R15). Without it the best lasts for the visit only. */
-  sweepBest?: SweepBestRepository;
   /** How the match hub is reached. Not needed by the solo game. */
   match?: MatchGateway;
   /** Present only in demo mode. */

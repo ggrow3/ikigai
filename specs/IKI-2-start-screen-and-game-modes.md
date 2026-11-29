@@ -58,5 +58,5 @@ flowchart TD
 - Stated durations (about 10 and 25 minutes) are guidance text only; nothing is timed.
 - The start screen also shows the theme choice and the card of the day (IKI-55). Neither changes the sizes of IKI-2-R2.
 - IKI-2-R2 was changed on 2026-11-28 so that a player has fewer questions to answer in writing: a Quick game had 14 deck cards and 6 prompts, a Full game 33 and 12. The totals of 20 and 45 did not change. The prototype `index.html` still deals the old numbers.
-- The start screen also offers the Patience game (IKI-58-R1) and the Sweep game (IKI-59-R1), each with its best result. They are games of their own, not sizes of the game of IKI-2-R2, and choosing one discards a saved game as IKI-2-R4 says of Quick and Full.
+- The start screen also offers the Patience game (IKI-58-R1), with its best result. It is a game of its own, not a size of the game of IKI-2-R2, and choosing it discards a saved game as IKI-2-R4 says of Quick and Full. The Sweep game (IKI-59) was withdrawn.
 - Out of scope: custom deck sizes.

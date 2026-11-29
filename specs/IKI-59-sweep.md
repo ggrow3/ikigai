@@ -4,7 +4,7 @@
 |---|---|
 | Type | Story |
 | Epic | IKI-1 |
-| Status | To Do |
+| Status | Withdrawn |
 | Priority | Medium |
 | Story points | 8 |
 | Labels | solo, game-design |
@@ -12,6 +12,8 @@
 | Depends on | IKI-2, IKI-3, IKI-4, IKI-9, IKI-11, IKI-12 |
 
 ## Summary
+
+**Withdrawn on 2026-11-28.** Sweep was built, played and removed the same day: it was not fun. This ticket is kept as the record of what was tried. Nothing below is built or to be built.
 
 A fourth solo game, played like Minesweeper. Twenty tiles lie face down in a grid. Seventeen hide a deck card and three hide a doubt. Turning a card lets the player sort it and then shows how many doubts touch that tile. Turning a doubt costs the player the card they kept last, and the third doubt ends the game.
 
@@ -113,8 +115,9 @@ flowchart TD
 - The best is kept in the browser only, as the last result of IKI-56 is.
 - A number and a doubt are told apart by words and shape, not by colour alone (IKI-12-R4). The card on the table carries the deck shape (IKI-53-R23). The grid stays 5 tiles wide on a phone and does not scroll sideways (IKI-53-R22).
 - Themes, rare cards and the card of the day (IKI-55) are not dealt into a Sweep game.
-- This is delivery slice 12 of IKI-51.
-- Built on 2026-11-28. Choices made where this ticket leaves room:
+- Sweep was delivery slice 12 of IKI-51. Its code, its tests and its shared cases were removed on 2026-11-28, when it was played and found not to be fun. The game now offers Quick, Full and Patience. A saved game with the mode `sweep` is no longer a saved game: the client and the API refuse it, and the player starts afresh.
+- Why it may not have been fun, for whoever looks at this again: its luck has nothing to do with the words on the cards, a grid of 20 tiles is too small for the numbers to tell much, and each tile still asks for a card to be read and sorted, which slows the sweeping down.
+- What was built on 2026-11-28, before it was removed. Choices made where this ticket leaves room:
   - A game of Sweep is a SoloGame with the mode `sweep`, so saving, Continue, export, import and the results work as for any solo game. Its deck is empty until the first tile is turned, and then holds the 17 cards, which lie on the tiles with no doubt, row by row.
   - The saved game gains three lists of tiles: `doubts`, `hit` (the doubts turned) and `flags`. It also uses the marks of IKI-58: `at` on a history entry is the card that was kept or discarded, and `table` is the card on the table. The client and the API refuse a game of Sweep whose deck is neither empty nor 17 deck cards with 3 doubts, and leave the three lists out of any other game.
   - With a mouse or a finger there is no F key. A switch under the grid, "Flag tiles", makes a press on a tile flag it instead of turning it.

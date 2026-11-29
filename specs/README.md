@@ -74,9 +74,9 @@ Each ticket has the same sections: a field table, Summary, User story, Requireme
 | [IKI-56](IKI-56-reading-sentence-then-and-now-picture.md) | Story | An ending worth reaching — reading, ikigai sentence, then and now, picture | IKI-1 | To Do | 8 |
 | [IKI-57](IKI-57-introductions.md) | Story | Introductions — questions for players who do not know each other | IKI-13 | To Do | 8 |
 | [IKI-58](IKI-58-patience.md) | Story | Patience — a solo game you can win or lose | IKI-1 | To Do | 8 |
-| [IKI-59](IKI-59-sweep.md) | Story | Sweep — a solo game of hidden cards and doubts | IKI-1 | To Do | 8 |
+| [IKI-59](IKI-59-sweep.md) | Story | Sweep — a solo game of hidden cards and doubts (withdrawn) | IKI-1 | Withdrawn | — |
 
-Story points total 292 across 54 stories and tasks.
+Story points total 284 across 53 stories and tasks. IKI-59 is withdrawn and not counted.
 
 **Order of work:** follow the delivery slices in IKI-51, which put something visible in the browser at every step.
 
@@ -127,7 +127,7 @@ flowchart LR
     S4["IKI-11 Save"]
     S5["IKI-12 Accessibility"]
     S6["IKI-54 to IKI-56 Stakes, surprise and the ending"]
-    S7["IKI-58, IKI-59 Patience and Sweep"]
+    S7["IKI-58 Patience"]
   end
   subgraph M["Multiplayer IKI-13"]
     M1["IKI-14 Rules"]
