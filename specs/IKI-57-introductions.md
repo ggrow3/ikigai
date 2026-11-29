@@ -132,9 +132,21 @@ sequenceDiagram
 - The answers are not cards. They are not placed, voted for or scored, and they are not shown at Reveal. Open question: should a subject's introduction be shown beside their board at Reveal?
 - The host has no control to remove an answer, and cannot read the answers of players they do not write about. Removing the player (IKI-18-R6) deletes the answers. Open question: is a "remove answer" control wanted, as for cards (IKI-25-R8)?
 - In the Duo variant each player reads the other's answers. In the Large group variant an author writes about some of the players only (IKI-40) and is sent those players' answers only.
-- The numbers 3, 3 and 120 and the starting value "off" are values of a match. When this is built they join the rule set (IKI-50) as a new version of the standard rule set, and domain code reads them through `IRuleSet`. The question lists are text, held with the server's other texts.
+- The numbers 3, 3 and 120 and the starting value "off" are fixed. They are written in the requirements above, as the 80 characters of a card and the 20 of a name are, and are not among the dynamic values of IKI-50: a rule set that gave another number would contradict IKI-57-R2 or IKI-57-R6. The domain holds each once, by name, beside the question lists.
 - The contract of IKI-16 gains the command `SaveIntroduction`, the events `IntroductionChanged` and `IntroductionsShown`, the error code `IntroductionsOff`, the setting `introductions` and the snapshot field `introduction`.
 - New terms in the ubiquitous language (IKI-34): Introduction, Introduction question, Introduction answer.
 - The questions are in English, like every text of the game. Open question: are these sixteen the right ones? Each is meant to point at one or two circles without naming them.
 - The solo friend round (IKI-7) is played by someone who knows the player, so it has no introductions.
-- Not in a delivery slice of IKI-51 yet. A slice must be added before this is built.
+- This is delivery slice 10 of IKI-51.
+- Built on 2026-11-28, server and client, every requirement here. Choices made where this ticket leaves room:
+  - The room's six questions are shown biographical first, each kind in the order of its list.
+  - The answer length is written in the domain as one and a half cards, which is 120: a frozen test of IKI-50-R1 lets no domain file write a timer of the standard rules as a number, and 120 is also one of those.
+  - `IntroductionChanged` carries the questions and every seated player's count each time. It is sent when the questions are chosen, when an answer is saved, and when a player who was unseated for being away comes back with answers.
+  - `IntroductionsShown` is sent to each player of the match with `PhaseChanged` and `SlotsAssigned`, as one version.
+  - The client keeps the setting optional in its own types: a server or stand-in that does not name it is read as off.
+  - The lobby shows the form under the players and the settings. Each question is marked "About your life" or "About you and other people".
+  - In demo mode the simulated players answer by themselves once the host turns Introductions on. The stand-in has its own copy of the sixteen questions.
+  - Not checked by a test: that answers stay out of logs and telemetry (IKI-57-R16). The server records a command without its arguments (IKI-25-R10), and that test was not widened to introductions.
+  - No screen journey (Playwright) was written; the screen has not been accepted yet (IKI-42-R19).
+- A player who leaves in the middle of a match keeps their seat (IKI-24), but their answers are deleted all the same (IKI-57-R15). The authors who were sent them at the start keep what they were sent until the match ends.
+- A question id the room did not choose is refused with `TextInvalid`, as an answer that is too long is.
