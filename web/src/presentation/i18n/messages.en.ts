@@ -1,12 +1,19 @@
 // Every piece of text the player sees (IKI-30-R6). Components take their text from here so that it can be
 // translated later.
+import type { HowToNumbers } from '@/application/queries/howToPlay';
+
+/** A number with its noun: "1 minute", "6 minutes". */
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** The share of a hand in words, where it is a quarter, a half, three quarters or the whole. */
+const shareOf = (percent: number) => (({ 25: 'a quarter', 50: 'half', 75: 'three quarters', 100: 'all' } as Record<number, string>)[percent] ?? `${percent} in 100`);
+
 export const messages = {
   app: {
     name: 'Ikigai',
     skip: 'Skip to the content',
     demo: 'Demo',
     demoHint: 'No server is used. Your cards stay in this browser and are not sent anywhere.',
-    nav: { home: 'Home', solo: 'Solo Discovery', play: 'Play with friends', gallery: 'Gallery' },
+    nav: { home: 'Home', solo: 'Solo Discovery', play: 'Play with friends', howTo: 'How to play', gallery: 'Gallery' },
     navLabel: 'Main',
   },
   circles: {
@@ -21,7 +28,109 @@ export const messages = {
     solo: { title: 'Solo Discovery', text: 'Sort a deck of cards on your own, and write cards of your own, in about ten minutes.', action: 'Start Solo Discovery' },
     play: { title: 'Play with friends', text: 'Write cards about each other, then each build your own ikigai from them.', action: 'Play with friends' },
     gallery: 'See every planned screen in the gallery',
+    howTo: 'How to play: directions for each way of playing',
     print: { title: 'Play at a table', text: 'Print the cards, a play mat each, a score sheet and the rules, and play with no screens.', action: 'Print the game' },
+  },
+  howTo: {
+    title: 'How to play',
+    intro: 'Ikigai can be played on your own, with one friend, with a group, or at a table with printed cards. Here is how each one goes.',
+    onThisPage: 'On this page',
+    link: 'How this works',
+    solo: {
+      title: 'Solo Discovery',
+      idea: 'You sort cards into the four circles on your own and see where they overlap. Your game is saved as you go, and you need no account.',
+      steps: (n: HowToNumbers['solo']): string[] => [
+        `Choose Quick (${n.quick.cards} cards to sort and ${n.quick.prompts} questions) or Full (${n.full.cards} and ${n.full.prompts}).`,
+        'Cards come one at a time. Switch on every circle a card fits and press “Keep card”. Or press “Discard”.',
+        `A question card asks you something. Type a few words, ${n.cardText} characters at most. Your answer becomes a card. Or press “Skip”.`,
+        'Sometimes two cards come together. Choose the one that is more you. The other is discarded.',
+        'At any time you can press “Write your own card”, “Friend round” or “Undo last card”.',
+        `In a friend round you hand the device to someone who knows you. They answer up to ${n.friendQuestions} questions about you. You then keep or discard each answer.`,
+        'When the deck is finished, one discarded card comes back for a second look.',
+        `Press “See my ikigai”. If more than ${n.centre} cards are in all four circles, choose the ${n.centre} that stay. Each of the others loses the circle it fits least.`,
+        'The results show your diagram. Press a region to read its cards.',
+      ],
+    },
+    friends: {
+      title: 'Play with friends',
+      idea: 'You write short cards about each other. Each player builds their own ikigai from the cards written about them. You score when your cards are chosen and voted for.',
+      need: 'Each player needs a phone or a computer. A match takes about 20 minutes.',
+    },
+    two: {
+      title: 'Two players',
+      steps: (n: HowToNumbers['match']): string[] => [
+        'One of you creates a room and shares the code or the link. The other joins.',
+        `Each of you writes ${n.duo?.cards ?? 0} cards about the other, ${n.duo?.perCircle ?? 0} for each circle. You both know who wrote them.`,
+        `Each of you chooses up to ${shareOf(n.share)} of the cards about you and puts each in every circle it fits.`,
+        'Each of you gives one “Funniest” star and one “Most accurate” star to cards on your own board.',
+        `The writer scores ${count(n.perCircle, 'point', 'points')} for each circle a chosen card is in, and ${count(n.perVote, 'point', 'points')} for each star.`,
+      ],
+    },
+    group: {
+      title: (from: number, to: number) => `${from} to ${to} players`,
+      setUp: 'Set up',
+      setUpSteps: (n: HowToNumbers['match']): string[] => [
+        'One person opens “Play with friends”, types a name and presses “Create room”. They are the host.',
+        `The host shares the room code (${n.codeLength} characters) or the link.`,
+        'Everyone else opens the link, or types the code under “Join a room”, then a name. No two names may be the same.',
+        'The host may change the settings, then presses “Start match”.',
+      ],
+      writing: (n: HowToNumbers['match']) => `Round 1: Writing (${count(n.writingMinutes, 'minute', 'minutes')})`,
+      writingSteps: (n: HowToNumbers['match']): string[] => [
+        'You get blank cards about each other player. Each names a circle and asks a question, such as “What is Ana really good at?”',
+        `Write a few words on each, ${n.cardText} characters at most. Be kind or funny, never cruel.`,
+        'Nobody sees your words yet, and nobody is told who wrote what.',
+        'Press “I am ready” when you finish. You can still change your cards until the time is up.',
+      ],
+      tableCaption: 'How many cards each player writes',
+      tableHeads: ['Players', 'Cards about each other player', 'Cards you write in all'],
+      building: (n: HowToNumbers['match']) => `Round 2: Building (${count(n.buildingMinutes, 'minute', 'minutes')})`,
+      buildingSteps: (n: HowToNumbers['match']): string[] => [
+        'You see the cards written about you, with no names on them.',
+        `Choose the ones you like most: up to ${shareOf(n.share)} of them.`,
+        'Put each chosen card in every circle it fits. Press “Submit my board”.',
+      ],
+      voting: (n: HowToNumbers['match']) => `Round 3: Voting (${count(n.votingSeconds, 'second', 'seconds')} for each board)`,
+      votingSteps: [
+        'One player’s board at a time is shown to everyone.',
+        'On each board give one “Funniest” vote and one “Most accurate” vote. Both may go to the same card. The player whose board it is votes too.',
+        'You cannot vote for a card you wrote. Nobody sees the counts yet.',
+      ],
+      reveal: 'The reveal and the scores',
+      revealSteps: (n: HowToNumbers['match']): string[] => [
+        'Each board comes back with its diagram, the votes for each card, and who wrote it. The host presses “Next”.',
+        `The writer of a card scores ${count(n.perCircle, 'point', 'points')} for each circle it was put in and ${count(n.perVote, 'point', 'points')} for each vote. A card in all four circles with two votes scores ${n.example.fromCircles} + ${n.example.fromVotes} = ${n.example.total}.`,
+        'A card that was not chosen scores nothing. The highest total wins, and equal totals share the win.',
+        'Each player can save their board to their Solo Discovery game. The host can press “Play again”.',
+      ],
+    },
+    large: {
+      title: (from: number, to: number) => `${from} to ${to} players`,
+      intro: (from: number, to: number) => `As for ${from} to ${to} players, with three differences:`,
+      points: (n: NonNullable<HowToNumbers['match']['large']>): string[] => [
+        `You write ${count(n.perSubject, 'card', 'cards')} about each of ${n.subjects} players, ${n.inAll} in all. The game picks which ${n.subjects}.`,
+        `All boards are voted on together. You have ${n.votes} “Funniest” and ${n.votes} “Most accurate” votes for the whole room, at most one of each on any one board. The time is ${count(n.secondsPerBoard, 'second', 'seconds')} for each board, ${count(n.capMinutes, 'minute', 'minutes')} at most.`,
+        `At the reveal the boards move on by themselves every ${count(n.revealSeconds, 'second', 'seconds')}. The host can pause or skip ahead.`,
+      ],
+    },
+    extras: {
+      title: 'Two extras the host can turn on',
+      introductions: (questions: number) => `Introductions, for people who do not know each other. In the lobby everyone answers up to ${questions} short questions. While writing, you read the answers of the people you write about.`,
+      anti: 'Anti-ikigai. The last half of your cards about each player ask the opposite: what they hate, are hopeless at, the world does not need from them, and nobody would pay them for. Each player gets a second diagram at the reveal. It teases, so play it with people who will laugh.',
+    },
+    good: {
+      title: 'Good to know, in any match',
+      points: [
+        'Someone who joins after the start watches, and plays from the next match.',
+        'If you drop out, your seat is kept. Open the link again to come back.',
+        'The host can remove a card during voting and the reveal.',
+      ],
+    },
+    table: {
+      title: 'At a table, with no screens',
+      intro: 'Print the cards, a play mat for each player, the score sheet and the rules. The rules sheet gives these steps.',
+      print: 'Print the game',
+    },
   },
   notBuilt: {
     title: (name: string) => `${name} is not built yet`,

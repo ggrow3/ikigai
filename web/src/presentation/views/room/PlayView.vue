@@ -27,5 +27,5 @@ async function join(typed: string, name: string) {
 
 <template>
   <ConnectionNotice />
-  <CreateJoinScreen :error="store.error" :error-on="tried" @create="create" @join="join" />
+  <CreateJoinScreen :error="store.error" :error-on="tried" @create="create" @join="join" @how-to="router.push('/how-to-play#friends')" />
 </template>

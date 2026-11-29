@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useAppStore } from '@/application/stores/appStore';
 import { useSoloStore } from '@/application/stores/soloStore';
 import { answerPrompt } from '@/application/useCases/answerPrompt';
@@ -33,6 +33,7 @@ import StartScreen from './StartScreen.vue';
 // same screen (IKI-7). The screens only show and ask; every change goes through a use case (IKI-30-R4).
 const solo = useSoloStore();
 const app = useAppStore();
+const router = useRouter();
 loadSoloGame();
 // The game saved on the server is asked for too. What the browser has is shown meanwhile (IKI-11-R3).
 void refreshSoloGame();
@@ -87,7 +88,7 @@ async function importGame(file: File) {
 <template>
   <SaveNotice />
   <StartScreen v-if="!playing || !game" :saved-cards="game ? game.cards.length : null" :on-server="!app.demo" :import-error="importError"
-    @start="start" @continue="playing = true" @export="exportGame" @import="importGame" />
+    @start="start" @continue="playing = true" @export="exportGame" @import="importGame" @how-to="router.push('/how-to-play#solo')" />
 
   <SortingScreen v-else-if="game.phase === 'play'" :position="game.position" :total="game.total" :item="game.current" :kept-in="game.keptIn"
     :kept-cards="game.cards.length" :own="own" :can-undo="game.canUndo" :duel="duel" :second-look="game.secondLook !== null"

@@ -83,7 +83,7 @@ async function leave() {
   <ConnectionNotice />
   <p v-if="opening" role="status">{{ text.opening }}</p>
 
-  <CreateJoinScreen v-else-if="!room" :code="normaliseRoomCode(code) ?? code" :error="store.error" @join="(typed, name) => joinRoom(typed, name)" />
+  <CreateJoinScreen v-else-if="!room" :code="normaliseRoomCode(code) ?? code" :error="store.error" @join="(typed, name) => joinRoom(typed, name)" @how-to="router.push('/how-to-play#friends')" />
 
   <section v-else-if="!room.me || room.closed" class="stack">
     <h1 tabindex="-1">{{ room.closed ? text.closed : text.removed }}</h1>

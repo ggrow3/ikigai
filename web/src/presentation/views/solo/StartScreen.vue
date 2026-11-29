@@ -9,7 +9,7 @@ import { circleTokens, cssName } from '../../tokens/tokens';
 // uses it, so that the gallery can show it with sample data.
 // `onServer` says that games are also saved to the game server, which changes the notice (IKI-2-R1).
 const props = defineProps<{ savedCards: number | null; onServer?: boolean; importError?: boolean }>();
-const emit = defineEmits<{ start: [mode: 'quick' | 'full']; continue: []; export: []; import: [file: File] }>();
+const emit = defineEmits<{ start: [mode: 'quick' | 'full']; continue: []; export: []; import: [file: File]; howTo: [] }>();
 
 const text = messages.solo.start;
 // The mark is the ikigai itself: the four circles of the diagram, in their places and their colours, overlapping.
@@ -42,6 +42,8 @@ const saved = props.savedCards !== null;
     <p class="muted">{{ text.tagline }}</p>
     <p>{{ text.howTo }}</p>
     <p>{{ text.ownToo }}</p>
+    <!-- A plain link to the directions for Solo Discovery, which whoever uses the screen follows without loading the page again (IKI-61-R8). -->
+    <p class="small"><a href="/how-to-play#solo" @click.prevent="$emit('howTo')">{{ messages.howTo.link }}</a></p>
     <div v-if="saved" class="stack">
       <button ref="first" type="button" class="mode primary wide" @click="$emit('continue')">{{ text.continue(savedCards ?? 0) }}</button>
       <p class="muted">{{ text.replaces }}</p>

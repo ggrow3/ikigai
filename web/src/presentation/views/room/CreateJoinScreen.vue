@@ -14,7 +14,7 @@ const props = defineProps<{
   /** Which form the refusal belongs to. */
   errorOn?: 'create' | 'join';
 }>();
-const emit = defineEmits<{ create: [name: string]; join: [code: string, name: string] }>();
+const emit = defineEmits<{ create: [name: string]; join: [code: string, name: string]; howTo: [] }>();
 
 const text = messages.play;
 const ids = { hostName: useId(), code: useId(), guestName: useId() };
@@ -34,6 +34,8 @@ onMounted(async () => {
   <section class="stack narrow">
     <h1 tabindex="-1">{{ code ? text.joinFor(code) : text.title }}</h1>
     <p v-if="!code">{{ text.intro }}</p>
+    <!-- A plain link to the directions for a match, followed without loading the page again (IKI-61-R8). -->
+    <p class="small"><a href="/how-to-play#friends" @click.prevent="emit('howTo')">{{ messages.howTo.link }}</a></p>
 
     <form v-if="!code" class="panel stack" @submit.prevent="emit('create', hostName)">
       <h2>{{ text.createTitle }}</h2>

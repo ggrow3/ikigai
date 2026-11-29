@@ -17,10 +17,16 @@ export const routes: RouteRecordRaw[] = [
   { path: '/play', name: 'play', component: () => import('../views/room/PlayView.vue') },
   { path: '/room/:code', name: 'room', component: () => import('../views/room/RoomView.vue'), props: true },
   { path: '/print', name: 'print', component: () => import('../views/print/PrintView.vue') },
+  { path: '/how-to-play', name: 'how-to-play', component: () => import('../views/HowToPlayView.vue') },
   ...galleryRoutes,
   { path: '/:rest(.*)*', name: 'not-found', component: () => import('../views/NotFoundView.vue') },
 ];
 
 export function createAppRouter() {
-  return createRouter({ history: createWebHistory(), routes });
+  return createRouter({
+    history: createWebHistory(),
+    routes,
+    // A link to a part of a page shows that part (IKI-61-R9). Any other move leaves the scrolling as it is.
+    scrollBehavior: (to) => (to.hash ? { el: to.hash } : undefined),
+  });
 }

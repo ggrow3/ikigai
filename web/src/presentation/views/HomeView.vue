@@ -16,6 +16,7 @@ const circles = Object.keys(circleTokens) as (keyof typeof circleTokens)[];
   <section class="stack">
     <h1 tabindex="-1">{{ text.title }}</h1>
     <p class="narrow">{{ text.intro }}</p>
+    <p><RouterLink to="/how-to-play">{{ text.howTo }}</RouterLink></p>
     <ul class="circles">
       <li v-for="circle in circles" :key="circle"><CircleBadge :circle="circle" /></li>
     </ul>

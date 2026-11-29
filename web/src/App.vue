@@ -9,11 +9,13 @@ const app = useAppStore();
 const route = useRoute();
 const text = messages.app;
 
-// When a new screen is shown, focus moves to its main heading (IKI-12-R3).
+// When a new screen is shown, focus moves to its main heading (IKI-12-R3). A move to another part of the same page
+// is not a new screen. Where the address names a part of the page, taking the focus does not scroll away from it
+// (IKI-61-R9).
 watch(() => route.fullPath, async (now, before) => {
-  if (before === undefined) return;
+  if (before === undefined || now.split('#')[0] === before.split('#')[0]) return;
   await nextTick();
-  document.querySelector<HTMLElement>('main h1')?.focus();
+  document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: route.hash !== '' });
 });
 </script>
 
@@ -25,6 +27,7 @@ watch(() => route.fullPath, async (now, before) => {
       <RouterLink to="/">{{ text.nav.home }}</RouterLink>
       <RouterLink to="/solo">{{ text.nav.solo }}</RouterLink>
       <RouterLink to="/play">{{ text.nav.play }}</RouterLink>
+      <RouterLink to="/how-to-play">{{ text.nav.howTo }}</RouterLink>
       <RouterLink v-if="app.demo" to="/gallery">{{ text.nav.gallery }}</RouterLink>
     </nav>
     <DemoMarker v-if="app.demo" />
