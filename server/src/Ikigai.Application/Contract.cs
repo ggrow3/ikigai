@@ -12,7 +12,19 @@ public sealed record CommandResult(bool Ok, string? ErrorCode = null, string? Me
 /// <summary>The answer to CreateRoom and JoinRoom, which also say which room the caller is now in.</summary>
 public sealed record RoomResult(bool Ok, string? RoomCode = null, string? ErrorCode = null, string? Message = null);
 
-public sealed record SettingsDto(int WritingMinutes, int BuildingMinutes, int VotingSeconds, int ChoicePercent, bool ShowAuthors);
+public sealed record SettingsDto(int WritingMinutes, int BuildingMinutes, int VotingSeconds, int ChoicePercent, bool ShowAuthors, bool Introductions = false);
+
+// Introductions (IKI-57). Kind is "biographical" or "interpersonal". Answered is a count, never a text (IKI-57-R8).
+public sealed record QuestionDto(string QuestionId, string Kind, string Text);
+public sealed record AnsweredDto(string PlayerId, int Answered);
+public sealed record AnswerDto(string PlayerId, string QuestionId, string Text);
+
+/// <summary>
+/// The introductions as one player may see them. MyAnswers are the receiver's own. SubjectAnswers are those of the
+/// players the receiver writes about, and are empty in the lobby, for someone watching, and with Introductions off
+/// (IKI-57-R11, IKI-57-R14, IKI-57-R17).
+/// </summary>
+public sealed record IntroductionDto(QuestionDto[] Questions, AnsweredDto[] Answered, AnswerDto[] MyAnswers, AnswerDto[] SubjectAnswers);
 
 public sealed record PlayerSummary(string PlayerId, string DisplayName, int Seat, bool Connected, bool Ready, bool Spectator, int Score);
 
@@ -73,7 +85,9 @@ public sealed record RoomSnapshot(
     // reveal (IKI-40-R16).
     string? Variant = null, VotingBoardDto[]? Gallery = null, VotesLeftDto? VotesLeft = null, bool RevealPaused = false,
     // The rule set in use: the one the match was started under, or in the lobby the one the next match will be (IKI-50-R8).
-    RulesDto? Rules = null);
+    RulesDto? Rules = null,
+    // The room's introductions, or null in a room that has never had them on (IKI-57).
+    IntroductionDto? Introduction = null);
 
 // The events. Each carries the room's version (IKI-16-R6). The name of the record, without "Event", is the name
 // of the event on the hub.
@@ -99,6 +113,12 @@ public sealed record RevealPauseChangedEvent(int Version, bool Paused, DateTimeO
 public sealed record CardRemovedEvent(int Version, string CardId);
 public sealed record ScoresPublishedEvent(int Version, ScoresDto Scores);
 public sealed record RoomClosedEvent(int Version, string Reason);
+
+/// <summary>Sent to the room: its introduction questions, and how many of them each player has answered (IKI-57-R8).</summary>
+public sealed record IntroductionChangedEvent(int Version, QuestionDto[] Questions, AnsweredDto[] Answered);
+
+/// <summary>Sent to one author when a match starts: the answers of the players they write about (IKI-57-R11).</summary>
+public sealed record IntroductionsShownEvent(int Version, AnswerDto[] Answers);
 
 /// <summary>Sent to one connection: the same player has opened the room elsewhere, and the seat has moved there (IKI-24-R12).</summary>
 public sealed record ConnectionReplacedEvent(int Version, string RoomCode);

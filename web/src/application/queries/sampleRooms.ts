@@ -1,6 +1,6 @@
 // Rooms made from sample data, one for each state the gallery shows a multiplayer screen in (IKI-51-R10,
 // IKI-51-R11). Nothing here is played: each is a snapshot as the server might send it.
-import { defaultSettings, type CardDto, type PlayerSummary, type RevealedCardDto, type RoomSnapshot, type VotingBoardDto } from '@/domain/match/contract';
+import { defaultSettings, type CardDto, type IntroductionDto, type PlayerSummary, type RevealedCardDto, type RoomSnapshot, type VotingBoardDto } from '@/domain/match/contract';
 import { RoomView } from '@/domain/match/roomView';
 import type { RuleValues } from '@/domain/match/ruleValues';
 import type { Circle } from '@/domain/shared/circle';
@@ -47,6 +47,12 @@ const slots = (filled: number) => [1, 2, 3].flatMap((subject) => order.map((circ
 const writing = (filled: number, ready: boolean, others: [number, boolean][]) => room({
   phase: 'Writing', deadline: deadline(), mySlots: slots(filled),
   progress: [{ playerId: 'p0', done: filled, total: 12, ready }, ...others.map(([done, isReady], index) => ({ playerId: `p${index + 1}`, done, total: 12, ready: isReady }))],
+});
+
+const snapshotOfWriting = (): RoomSnapshot => ({
+  roomCode: 'K7QXM', version: 1, phase: 'Writing', deadline: deadline(), hostId: 'p0', viewerId: 'p0', settings: { ...defaultSettings }, players: players(4),
+  progress: [{ playerId: 'p0', done: 0, total: 12, ready: false }, { playerId: 'p1', done: 3, total: 12, ready: false }, { playerId: 'p2', done: 0, total: 12, ready: false }, { playerId: 'p3', done: 1, total: 12, ready: false }],
+  mySlots: slots(0), myHand: [], choiceLimit: 0, boards: [], voting: null, reveal: null, scores: null,
 });
 
 const handTexts = ['Fixing everyone’s wifi', 'Napping professionally', 'Alphabetising spices', 'Someone who listens properly', 'Cooking for a full table', 'Explaining hard things simply',
@@ -108,6 +114,30 @@ const largeReveal = (more: Partial<RoomSnapshot> = {}) => reveal(true, {
   reveal: { subjectId: 'p1', cards: revealed(true), boardNumber: 2, boardCount: 9 }, ...more,
 });
 
+// Introductions (IKI-57): six questions, some answered.
+const introduction = (more: Partial<IntroductionDto> = {}): IntroductionDto => ({
+  questions: [
+    { questionId: 'bio-1', kind: 'biographical', text: 'What do you do for work, or what did you study?' },
+    { questionId: 'bio-2', kind: 'biographical', text: 'What did you love doing when you were ten?' },
+    { questionId: 'bio-5', kind: 'biographical', text: 'What is a skill you taught yourself?' },
+    { questionId: 'people-1', kind: 'interpersonal', text: 'What do friends come to you for?' },
+    { questionId: 'people-3', kind: 'interpersonal', text: 'In a group, do you lead, plan, listen or make people laugh?' },
+    { questionId: 'people-8', kind: 'interpersonal', text: 'Who do you most like to spend time with: children, older people, animals, a team, or nobody for a while?' },
+  ],
+  answered: [{ playerId: 'p0', answered: 2 }, { playerId: 'p1', answered: 6 }, { playerId: 'p2', answered: 0 }, { playerId: 'p3', answered: 3 }],
+  myAnswers: [{ playerId: 'p0', questionId: 'bio-1', text: 'I teach maths to teenagers' }, { playerId: 'p0', questionId: 'people-1', text: 'A lift to the airport' }],
+  subjectAnswers: [],
+  ...more,
+});
+const introductionsOn = { ...defaultSettings, introductions: true };
+const answersAboutOthers = [
+  { playerId: 'p1', questionId: 'bio-1', text: 'Nursing, mostly night shifts' },
+  { playerId: 'p1', questionId: 'bio-5', text: 'Bread, after many bricks' },
+  { playerId: 'p1', questionId: 'people-3', text: 'I plan, and bring the snacks' },
+  { playerId: 'p3', questionId: 'bio-2', text: 'Drawing maps of made-up islands' },
+  { playerId: 'p3', questionId: 'people-8', text: long },
+];
+
 /** Every sample room, by the name of the state it shows. */
 export const sampleRooms = {
   lobbyTwo: () => room({ players: players(2) }),
@@ -131,6 +161,13 @@ export const sampleRooms = {
       ...row, cardsWritten: written[row.playerId]!, pointsPerCard: written[row.playerId] ? Math.round((row.total / written[row.playerId]!) * 10) / 10 : 0 })) } });
   },
   lobbyAlone: () => room({ players: players(1) }),
+  // Introductions turned on: the host's view, and a guest who has answered nothing yet (IKI-57).
+  lobbyIntroductionsHost: () => room({ settings: introductionsOn, introduction: introduction() }),
+  lobbyIntroductionsGuest: () => room({ viewerId: 'p2', settings: introductionsOn, introduction: introduction({ myAnswers: [] }) }),
+  // Writing with introductions: Ben and Di answered, Cy gave none (IKI-57-R12).
+  writingIntroductions: () => RoomView.fromSnapshot({
+    ...snapshotOfWriting(), settings: introductionsOn, introduction: introduction({ subjectAnswers: answersAboutOthers }),
+  }),
   lobbyHost: () => room({ players: [seat(0), seat(1), seat(2, { connected: false }), seat(3)] }),
   lobbyGuest: () => room({ viewerId: 'p2', players: players(5) }),
   lobbyFull: () => room({ players: players(16) }),

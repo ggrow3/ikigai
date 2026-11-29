@@ -26,6 +26,8 @@ public sealed class Room
     private readonly List<SeatedPlayer> _players = [];
     private readonly List<DomainEvent> _events = [];
     private readonly IRuleSets _ruleSets;
+    private readonly List<IntroductionQuestion> _questions = [];
+    private readonly Dictionary<PlayerId, Dictionary<string, string>> _answers = [];
     private int _nextSeat;
 
     private Room(RoomCode code, PlayerId host, DateTimeOffset now, IRuleSets? ruleSets)
@@ -102,13 +104,51 @@ public sealed class Room
                 ?? throw new RuleSetInvalidException($"Room {code} is in a match under rule set {id} version {version}, which this server does not have.");
             room.Match = new Match(state.Match, room.Player, rules);
         }
+        if (state.Introduction is { } introduction)
+        {
+            room._questions.AddRange(introduction.Questions.Select(Matches.IntroductionQuestions.Find).OfType<IntroductionQuestion>());
+            foreach (var answer in introduction.Answers) room.AnswersOf(new PlayerId(answer.Player))[answer.Question] = answer.Text;
+        }
         return room;
     }
 
     /// <summary>The room written down whole, so that a store can keep it (IKI-34-R8).</summary>
     public RoomState ToState() => new(
         Code.Value, Version, Phase, Deadline, HostId.Value, Settings, _players.Select(StateOf).ToList(), _nextSeat, Match?.ToState(), LastActivity, ShortSince, RevealPaused,
-        Match?.Rules.Id, Match?.Rules.Version ?? 0);
+        Match?.Rules.Id, Match?.Rules.Version ?? 0,
+        _questions.Count == 0 ? null : new IntroductionState(
+            _questions.Select(q => q.Id).ToList(),
+            _answers.SelectMany(of => of.Value.Select(answer => new IntroductionAnswerState(of.Key.Value, answer.Key, answer.Value))).ToList()));
+
+    /// <summary>The questions this room asks every player, or none while it has never had Introductions on (IKI-57-R2, IKI-57-R3).</summary>
+    public IReadOnlyList<IntroductionQuestion> IntroductionQuestions => _questions;
+
+    /// <summary>A player's answer to one of the room's questions, or null.</summary>
+    public string? IntroductionAnswer(PlayerId player, string questionId) =>
+        _answers.TryGetValue(player, out var given) && given.TryGetValue(questionId, out var text) ? text : null;
+
+    /// <summary>How many of the room's questions a player has answered (IKI-57-R8).</summary>
+    public int IntroductionAnswered(PlayerId player) => _answers.TryGetValue(player, out var given) ? given.Count : 0;
+
+    /// <summary>
+    /// The answers an author may read: those of the subjects of their own writing slots, and of no one else. Nobody
+    /// may read any in the lobby, with Introductions off, or without playing in the match (IKI-57-R11, IKI-57-R14,
+    /// IKI-57-R17).
+    /// </summary>
+    public IReadOnlyList<IntroductionAnswer> IntroductionsFor(PlayerId author)
+    {
+        if (!Settings.Introductions || Match is null || Phase == Phase.Lobby || !Match.IsPlaying(author)) return [];
+        var subjects = Match.Slots.Where(slot => slot.Author == author).Select(slot => slot.Subject).Distinct().ToList();
+        return subjects.SelectMany(subject => _questions
+            .Where(question => IntroductionAnswer(subject, question.Id) is not null)
+            .Select(question => new IntroductionAnswer(subject, question.Id, IntroductionAnswer(subject, question.Id)!))).ToList();
+    }
+
+    private Dictionary<string, string> AnswersOf(PlayerId player)
+    {
+        if (!_answers.TryGetValue(player, out var given)) _answers[player] = given = [];
+        return given;
+    }
 
     internal static PlayerState StateOf(SeatedPlayer p) => new(p.Id.Value, p.Name.Value, p.Seat, p.Connected, p.Ready, p.Spectator, p.DisconnectedAt);
 
@@ -147,7 +187,8 @@ public sealed class Room
         if (_players.Any(p => p.Name.SameAs(name))) return Refuse(ErrorCode.NameTaken);
         if (_players.Count >= MaxSeats) return Refuse(ErrorCode.RoomFull);
         _players.Add(new SeatedPlayer(player, name, _nextSeat++, spectator: Phase != Phase.Lobby));
-        return Accept(now, new PlayerSeated(player));
+        // Someone unseated for being away finds their answers again, and the room is told their count (IKI-57).
+        return IntroductionAnswered(player) > 0 ? Accept(now, new PlayerSeated(player), new IntroductionAnswerSaved(player)) : Accept(now, new PlayerSeated(player));
     }
 
     /// <summary>
@@ -158,6 +199,8 @@ public sealed class Room
     {
         var leaving = Player(player);
         if (IsClosed || leaving is null) return Refuse(ErrorCode.RoomNotFound);
+        // What they said of themselves goes with them (IKI-57-R15).
+        _answers.Remove(player);
         if (Match is not null && Match.IsPlaying(player) && Phase != Phase.Scores)
         {
             leaving.Connected = false;
@@ -182,16 +225,39 @@ public sealed class Room
         var removed = Player(target);
         if (removed is null) return Refuse(ErrorCode.WrongPhase);
         _players.Remove(removed);
+        _answers.Remove(target);
         return Accept(now, new PlayerUnseated(target));
     }
 
-    /// <summary>The host changes the settings of the next match, within their limits (IKI-14-R8, IKI-18-R3).</summary>
-    public RuleViolation? ChangeSettings(PlayerId by, MatchSettings settings, DateTimeOffset now)
+    /// <summary>
+    /// The host changes the settings of the next match, within their limits (IKI-14-R8, IKI-18-R3). The first time
+    /// Introductions is turned on, the room's questions are chosen, and they stay (IKI-57-R2).
+    /// </summary>
+    public RuleViolation? ChangeSettings(PlayerId by, MatchSettings settings, DateTimeOffset now, IRandomSource? random = null)
     {
         if (by != HostId) return Refuse(ErrorCode.NotHost);
         if (Phase != Phase.Lobby || !Rules.Allows(settings)) return Refuse(ErrorCode.WrongPhase);
         Settings = settings;
-        return Accept(now, new SettingsChanged());
+        if (!settings.Introductions || _questions.Count > 0) return Accept(now, new SettingsChanged());
+        _questions.AddRange(Matches.IntroductionQuestions.Choose(random));
+        return Accept(now, new SettingsChanged(), new IntroductionQuestionsChosen());
+    }
+
+    /// <summary>
+    /// A player answers one of the room's introduction questions in the lobby, or with an empty answer takes theirs
+    /// back (IKI-57-R5 to IKI-57-R7, IKI-57-R9, IKI-57-R10).
+    /// </summary>
+    public RuleViolation? SaveIntroduction(PlayerId player, string questionId, string text, DateTimeOffset now)
+    {
+        if (IsClosed || Player(player) is null) return Refuse(ErrorCode.RoomNotFound);
+        if (Phase != Phase.Lobby) return Refuse(ErrorCode.WrongPhase);
+        if (!Settings.Introductions) return Refuse(ErrorCode.IntroductionsOff);
+        if (_questions.All(question => question.Id != questionId)) return Refuse(ErrorCode.TextInvalid);
+        var cleaned = CardText.Clean(text);
+        if (cleaned.Length > Matches.IntroductionQuestions.MaxAnswerLength) return Refuse(ErrorCode.TextInvalid);
+        if (cleaned.Length > 0) AnswersOf(player)[questionId] = cleaned;
+        else if (_answers.TryGetValue(player, out var given) && given.Remove(questionId) && given.Count == 0) _answers.Remove(player);
+        return Accept(now, new IntroductionAnswerSaved(player));
     }
 
     /// <summary>
@@ -212,7 +278,7 @@ public sealed class Room
         // Settings made under an earlier rule set that the new one does not allow go back to where the new one starts.
         if (!rules.Allows(Settings))
         {
-            Settings = rules.DefaultSettings;
+            Settings = rules.DefaultSettings with { Introductions = Settings.Introductions };
             _events.Add(new SettingsChanged());
         }
         var variant = rules.RowFor(playing.Count)!.Variant;

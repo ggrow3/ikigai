@@ -4,9 +4,10 @@
 // (IKI-34-R18).
 import { circles as circleOrder, isCircle, type Circle } from '../shared/circle';
 import type {
-  BoardDto, CardDto, ErrorCode, Phase, PlayerSummary, ProgressDto, RevealedBoardDto, RoomEvent, RoomSnapshot, ScoresDto, Settings, SlotDto,
-  VoteCategory, VotesLeft, VotingBoardDto,
+  AnswerDto, BoardDto, CardDto, ErrorCode, IntroductionDto, Phase, PlayerSummary, ProgressDto, RevealedBoardDto, RoomEvent, RoomSnapshot, ScoresDto, Settings, SlotDto,
+  QuestionDto, VoteCategory, VotesLeft, VotingBoardDto,
 } from './contract';
+import { introductionAnswerMax } from './contract';
 import { fewestPlayers, settingsLimitsOf, type RuleValues, type SettingsLimits } from './ruleValues';
 import { standardRules } from './standardRules';
 import { allocationFor, type Allocation, type Variant } from './variant';
@@ -23,6 +24,9 @@ function frozenCopy<T>(value: T): T {
 }
 
 const inOrder = (chosen: readonly Circle[]) => circleOrder.filter((c) => chosen.includes(c));
+const noIntroduction: IntroductionDto = { questions: [], answered: [], myAnswers: [], subjectAnswers: [] };
+/** Text as the server cleans it: whitespace collapsed, the ends trimmed. */
+const cleaned = (text: string) => text.replace(/\s+/g, ' ').trim();
 const without = <T extends CardDto>(cards: readonly T[], cardId: string) => cards.filter((c) => c.cardId !== cardId);
 
 export class RoomView {
@@ -174,6 +178,38 @@ export class RoomView {
     return this.state.boards.find((b) => b.subjectId === this.state.viewerId)?.cards ?? [];
   }
 
+  // Introductions (IKI-57).
+
+  /** Whether the host has turned Introductions on (IKI-57-R1). */
+  get introductionsOn(): boolean { return this.state.settings.introductions === true; }
+  /** The questions the room asks every player, in the order they are shown (IKI-57-R3). */
+  get introductionQuestions(): readonly QuestionDto[] { return this.introduction.questions; }
+  /** How many of the questions a player has answered (IKI-57-R8). */
+  answeredBy(playerId: string): number {
+    return this.introduction.answered.find((a) => a.playerId === playerId)?.answered ?? 0;
+  }
+  /** The viewer's own answer to a question, or nothing. */
+  myIntroductionAnswer(questionId: string): string {
+    return this.introduction.myAnswers.find((a) => a.questionId === questionId)?.text ?? '';
+  }
+  /** What a player the viewer writes about answered, with each question, in the order of the questions (IKI-57-R12). */
+  introductionOf(subjectId: string): readonly { question: QuestionDto; text: string }[] {
+    const theirs = this.introduction.subjectAnswers.filter((a) => a.playerId === subjectId);
+    return this.introduction.questions.flatMap((question) => {
+      const answer = theirs.find((a) => a.questionId === question.questionId);
+      return answer ? [{ question, text: answer.text }] : [];
+    });
+  }
+  /** Why the server would refuse this answer, as far as the client can tell, or null (IKI-57-R6, IKI-57-R9, IKI-57-R10). */
+  checkIntroductionAnswer(questionId: string, text: string): ErrorCode | null {
+    if (this.state.phase !== 'Lobby') return 'WrongPhase';
+    if (!this.introductionsOn) return 'IntroductionsOff';
+    if (!this.introduction.questions.some((q) => q.questionId === questionId) || cleaned(text).length > introductionAnswerMax) return 'TextInvalid';
+    return null;
+  }
+
+  private get introduction(): IntroductionDto { return this.state.introduction ?? noIntroduction; }
+
   // What the viewer did themselves. The server sends no event back for these, so each is applied here once the
   // server has accepted the command.
 
@@ -188,6 +224,15 @@ export class RoomView {
   withVote(category: VoteCategory, cardId: string): RoomView {
     const board = this.state.voting;
     return board ? this.with({ voting: { ...board, myVotes: { ...board.myVotes, [category]: cardId } } }) : this;
+  }
+
+  /** The viewer's own answer, and with it their own count. An empty answer takes it back (IKI-57-R7). */
+  withIntroductionAnswer(questionId: string, text: string): RoomView {
+    const now = cleaned(text);
+    const others = this.introduction.myAnswers.filter((a) => a.questionId !== questionId);
+    const mine: AnswerDto[] = now === '' ? others : [...others, { playerId: this.state.viewerId, questionId, text: now }];
+    const answered = [...this.introduction.answered.filter((a) => a.playerId !== this.state.viewerId), { playerId: this.state.viewerId, answered: mine.length }];
+    return this.with({ introduction: { ...this.introduction, myAnswers: mine, answered } });
   }
 
   private get playing(): PlayerSummary[] {
@@ -216,6 +261,7 @@ export class RoomView {
           return {
             phase: 'Lobby', deadline: event.deadline, progress: [], mySlots: [], myHand: [], choiceLimit: 0, boards: [], voting: null, reveal: null, scores: null,
             variant: null, gallery: null, votesLeft: null, revealPaused: false,
+            introduction: s.introduction ? { ...s.introduction, subjectAnswers: [] } : s.introduction,
             players: s.players.map((p) => ({ ...p, ready: false, score: 0 })),
           };
         return {
@@ -260,6 +306,10 @@ export class RoomView {
         };
       case 'RoomClosed':
         return { closed: event.reason };
+      case 'IntroductionChanged':
+        return { introduction: { ...this.introduction, questions: event.questions, answered: event.answered } };
+      case 'IntroductionsShown':
+        return { introduction: { ...this.introduction, subjectAnswers: event.answers } };
       case 'ConnectionReplaced':
         return {}; // The room is as it was; it is this connection that has lost its seat (IKI-24-R12).
     }

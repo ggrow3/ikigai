@@ -14,6 +14,8 @@ export interface MatchGateway {
   leaveRoom(): Promise<CommandResult>;
   updateSettings(settings: Settings): Promise<CommandResult>;
   removePlayer(playerId: string): Promise<CommandResult>;
+  /** Answers one of the room's introduction questions in the lobby; no text takes the answer back (IKI-57-R5, IKI-57-R7). */
+  saveIntroduction?(questionId: string, text: string): Promise<CommandResult>;
   startMatch(): Promise<CommandResult>;
   saveSlot(slotId: string, text: string): Promise<CommandResult>;
   setReady(ready: boolean): Promise<CommandResult>;

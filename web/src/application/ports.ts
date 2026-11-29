@@ -3,6 +3,7 @@
 import type { Phase } from '@/domain/match/contract';
 import type { MatchGateway } from '@/domain/match/matchGateway';
 import type { PrintOptionsRepository } from '@/domain/print/printOptionsRepository';
+import type { PatienceBestRepository } from '@/domain/reflection/patienceBest';
 import type { SoloGameRepository, SoloGameSync } from '@/domain/reflection/soloGameRepository';
 import type { RandomSource } from '@/domain/shared/randomSource';
 
@@ -17,6 +18,8 @@ export interface Ports {
   /** Present when the solo game is also saved to the server (IKI-11). */
   soloSync?: SoloGameSync;
   random: RandomSource;
+  /** Where the best result of Patience is kept (IKI-58-R17). Without it the best lasts for the visit only. */
+  patienceBest?: PatienceBestRepository;
   /** How the match hub is reached. Not needed by the solo game. */
   match?: MatchGateway;
   /** Present only in demo mode. */

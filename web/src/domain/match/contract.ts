@@ -14,7 +14,8 @@ export const voteCategories: readonly VoteCategory[] = ['funniest', 'accurate'];
 
 export type ErrorCode =
   | 'RoomNotFound' | 'RoomFull' | 'NameTaken' | 'NameInvalid' | 'NotHost' | 'WrongPhase' | 'NotYourSlot' | 'NotYourCard'
-  | 'TextInvalid' | 'CircleInvalid' | 'ChoiceLimitReached' | 'OwnCardVote' | 'CardNotOnBoard' | 'TooFewPlayers' | 'RateLimited' | 'TryAgain';
+  | 'TextInvalid' | 'CircleInvalid' | 'ChoiceLimitReached' | 'OwnCardVote' | 'CardNotOnBoard' | 'TooFewPlayers' | 'RateLimited' | 'TryAgain'
+  | 'IntroductionsOff';
 
 /** The answer to a command (IKI-16-R3, IKI-16-R4). */
 export type CommandResult = { ok: true } | { ok: false; errorCode: ErrorCode; message: string };
@@ -29,6 +30,42 @@ export interface Settings {
   /** The share of their hand a player may choose, in percent, rounded up to a whole card. */
   choicePercent: number;
   showAuthors: boolean;
+  /** Whether players answer the introduction questions in the lobby. Left out means off (IKI-57-R1). */
+  introductions?: boolean;
+}
+
+/** The most characters an introduction answer may have (IKI-57-R6). */
+export const introductionAnswerMax = 120;
+/** How many introduction questions a room asks (IKI-57-R2). */
+export const introductionQuestionCount = 6;
+
+export type QuestionKind = 'biographical' | 'interpersonal';
+/** One of the questions a room asks every player (IKI-57-R3). */
+export interface QuestionDto {
+  questionId: string;
+  kind: QuestionKind;
+  text: string;
+}
+/** How many questions a player has answered: a count, never an answer (IKI-57-R8). */
+export interface AnsweredDto {
+  playerId: string;
+  answered: number;
+}
+export interface AnswerDto {
+  playerId: string;
+  questionId: string;
+  text: string;
+}
+/**
+ * The introductions as one player may see them. `myAnswers` are the receiver's own. `subjectAnswers` are those of
+ * the players the receiver writes about; they are empty in the lobby, for someone watching, and with Introductions
+ * off (IKI-57-R11, IKI-57-R14).
+ */
+export interface IntroductionDto {
+  questions: QuestionDto[];
+  answered: AnsweredDto[];
+  myAnswers: AnswerDto[];
+  subjectAnswers: AnswerDto[];
 }
 /** The settings and limits of the standard rule set, for where there is no server. A room's own are in its snapshot (IKI-50-R8). */
 export const defaultSettings: Readonly<Settings> = Object.freeze(defaultSettingsOf(standardRules));
@@ -167,6 +204,8 @@ export interface RoomSnapshot {
   revealPaused?: boolean;
   /** The rule values of the room: the rule set its match was started under, or in the lobby the next one's (IKI-50-R8). */
   rules?: RuleValues | null;
+  /** The room's introductions, or none in a room that has never had them on (IKI-57). */
+  introduction?: IntroductionDto | null;
 }
 
 /** What the server sends. Every event carries the room's version (IKI-16-R6). */
@@ -192,6 +231,10 @@ export type RoomEvent = { version: number } & (
   | { type: 'RoomClosed'; reason: string }
   // Sent to one connection only: the same player has opened the room elsewhere, and the seat has moved there (IKI-24-R12).
   | { type: 'ConnectionReplaced'; roomCode: string }
+  // The room's introduction questions, and how many each player has answered (IKI-57-R8).
+  | { type: 'IntroductionChanged'; questions: QuestionDto[]; answered: AnsweredDto[] }
+  // Sent to one author when a match starts: the answers of the players they write about (IKI-57-R11).
+  | { type: 'IntroductionsShown'; answers: AnswerDto[] }
 );
 export type RoomEventType = RoomEvent['type'];
 
@@ -199,7 +242,7 @@ export type RoomEventType = RoomEvent['type'];
 export const roomEventTypes: readonly RoomEventType[] = [
   'RoomSnapshot', 'PlayerJoined', 'PlayerLeft', 'PlayerConnectionChanged', 'HostChanged', 'SettingsChanged', 'PhaseChanged', 'SlotsAssigned',
   'ProgressChanged', 'HandDealt', 'VotingBoardShown', 'VoteProgressChanged', 'BoardRevealed', 'CardRemoved', 'ScoresPublished', 'RoomClosed',
-  'ConnectionReplaced', 'VotingGalleryShown', 'RevealPauseChanged',
+  'ConnectionReplaced', 'VotingGalleryShown', 'RevealPauseChanged', 'IntroductionChanged', 'IntroductionsShown',
 ];
 
 /**

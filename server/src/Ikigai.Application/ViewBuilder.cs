@@ -18,10 +18,29 @@ public static class ViewBuilder
     private static string Name(Circle circle) => circle.ToString().ToLowerInvariant();
 
     public static SettingsDto Settings(MatchSettings settings) =>
-        new(settings.WritingSeconds / 60, settings.BuildingSeconds / 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors);
+        new(settings.WritingSeconds / 60, settings.BuildingSeconds / 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors, settings.Introductions);
 
     public static MatchSettings Settings(SettingsDto settings) =>
-        new(settings.WritingMinutes * 60, settings.BuildingMinutes * 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors);
+        new(settings.WritingMinutes * 60, settings.BuildingMinutes * 60, settings.VotingSeconds, settings.ChoicePercent, settings.ShowAuthors, settings.Introductions);
+
+    public static QuestionDto[] Questions(Room room) =>
+        room.IntroductionQuestions.Select(q => new QuestionDto(q.Id, q.Kind.ToString().ToLowerInvariant(), q.Text)).ToArray();
+
+    /// <summary>How many questions each seated player has answered: a count, never an answer (IKI-57-R8).</summary>
+    public static AnsweredDto[] Answered(Room room) => room.Players.Select(p => new AnsweredDto(p.Id.Value, room.IntroductionAnswered(p.Id))).ToArray();
+
+    /// <summary>The answers one author may read: those of the players they write about (IKI-57-R11).</summary>
+    public static AnswerDto[] SubjectAnswers(Room room, PlayerId viewer) =>
+        room.IntroductionsFor(viewer).Select(a => new AnswerDto(a.Player.Value, a.Question, a.Text)).ToArray();
+
+    /// <summary>The introductions as one player may see them, or null in a room that has never had them on (IKI-57-R14).</summary>
+    public static IntroductionDto? Introduction(Room room, PlayerId viewer)
+    {
+        if (room.IntroductionQuestions.Count == 0) return null;
+        var mine = room.IntroductionQuestions.Where(q => room.IntroductionAnswer(viewer, q.Id) is not null)
+            .Select(q => new AnswerDto(viewer.Value, q.Id, room.IntroductionAnswer(viewer, q.Id)!)).ToArray();
+        return new IntroductionDto(Questions(room), Answered(room), mine, SubjectAnswers(room, viewer));
+    }
 
     /// <summary>The values of a rule set, for the snapshot (IKI-50-R8).</summary>
     public static RulesDto Rules(IRuleSet rules)
@@ -169,7 +188,7 @@ public static class ViewBuilder
             room.Phase >= Phase.Building ? HandOf(room, viewer) : [], ChoiceLimit(room, viewer),
             shown.Select(index => RevealedBoard(room, index)).Select(b => new BoardDto(b.SubjectId, b.Cards, true)).ToArray(),
             VotingBoard(room, viewer), room.Phase == Phase.Reveal && match is not null ? RevealedBoard(room, match.RevealIndex) : null, Scores(room), serverTime,
-            match?.Variant.ToString(), Gallery(room, viewer), VotesLeft(room, viewer), room.RevealPaused, Rules(room.Rules));
+            match?.Variant.ToString(), Gallery(room, viewer), VotesLeft(room, viewer), room.RevealPaused, Rules(room.Rules), Introduction(room, viewer));
     }
 
     /// <summary>
@@ -217,7 +236,14 @@ public static class ViewBuilder
                         // Each author is sent their own slots and nobody else's (IKI-15-R6).
                         ToEach("SlotsAssigned", viewer => new SlotsAssignedEvent(version, SlotsOf(room, viewer)));
                         ToRoom("ProgressChanged", new ProgressChangedEvent(version, Progress(room)));
+                        // Each author is sent the introductions of the players they write about, and of no one else (IKI-57-R11).
+                        if (room.Settings.Introductions && room.Match is { } started)
+                            foreach (var author in started.Players)
+                                messages.Add(new Outgoing(author.Id, "IntroductionsShown", new IntroductionsShownEvent(version, SubjectAnswers(room, author.Id))));
                     }
+                    break;
+                case IntroductionQuestionsChosen or IntroductionAnswerSaved:
+                    ToRoom("IntroductionChanged", new IntroductionChangedEvent(version, Questions(room), Answered(room)));
                     break;
                 case HandsDealt:
                     ToEach("HandDealt", viewer => new HandDealtEvent(version, HandOf(room, viewer), ChoiceLimit(room, viewer)));

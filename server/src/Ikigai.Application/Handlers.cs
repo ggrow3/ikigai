@@ -47,6 +47,7 @@ public static class Refusals
         [ErrorCode.TooFewPlayers] = "There are too few players to start. A match needs at least 2.",
         [ErrorCode.RateLimited] = "Too many requests. Wait a moment.",
         [ErrorCode.TryAgain] = "That did not go through. Try again.",
+        [ErrorCode.IntroductionsOff] = "Introductions are turned off in this room.",
     };
 
     public static CommandResult Command(ErrorCode code) => new(false, code.ToString(), Words[code]);
@@ -136,6 +137,7 @@ public sealed record RejoinCommand(string RoomCode, PlayerId Caller);
 public sealed record LeaveRoomCommand(RoomCode Room, PlayerId Caller);
 public sealed record UpdateSettingsCommand(RoomCode Room, PlayerId Caller, SettingsDto Settings);
 public sealed record RemovePlayerCommand(RoomCode Room, PlayerId Caller, string PlayerId);
+public sealed record SaveIntroductionCommand(RoomCode Room, PlayerId Caller, string QuestionId, string Text);
 public sealed record StartMatchCommand(RoomCode Room, PlayerId Caller);
 public sealed record SaveSlotCommand(RoomCode Room, PlayerId Caller, string SlotId, string Text);
 public sealed record SetReadyCommand(RoomCode Room, PlayerId Caller, bool Ready);
@@ -221,7 +223,14 @@ public sealed class LeaveRoomHandler(RoomCommandPipeline pipeline)
 public sealed class UpdateSettingsHandler(RoomCommandPipeline pipeline)
 {
     public Task<CommandResult> Handle(UpdateSettingsCommand command) =>
-        pipeline.Run(command.Room, room => room.ChangeSettings(command.Caller, ViewBuilder.Settings(command.Settings), pipeline.Clock.Now));
+        pipeline.Run(command.Room, room => room.ChangeSettings(command.Caller, ViewBuilder.Settings(command.Settings), pipeline.Clock.Now, pipeline.Random));
+}
+
+public sealed class SaveIntroductionHandler(RoomCommandPipeline pipeline)
+{
+    /// <summary>A player answers one of the room's introduction questions in the lobby (IKI-57-R5).</summary>
+    public Task<CommandResult> Handle(SaveIntroductionCommand command) =>
+        pipeline.Run(command.Room, room => room.SaveIntroduction(command.Caller, command.QuestionId, command.Text, pipeline.Clock.Now));
 }
 
 public sealed class RemovePlayerHandler(RoomCommandPipeline pipeline, IEventPublisher publisher)

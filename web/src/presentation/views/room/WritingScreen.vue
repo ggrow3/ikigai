@@ -10,7 +10,8 @@ import ProgressList from './ProgressList.vue';
 
 // The writing round (IKI-19): the player's slots grouped by the person each is about, each with its circle, a
 // question and a text field. What is typed is sent a second after the typing stops, or when the field is left
-// (IKI-19-R4). Everyone's progress is shown as a count, never as text (IKI-19-R6).
+// (IKI-19-R4). Everyone's progress is shown as a count, never as text (IKI-19-R6). With Introductions on, what each
+// person said about themselves is shown above their slots (IKI-57-R12).
 const props = defineProps<{ room: RoomView }>();
 const emit = defineEmits<{ save: [slotId: string, text: string]; ready: [ready: boolean] }>();
 
@@ -50,6 +51,18 @@ onBeforeUnmount(() => [...waiting.keys()].forEach(send));
       <div class="stack">
         <fieldset v-for="group in room.slotsBySubject" :key="group.subject.playerId" class="panel stack">
           <legend>{{ text.about(group.subject.displayName) }}</legend>
+          <template v-if="room.introductionsOn">
+            <div v-if="room.introductionOf(group.subject.playerId).length > 0" class="introduction">
+              <h2>{{ text.introductionOf(group.subject.displayName) }}</h2>
+              <dl>
+                <template v-for="answer in room.introductionOf(group.subject.playerId)" :key="answer.question.questionId">
+                  <dt>{{ answer.question.text }}</dt>
+                  <dd>{{ answer.text }}</dd>
+                </template>
+              </dl>
+            </div>
+            <p v-else class="muted">{{ text.noIntroduction(group.subject.displayName) }}</p>
+          </template>
           <div v-for="slot in group.slots" :key="slot.slotId" class="slot">
             <CircleBadge :circle="slot.circle" />
             <label class="label" :for="`${base}-${slot.slotId}`">{{ text.questions[slot.circle](group.subject.displayName) }}</label>
@@ -77,5 +90,10 @@ fieldset { margin: 0; min-width: 0; }
 legend { font-weight: 700; font-size: var(--type-card); padding: 0 var(--space-2); }
 .slot { display: grid; gap: var(--space-2); justify-items: start; }
 .slot .label { margin: 0; }
+.introduction { border: var(--border-thin) solid var(--colour-line); border-radius: var(--radius-control); padding: var(--space-3); display: grid; gap: var(--space-2); }
+.introduction h2 { font-size: var(--type-small); text-transform: uppercase; letter-spacing: var(--type-tracking); color: var(--colour-muted); margin: 0; }
+.introduction dl { margin: 0; display: grid; gap: var(--space-2); }
+.introduction dt { font-size: var(--type-small); color: var(--colour-muted); }
+.introduction dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .side { position: sticky; top: var(--space-4); }
 </style>

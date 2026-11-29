@@ -10,6 +10,7 @@ const maxHistory = 500;
 const maxFriendItems = 20;
 const maxDeckText = 200;
 const maxCardText = 80;
+const patienceCards = 20;
 /** The largest file that is read as a saved game (IKI-11-R8). */
 export const maxSavedGameSize = 2_000_000;
 
@@ -29,7 +30,7 @@ function cut(text: unknown): string {
 /** The cleaned game, or null when it is not a saved game at all. */
 export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
   if (!isRecord(raw) || raw.v !== 1) return null;
-  if (raw.mode !== 'quick' && raw.mode !== 'full') return null;
+  if (raw.mode !== 'quick' && raw.mode !== 'full' && raw.mode !== 'patience') return null;
   if (!Array.isArray(raw.deck) || raw.deck.length > maxDeckItems) return null;
   if (!Array.isArray(raw.cards) || raw.cards.length > maxCards) return null;
 
@@ -40,6 +41,8 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
     else if (item.kind === 'prompt' && isCircle(item.circle)) deck.push({ kind: 'prompt', circle: item.circle, text: item.text });
     else return null;
   }
+  // A game of Patience is 20 deck cards and nothing else (IKI-58-R2).
+  if (raw.mode === 'patience' && (deck.length !== patienceCards || deck.some((item) => item.kind !== 'deck'))) return null;
 
   // Cards: text cleaned and cut, unknown circles removed, cards with no text or no circle dropped, unknown sources
   // set to "own". A card whose id cannot be right is given the next free one.
@@ -65,11 +68,16 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
     const place = whole(value);
     return place !== null && deck[place]?.kind === 'deck' ? { look: place } : {};
   };
+  // The marks of IKI-58 likewise: the place of a card of a Patience game is a deck card of this deck.
+  const placed = (name: 'at' | 'table', value: unknown) => {
+    const place = whole(value);
+    return place !== null && deck[place]?.kind === 'deck' ? { [name]: place } : {};
+  };
 
   const history: SoloSnapshot['history'] = [];
   for (const entry of list(raw.history).slice(-maxHistory)) {
     if (!isRecord(entry) || typeof entry.adv !== 'boolean') continue;
-    const marks = { ...(entry.duel === true ? { duel: true as const } : {}), ...pick(entry.pick), ...look(entry.look) };
+    const marks = { ...(entry.duel === true ? { duel: true as const } : {}), ...pick(entry.pick), ...look(entry.look), ...placed('at', entry.at) };
     if (entry.id === null || entry.id === undefined) history.push({ id: null, adv: entry.adv, ...marks });
     else if (whole(entry.id) !== null && ids.includes(entry.id as number)) history.push({ id: entry.id as number, adv: entry.adv, ...marks });
   }
@@ -94,5 +102,7 @@ export function cleanSavedGame(raw: unknown): SoloSnapshot | null {
     ...pick(raw.pick),
     ...look(raw.look),
     ...(raw.lookDone === true ? { lookDone: true as const } : {}),
+    ...placed('table', raw.table),
+    ...(raw.gaveUp === true ? { gaveUp: true as const } : {}),
   };
 }

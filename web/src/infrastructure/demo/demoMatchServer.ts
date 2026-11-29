@@ -4,8 +4,8 @@
 // nothing about the rules (IKI-51-R9): the server is where those are decided.
 import type { DemoControls } from '@/application/ports';
 import {
-  defaultSettings, phases, settingsLimits, voteCategories,
-  type AwardDto, type CardDto, type CommandResult, type ErrorCode, type Phase, type PlayerSummary, type ProgressDto, type RevealedBoardDto,
+  defaultSettings, introductionAnswerMax, phases, settingsLimits, voteCategories,
+  type AnswerDto, type AwardDto, type CardDto, type IntroductionDto, type QuestionDto, type CommandResult, type ErrorCode, type Phase, type PlayerSummary, type ProgressDto, type RevealedBoardDto,
   type RoomEvent, type RoomResult, type RoomSnapshot, type ScoresDto, type Settings, type SlotDto, type VoteCategory, type VotingBoardDto,
 } from '@/domain/match/contract';
 import { checkDisplayName, roomCodeAlphabet, roomCodeLength } from '@/domain/match/joining';
@@ -15,6 +15,7 @@ import { allocationFor } from '@/domain/match/variant';
 import { CardText } from '@/domain/shared/cardText';
 import { circles as circleOrder, isCircle, type Circle } from '@/domain/shared/circle';
 import type { RandomSource } from '@/domain/shared/randomSource';
+import { sampleAnswers, sampleQuestions } from './sampleIntroductions';
 import { sampleNames, sampleTexts } from './sampleTexts';
 
 /** Runs something later. The real one uses the browser's timers; tests move time by hand. */
@@ -53,6 +54,9 @@ interface Room {
   votes: Map<string, Map<string, Partial<Record<VoteCategory, string>>>>;
   revealIndex: number;
   scores: ScoresDto | null;
+  /** The room's introduction questions, and each player's answers by question (IKI-57). */
+  questions: QuestionDto[];
+  answers: Map<string, Map<string, string>>;
 }
 
 const viewer = 'you';
@@ -77,6 +81,7 @@ const words: Record<ErrorCode, string> = {
   TooFewPlayers: 'Demo mode plays the standard game, which needs at least 3 players. Add a simulated player.',
   RateLimited: 'Too many requests. Wait a moment.',
   TryAgain: 'That did not go through. Try again.',
+  IntroductionsOff: 'Introductions are turned off in this room.',
 };
 const done: CommandResult = { ok: true };
 const refuse = (errorCode: ErrorCode): { ok: false; errorCode: ErrorCode; message: string } => ({ ok: false, errorCode, message: words[errorCode] });
@@ -135,9 +140,17 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     return this.command('Lobby', true, (room) => {
       const within = (Object.keys(settingsLimits) as (keyof typeof settingsLimits)[]).every((key) =>
         Number.isInteger(settings[key]) && settings[key] >= settingsLimits[key].min && settings[key] <= settingsLimits[key].max);
-      if (!within || typeof settings.showAuthors !== 'boolean') return 'WrongPhase';
+      if (!within || typeof settings.showAuthors !== 'boolean' || !['boolean', 'undefined'].includes(typeof settings.introductions)) return 'WrongPhase';
       room.settings = { ...settings };
       this.send({ type: 'SettingsChanged', settings: { ...room.settings } });
+      if (!settings.introductions) return null;
+      // The first time Introductions is turned on the room's questions are chosen, and they stay (IKI-57-R2).
+      if (room.questions.length === 0) {
+        const chosen = (['biographical', 'interpersonal'] as const).flatMap((kind) => this.shuffled(sampleQuestions.filter((q) => q.kind === kind)).slice(0, 3));
+        room.questions = sampleQuestions.filter((q) => chosen.includes(q));
+        this.sendIntroduction();
+      }
+      for (const bot of this.bots()) this.botIntroducesThemselves(bot.playerId);
       return null;
     });
   }
@@ -146,6 +159,7 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     return this.command('Lobby', true, (room) => {
       if (playerId === viewer || !room.players.some((p) => p.playerId === playerId)) return 'WrongPhase';
       room.players = room.players.filter((p) => p.playerId !== playerId);
+      room.answers.delete(playerId);
       this.send({ type: 'PlayerLeft', playerId });
       return null;
     });
@@ -155,6 +169,17 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     return this.command('Lobby', true, (room) => {
       if (room.players.length < minDemoPlayers) return 'TooFewPlayers';
       this.beginWriting();
+      return null;
+    });
+  }
+
+  async saveIntroduction(questionId: string, text: string): Promise<CommandResult> {
+    return this.command('Lobby', false, (room) => {
+      if (!room.settings.introductions) return 'IntroductionsOff';
+      const cleaned = text.replace(/\s+/g, ' ').trim();
+      if (!room.questions.some((q) => q.questionId === questionId) || cleaned.length > introductionAnswerMax) return 'TextInvalid';
+      this.answer(viewer, questionId, cleaned);
+      this.sendIntroduction();
       return null;
     });
   }
@@ -251,7 +276,11 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
   addSimulatedPlayer(): void {
     const room = this.room;
     if (!room || room.phase !== 'Lobby' || room.players.length >= maxDemoPlayers) return;
-    this.change(() => this.send({ type: 'PlayerJoined', player: { ...this.addBot(room) } }));
+    this.change(() => {
+      const bot = this.addBot(room);
+      this.send({ type: 'PlayerJoined', player: { ...bot } });
+      if (room.settings.introductions) this.botIntroducesThemselves(bot.playerId);
+    });
   }
 
   /** Plays the match forward to a phase at once, with sample data in place of what the player would have done. */
@@ -271,6 +300,8 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     const phase = room.phase;
     if (phase === 'Lobby') {
       while (room.players.length < 4) this.addBot(room);
+      if (room.settings.introductions)
+        for (const bot of this.bots()) for (const question of room.questions) if (!room.answers.get(bot.playerId)?.has(question.questionId)) this.answer(bot.playerId, question.questionId, this.sampleAnswer(question.questionId));
       this.beginWriting();
     } else if (phase === 'Writing') {
       this.botsActNow();
@@ -307,6 +338,8 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     this.setDeadline(room.settings.writingMinutes * 60, () => this.beginBuilding());
     this.send({ type: 'PhaseChanged', phase: 'Writing', deadline: room.deadline });
     this.send({ type: 'SlotsAssigned', slots: this.slotsOf(viewer) });
+    // The author is sent the introductions of the players they write about (IKI-57-R11).
+    if (room.settings.introductions) this.send({ type: 'IntroductionsShown', answers: this.subjectAnswers() });
     this.sendProgress();
     for (const bot of this.bots())
       this.botActs([
@@ -445,7 +478,60 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
       voting: room.phase === 'Voting' ? this.votingBoard() : null,
       reveal: room.phase === 'Reveal' ? this.revealedBoard(room.revealIndex) : null,
       scores: room.scores, rules: standardRules,
+      ...(room.questions.length > 0 ? { introduction: this.introduction() } : {}),
     };
+  }
+
+  /** The introductions as the viewer may see them: everyone's counts, their own answers, and in a match the others' (IKI-57-R14). */
+  private introduction(): IntroductionDto {
+    const room = this.room!;
+    return {
+      questions: room.questions.map((q) => ({ ...q })),
+      answered: room.players.map((p) => ({ playerId: p.playerId, answered: room.answers.get(p.playerId)?.size ?? 0 })),
+      myAnswers: this.answersOf(viewer),
+      subjectAnswers: room.phase !== 'Lobby' && room.settings.introductions ? this.subjectAnswers() : [],
+    };
+  }
+
+  private answersOf(playerId: string): AnswerDto[] {
+    const room = this.room!;
+    return room.questions.flatMap((q) => {
+      const text = room.answers.get(playerId)?.get(q.questionId);
+      return text ? [{ playerId, questionId: q.questionId, text }] : [];
+    });
+  }
+
+  /** In the standard game the viewer writes about every other player. */
+  private subjectAnswers(): AnswerDto[] {
+    return this.bots().flatMap((bot) => this.answersOf(bot.playerId));
+  }
+
+  private sendIntroduction(): void {
+    const { questions, answered } = this.introduction();
+    this.send({ type: 'IntroductionChanged', questions, answered });
+  }
+
+  private answer(playerId: string, questionId: string, text: string): void {
+    const room = this.room!;
+    const given = room.answers.get(playerId) ?? new Map<string, string>();
+    if (text === '') given.delete(questionId);
+    else given.set(questionId, text);
+    room.answers.set(playerId, given);
+  }
+
+  private sampleAnswer(questionId: string): string {
+    const texts = sampleAnswers[questionId] ?? ['Ask me later'];
+    return texts[this.pick(texts.length)]!;
+  }
+
+  /** A simulated player answers the questions they have not answered yet, one after another. */
+  private botIntroducesThemselves(playerId: string): void {
+    const room = this.room!;
+    this.botActs(room.questions.filter((q) => !room.answers.get(playerId)?.has(q.questionId)).map((question) => () => {
+      if (room.phase !== 'Lobby' || !room.players.some((p) => p.playerId === playerId) || room.answers.get(playerId)?.has(question.questionId)) return;
+      this.answer(playerId, question.questionId, this.sampleAnswer(question.questionId));
+      this.sendIntroduction();
+    }));
   }
 
   private progress(only?: string[]): ProgressDto[] {
@@ -580,6 +666,7 @@ export class DemoMatchServer implements MatchGateway, DemoControls {
     this.room = {
       code, version: 1, phase: 'Lobby', deadline: null, hostId, settings: { ...defaultSettings }, players, slots: [], cards: [],
       ready: new Set(), submitted: new Set(), votingOrder: [], votingIndex: 0, votes: new Map(), revealIndex: 0, scores: null,
+      questions: [], answers: new Map(),
     };
     this.send({ type: 'RoomSnapshot', snapshot: this.snapshot() });
   }

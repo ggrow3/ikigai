@@ -17,5 +17,10 @@ export const useSoloStore = defineStore('solo', () => {
   function saving(state: SaveState) {
     saveState.value = state;
   }
-  return { game, saveState, replace, saving };
+  /** The fewest turns a game of Patience was won in, or null (IKI-58-R18). */
+  const patienceBest = ref<number | null>(null);
+  function bestPatience(turns: number | null) {
+    patienceBest.value = turns;
+  }
+  return { game, saveState, patienceBest, replace, saving, bestPatience };
 });

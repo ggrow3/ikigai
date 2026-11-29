@@ -17,6 +17,7 @@ import { playAgain } from '@/application/useCases/playAgain';
 import { removeCard } from '@/application/useCases/removeCard';
 import { removePlayer } from '@/application/useCases/removePlayer';
 import { saveBoardToSoloGame } from '@/application/useCases/saveBoardToSoloGame';
+import { saveIntroductionAnswer } from '@/application/useCases/saveIntroductionAnswer';
 import { saveSlot } from '@/application/useCases/saveSlot';
 import { setReady } from '@/application/useCases/setReady';
 import { startMatch } from '@/application/useCases/startMatch';
@@ -95,7 +96,7 @@ async function leave() {
     <DemoPanel v-if="app.demo" :phase="room.phase" :can-add="room.phase === 'Lobby' && room.isHost" @add-player="addSimulatedPlayer()" @jump="(phase) => jumpToPhase(phase)" />
     <p v-if="room.me.spectator && (room.phase === 'Writing' || room.phase === 'Building')" class="panel" role="status">{{ text.spectator }}</p>
     <LobbyScreen v-else-if="room.phase === 'Lobby'" :room="room" :error="store.error" @update-settings="(settings) => updateSettings(settings)"
-      @remove-player="(id) => removePlayer(id)" @start="startMatch()" @leave="leave" />
+      @remove-player="(id) => removePlayer(id)" @start="startMatch()" @leave="leave" @save-introduction="(questionId, words) => saveIntroductionAnswer(questionId, words)" />
     <WritingScreen v-else-if="room.phase === 'Writing'" :room="room" @save="(slotId, words) => saveSlot(slotId, words)" @ready="(ready) => setReady(ready)" />
     <BuildingScreen v-else-if="room.phase === 'Building'" :room="room" :error="store.error" @place="(cardId, circles) => placeCard(cardId, circles)" @submit="submitBoard()" />
     <GalleryVotingScreen v-else-if="room.phase === 'Voting' && room.gallery" :room="room" :error="store.error" @vote="(category, cardId) => castVote(category, cardId)"

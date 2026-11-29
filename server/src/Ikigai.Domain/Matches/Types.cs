@@ -49,6 +49,7 @@ public enum ErrorCode
     TooFewPlayers,
     RateLimited,
     TryAgain,
+    IntroductionsOff,
 }
 
 /// <summary>Why a method refused to change the room. The room is unchanged (IKI-34-R7).</summary>
@@ -110,7 +111,8 @@ public sealed record DisplayName
 }
 
 /// <summary>The settings a host can change in the lobby. Their starting values and their limits are in the rule set (IKI-14, IKI-50).</summary>
-public sealed record MatchSettings(int WritingSeconds, int BuildingSeconds, int VotingSeconds, int ChoicePercent, bool ShowAuthors)
+/// <summary>Introductions is whether players answer the introduction questions in the lobby; it starts off (IKI-57-R1).</summary>
+public sealed record MatchSettings(int WritingSeconds, int BuildingSeconds, int VotingSeconds, int ChoicePercent, bool ShowAuthors, bool Introductions = false)
 {
     /// <summary>The settings of the standard rule set.</summary>
     public static MatchSettings Default => ShippedRules.Standard.DefaultSettings;
@@ -222,6 +224,8 @@ public sealed record BoardRevealed : DomainEvent;
 public sealed record MatchScored : DomainEvent;
 public sealed record MatchEndedEarly : DomainEvent;
 public sealed record RoomClosed(string Reason) : DomainEvent;
+public sealed record IntroductionQuestionsChosen : DomainEvent;
+public sealed record IntroductionAnswerSaved(PlayerId Player) : DomainEvent;
 
 // A room written down whole, as plain data (IKI-34-R8). The store keeps this and nothing else; Room.Restore reads
 // it back. These types hold no rule.
@@ -238,7 +242,11 @@ public sealed record RoomState(
     MatchState? Match, DateTimeOffset LastActivity, DateTimeOffset? ShortSince, bool RevealPaused = false,
     // The rule set the match was started under (IKI-50-R6). Null in a room with no match, and in a room written
     // down before rule sets were recorded, which was played under the first standard one.
-    string? RuleSetId = null, int RuleSetVersion = 0);
+    string? RuleSetId = null, int RuleSetVersion = 0,
+    // The room's introduction questions and the answers given (IKI-57). Null in a room that has never had them on.
+    IntroductionState? Introduction = null);
+public sealed record IntroductionAnswerState(string Player, string Question, string Text);
+public sealed record IntroductionState(IReadOnlyList<string> Questions, IReadOnlyList<IntroductionAnswerState> Answers);
 
 /// <summary>Another server instance saved the room first, so this change was made to an old copy (IKI-32-R5).</summary>
 public sealed class RoomChangedElsewhereException() : Exception("The room was changed by someone else first.");

@@ -76,7 +76,8 @@ public sealed class MatchHub(
     ConnectionRegistry connections, CreateRoomHandler createRoom, JoinRoomHandler joinRoom, RejoinHandler rejoin, LeaveRoomHandler leaveRoom,
     UpdateSettingsHandler updateSettings, RemovePlayerHandler removePlayer, StartMatchHandler startMatch, SaveSlotHandler saveSlot,
     SetReadyHandler setReady, PlaceCardHandler placeCard, SubmitBoardHandler submitBoard, CastVoteHandler castVote, NextRevealHandler nextReveal,
-    RemoveCardHandler removeCard, PlayAgainHandler playAgain, MarkConnectionHandler markConnection, PauseRevealHandler pauseReveal, IRoomRepository rooms) : Hub
+    RemoveCardHandler removeCard, PlayAgainHandler playAgain, MarkConnectionHandler markConnection, PauseRevealHandler pauseReveal, IRoomRepository rooms,
+    SaveIntroductionHandler saveIntroduction) : Hub
 {
     internal const string RoomKey = "room";
 
@@ -131,6 +132,10 @@ public sealed class MatchHub(
             }
         return result;
     }
+
+    /// <summary>The caller answers one of the room's introduction questions, or with no text takes an answer back (IKI-57-R5, IKI-57-R7).</summary>
+    public Task<CommandResult> SaveIntroduction(string questionId, string text) =>
+        Room is { } room ? saveIntroduction.Handle(new SaveIntroductionCommand(room, Caller, questionId ?? "", text ?? "")) : NoRoom;
 
     public Task<CommandResult> StartMatch() => Room is { } room ? startMatch.Handle(new StartMatchCommand(room, Caller)) : NoRoom;
 

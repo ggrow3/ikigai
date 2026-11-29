@@ -119,12 +119,15 @@ export const galleryStates: Record<string, GalleryState[]> = {
     { name: 'Guest: settings read-only', component: LobbyScreen, props: { room: sampleRooms.lobbyGuest(), error: null } },
     { name: 'Two players: the Duo game', component: LobbyScreen, props: { room: sampleRooms.lobbyTwo(), error: null } },
     { name: 'Full: 16 players', component: LobbyScreen, props: { room: sampleRooms.lobbyFull(), error: null } },
+    { name: 'Introductions on: host', component: LobbyScreen, props: { room: sampleRooms.lobbyIntroductionsHost(), error: null } },
+    { name: 'Introductions on: guest who has answered nothing', component: LobbyScreen, props: { room: sampleRooms.lobbyIntroductionsGuest(), error: null } },
     { name: 'Error: too few players', component: LobbyScreen, props: { room: sampleRooms.lobbyHost(), error: { errorCode: 'TooFewPlayers', message: '' } } },
   ],
   writing: [
     { name: 'Nothing written yet', component: WritingScreen, props: { room: sampleRooms.writingStart() } },
     { name: 'Part way', component: WritingScreen, props: { room: sampleRooms.writingPartWay() } },
     { name: 'All written and ready', component: WritingScreen, props: { room: sampleRooms.writingReady() } },
+    { name: 'With introductions: two answered, one gave none', component: WritingScreen, props: { room: sampleRooms.writingIntroductions() } },
     { name: 'Duo: the other player will know', component: WritingScreen, props: { room: sampleRooms.duoWriting() } },
   ],
   building: [

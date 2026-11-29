@@ -1,6 +1,7 @@
 // The solo game: one player's deck, kept cards and progress (IKI-34). It is the aggregate root of the Reflection
 // context. A game is never changed in place: each method gives back a new game, or a rule violation and no change
 // (IKI-34-R4, IKI-34-R7).
+import { deckCards } from '@/data/deck';
 import { friendPrompts } from '@/data/friendPrompts';
 import { CardText } from '../shared/cardText';
 import { circles, isCircle, type Circle } from '../shared/circle';
@@ -53,6 +54,42 @@ interface HistoryEntry {
   readonly pick?: DuelPick;
   /** The entry is the decision on the second-look card, which is at this place in the deck (IKI-54-R8). */
   readonly look?: number;
+  /** In a Patience game: the place in the deck of the card that was kept or discarded (IKI-58-R12). */
+  readonly at?: number;
+}
+
+/** A solo game is a Quick game, a Full game or a game of Patience (IKI-2-R2, IKI-58-R1). */
+export type SoloMode = GameMode | 'patience';
+
+/** The numbers of Patience: 20 cards in 4 columns of 5, 6 places in each circle and 3 discards (IKI-58). */
+export const patienceRules = Object.freeze({ cards: 20, columns: 4, perColumn: 5, places: 6, discards: 3 });
+
+/** The regions that must each hold a card for the player to be out (IKI-58-R13). */
+const outRegions: readonly (readonly Circle[])[] = [['love', 'good'], ['love', 'needs'], ['good', 'paid'], ['needs', 'paid'], ['love', 'good', 'needs', 'paid']];
+
+/** A card still in a column of a Patience game. */
+export interface PatienceCard {
+  /** Its place in the deck: column times 5, plus its place in the column from the top. */
+  readonly place: number;
+  readonly text: string;
+  /** The bottom card of its column, which is the only one that can be taken (IKI-58-R3). */
+  readonly free: boolean;
+}
+
+/** A Patience game as the table shows it (IKI-58-R11). */
+export interface PatienceView {
+  readonly columns: readonly (readonly PatienceCard[])[];
+  /** The place of the card on the table, or null. */
+  readonly table: number | null;
+  readonly placesLeft: Readonly<Record<Circle, number>>;
+  readonly discardsLeft: number;
+  /** How many cards have been kept or discarded. */
+  readonly turns: number;
+  readonly regions: readonly { readonly key: string; readonly name: string; readonly filled: boolean }[];
+  /** Won when the player is out, lost when they cannot be any more, null while the game goes on. */
+  readonly outcome: 'won' | 'lost' | null;
+  /** The names of the regions that hold no card. */
+  readonly emptyRegions: readonly string[];
 }
 
 /** Which card of a duel: 0 the first, 1 the second. */
@@ -68,7 +105,8 @@ const maxFriendItems = 20;
 /** Why a method refused to change the game. */
 export type RuleViolation =
   | 'NoCardOnTable' | 'CircleInvalid' | 'NotADeckCard' | 'NotAPromptCard' | 'TextInvalid' | 'NothingToUndo' | 'WrongPhase'
-  | 'NoDuelOnTable' | 'NoSecondLook' | 'FinalCutNotNeeded' | FinalCutMissing;
+  | 'NoDuelOnTable' | 'NoSecondLook' | 'FinalCutNotNeeded' | FinalCutMissing
+  | 'NotPatience' | 'NotInPatience' | 'GameOver' | 'NotFree' | 'CircleFull' | 'NoDiscardLeft';
 
 /** What the final cut still lacks: 3 cards to stay, or a circle for a card that does not stay (IKI-54-R12). */
 export type FinalCutMissing = 'ChooseThree' | 'ChooseCircle';
@@ -79,11 +117,11 @@ export type SoloResult = { ok: true; game: SoloGame } | { ok: false; code: RuleV
 export interface SoloSnapshot {
   v: 1;
   phase: Phase;
-  mode: GameMode;
+  mode: SoloMode;
   deck: DeckItem[];
   pos: number;
   cards: { id: number; text: string; source: CardSource; circles: Circle[] }[];
-  history: { id: number | null; adv: boolean; duel?: true; pick?: DuelPick; look?: number }[];
+  history: { id: number | null; adv: boolean; duel?: true; pick?: DuelPick; look?: number; at?: number }[];
   friendQueue: { circle: Circle; text: string }[];
   pending: { circle: Circle; text: string; prompt: string }[];
   nextId: number;
@@ -93,10 +131,14 @@ export interface SoloSnapshot {
   look?: number;
   /** The second look has been used. Left out until then (IKI-54-R9). */
   lookDone?: true;
+  /** In a Patience game: the place of the card on the table. Left out when none (IKI-58-R4). */
+  table?: number;
+  /** The player gave a Patience game up. Left out until then (IKI-58-R15). */
+  gaveUp?: true;
 }
 
 interface State {
-  readonly mode: GameMode;
+  readonly mode: SoloMode;
   readonly deck: readonly DeckItem[];
   readonly position: number;
   readonly cards: readonly SoloCard[];
@@ -108,12 +150,14 @@ interface State {
   readonly pick: DuelPick | null;
   readonly look: number | null;
   readonly lookDone: boolean;
+  readonly table: number | null;
+  readonly gaveUp: boolean;
 }
 
 const refuse = (code: RuleViolation): SoloResult => ({ ok: false, code });
 
 export class SoloGame {
-  readonly mode: GameMode;
+  readonly mode: SoloMode;
   /** The dealt deck. Its order is fixed for the whole game (IKI-3-R4). */
   readonly deck: readonly DeckItem[];
   /** How many cards have been kept, discarded or skipped. */
@@ -131,8 +175,13 @@ export class SoloGame {
   /** The place in the deck of the second-look card on the table, or null (IKI-54-R7). */
   private readonly look: number | null;
   private readonly lookDone: boolean;
+  /** In a Patience game: the place of the card on the table, or null (IKI-58-R4). */
+  private readonly table: number | null;
+  private readonly gaveUp: boolean;
 
   private constructor(state: State) {
+    this.table = state.table;
+    this.gaveUp = state.gaveUp;
     this.pick = state.pick;
     this.look = state.look;
     this.lookDone = state.lookDone;
@@ -157,8 +206,70 @@ export class SoloGame {
   static withDeck(mode: GameMode, deck: readonly DeckItem[]): SoloGame {
     return new SoloGame({
       mode, deck: Object.freeze(deck.map((item) => Object.freeze({ ...item }))), position: 0, cards: [], nextId: 1,
-      phase: 'play', history: [], friendQueue: [], pending: [], pick: null, look: null, lookDone: false,
+      phase: 'play', history: [], friendQueue: [], pending: [], pick: null, look: null, lookDone: false, table: null, gaveUp: false,
     });
+  }
+
+  /** Starts a game of Patience: 20 deck cards, drawn at random without repeats, and no prompt (IKI-58-R2). */
+  static startPatience(random: RandomSource): SoloGame {
+    return SoloGame.patienceWith(shuffle(deckCards, random).slice(0, patienceRules.cards));
+  }
+
+  /** A new game of Patience on cards that have already been drawn. Column by column, top to bottom. */
+  static patienceWith(texts: readonly string[]): SoloGame {
+    return new SoloGame({
+      mode: 'patience', deck: Object.freeze(texts.map((text): DeckItem => Object.freeze({ kind: 'deck', text }))), position: 0, cards: [], nextId: 1,
+      phase: 'play', history: [], friendQueue: [], pending: [], pick: null, look: null, lookDone: false, table: null, gaveUp: false,
+    });
+  }
+
+  /** The game as a table of Patience shows it, or null when it is not a game of Patience (IKI-58-R11). */
+  get patience(): PatienceView | null {
+    if (this.mode !== 'patience') return null;
+    const rules = patienceRules;
+    const taken = this.history.flatMap((entry) => (entry.at === undefined ? [] : [entry.at]));
+    const columns = Array.from({ length: rules.columns }, (_, column) => {
+      const left = Array.from({ length: rules.perColumn }, (_, row) => column * rules.perColumn + row).filter((place) => place < this.deck.length && !taken.includes(place));
+      return left.map((place, index): PatienceCard => ({ place, text: this.deck[place]!.text, free: index === left.length - 1 }));
+    });
+    const kept = this.keptIn;
+    const placesLeft = Object.fromEntries(circles.map((circle) => [circle, rules.places - kept[circle]])) as Record<Circle, number>;
+    const regions = outRegions.map((members) => {
+      const region = Region.from(CircleSet.of(members));
+      return { key: region.key, name: region.name, filled: this.cards.some((card) => card.region.key === region.key) };
+    });
+    const won = regions.every((region) => region.filled);
+    const stuck = this.gaveUp || columns.every((column) => column.length === 0) || circles.every((circle) => placesLeft[circle] <= 0);
+    return {
+      columns, table: this.table, placesLeft, turns: this.position, regions,
+      discardsLeft: rules.discards - this.history.filter((entry) => entry.at !== undefined && entry.id === null).length,
+      outcome: won ? 'won' : stuck ? 'lost' : null,
+      emptyRegions: regions.filter((region) => !region.filled).map((region) => region.name),
+    };
+  }
+
+  /** Takes the free card of a column and puts it on the table. A card already there goes back (IKI-58-R4, IKI-58-R6). */
+  takeCard(place: number): SoloResult {
+    const view = this.patience;
+    if (!view) return refuse('NotPatience');
+    if (view.outcome) return refuse('GameOver');
+    if (!view.columns.some((column) => column.some((card) => card.free && card.place === place))) return refuse('NotFree');
+    return this.next({ table: place });
+  }
+
+  /** Puts the card on the table back at the bottom of its column. No turn is counted (IKI-58-R5). */
+  putBack(): SoloResult {
+    if (this.mode !== 'patience') return refuse('NotPatience');
+    if (this.table === null) return refuse('NoCardOnTable');
+    return this.next({ table: null });
+  }
+
+  /** Ends a game of Patience as lost (IKI-58-R15). */
+  giveUp(): SoloResult {
+    const view = this.patience;
+    if (!view) return refuse('NotPatience');
+    if (view.outcome) return refuse('GameOver');
+    return this.next({ gaveUp: true, table: null });
   }
 
   get total(): number {
@@ -170,13 +281,14 @@ export class SoloGame {
    * during a second look it is the card that came back (IKI-54).
    */
   get current(): DeckItem | null {
+    if (this.mode === 'patience') return this.table === null ? null : this.deck[this.table] ?? null;
     if (this.look !== null) return this.deck[this.look] ?? null;
     return this.deck[this.position + (this.pick ?? 0)] ?? null;
   }
 
   /** The two cards of the duel on the table, or null when the card on the table is not an undecided duel (IKI-54-R3). */
   get duel(): readonly [DeckItem, DeckItem] | null {
-    if (this.look !== null || this.pick !== null || !isDuelAt(this.deck, this.position)) return null;
+    if (this.mode === 'patience' || this.look !== null || this.pick !== null || !isDuelAt(this.deck, this.position)) return null;
     return [this.deck[this.position]!, this.deck[this.position + 1]!];
   }
 
@@ -187,11 +299,13 @@ export class SoloGame {
 
   /** Whether the deck is finished and a second look is still to be offered (IKI-54-R7, IKI-54-R9). */
   get secondLookDue(): boolean {
-    return this.phase === 'play' && this.isDeckFinished && this.look === null && !this.lookDone && this.discarded().length > 0;
+    return this.mode !== 'patience' && this.phase === 'play' && this.isDeckFinished && this.look === null && !this.lookDone && this.discarded().length > 0;
   }
 
   /** The cards in all four circles, when there are more than may stay; otherwise none (IKI-54-R10, IKI-54-R11). */
   get finalCutCards(): readonly SoloCard[] {
+    // Patience has no final cut: its places already limit the centre (IKI-58-R19).
+    if (this.mode === 'patience') return [];
     const centre = this.cards.filter(inAllCircles);
     return centre.length > finalCutLimit ? centre : [];
   }
@@ -201,11 +315,13 @@ export class SoloGame {
   }
 
   get isDeckFinished(): boolean {
+    if (this.mode === 'patience') return this.patience!.outcome !== null;
     return this.position >= this.deck.length;
   }
 
   /** Whether there is a keep, discard or skip to step back from (IKI-6-R3). */
   get canUndo(): boolean {
+    if (this.mode === 'patience') return this.history.length > 0 && this.patience!.outcome === null;
     return this.history.length > 0;
   }
 
@@ -217,6 +333,7 @@ export class SoloGame {
   /** Keeps the deck card on the table in the circles chosen, and deals the next card (IKI-4-R4). */
   keepCurrent(chosen: readonly Circle[]): SoloResult {
     if (this.phase !== 'play') return refuse('WrongPhase');
+    if (this.mode === 'patience') return this.decide(chosen, null);
     const item = this.current;
     if (!item) return refuse('NoCardOnTable');
     if (!validCircles(chosen)) return refuse('CircleInvalid');
@@ -282,6 +399,7 @@ export class SoloGame {
 
   /** Keeps a card the player wrote. The card on the table stays where it is (IKI-5-R5, IKI-5-R6). */
   keepOwn(text: string, chosen: readonly Circle[]): SoloResult {
+    if (this.mode === 'patience') return refuse('NotInPatience');
     if (this.phase !== 'play') return refuse('WrongPhase');
     if (!validCircles(chosen)) return refuse('CircleInvalid');
     if (!CardText.isValid(text)) return refuse('TextInvalid');
@@ -291,6 +409,7 @@ export class SoloGame {
   /** Discards the card on the table, or skips a prompt, and deals the next card (IKI-4-R5, IKI-5-R4). */
   discardCurrent(): SoloResult {
     if (this.phase !== 'play') return refuse('WrongPhase');
+    if (this.mode === 'patience') return this.decide(null, null);
     if (!this.current) return refuse('NoCardOnTable');
     if (this.look !== null) return this.next({ history: remember(this.history, { id: null, adv: false, look: this.look }), look: null, lookDone: true });
     return this.next({ ...this.dealt(), history: remember(this.history, this.entry(null, true)) });
@@ -299,10 +418,13 @@ export class SoloGame {
   /** Steps back from the most recent keep, discard or skip (IKI-6-R2). */
   undo(): SoloResult {
     if (this.phase !== 'play') return refuse('WrongPhase');
+    if (this.mode === 'patience' && this.patience!.outcome) return refuse('GameOver');
     const last = this.history[this.history.length - 1];
     if (!last) return refuse('NothingToUndo');
     const history = this.history.slice(0, -1);
     const cards = last.id === null ? this.cards : this.cards.filter((card) => card.id !== last.id);
+    // In Patience the card goes back to the bottom of its column, and one turn fewer is counted (IKI-58-R20).
+    if (this.mode === 'patience') return this.next({ history, cards, position: Math.max(0, this.position - 1), table: null });
     // The second-look decision: the same card is back on the table (IKI-54-R8).
     if (last.look !== undefined) return this.next({ history, cards, look: last.look, lookDone: false });
     // The choice of a duel: both cards are back on the table (IKI-54-R6).
@@ -316,6 +438,7 @@ export class SoloGame {
 
   /** Picks the questions for a friend and asks for the device to be handed over (IKI-7-R1). */
   startFriendRound(random: RandomSource): SoloResult {
+    if (this.mode === 'patience') return refuse('NotInPatience');
     if (this.phase !== 'play') return refuse('WrongPhase');
     return this.next({ phase: 'handover', friendQueue: shuffle(friendPrompts, random).slice(0, friendRoundQuestions), pending: [] });
   }
@@ -374,6 +497,7 @@ export class SoloGame {
    * history. If one card is not valid, none is added.
    */
   addFriendCards(cards: readonly { text: string; circles: readonly Circle[] }[]): SoloResult {
+    if (this.mode === 'patience') return refuse('NotInPatience');
     if (!cards.every((card) => validCircles(card.circles))) return refuse('CircleInvalid');
     if (!cards.every((card) => CardText.isValid(card.text))) return refuse('TextInvalid');
     return this.next({
@@ -397,13 +521,70 @@ export class SoloGame {
       ...(this.pick !== null ? { pick: this.pick } : {}),
       ...(this.look !== null ? { look: this.look } : {}),
       ...(this.lookDone ? { lookDone: true as const } : {}),
+      ...(this.table !== null ? { table: this.table } : {}),
+      ...(this.gaveUp ? { gaveUp: true as const } : {}),
     };
+  }
+
+  /**
+   * Keeps the card on the table of a Patience game in the circles chosen, or discards it when none are given.
+   * A circle with no place left refuses the card, and so does a discard when none is left (IKI-58-R7 to
+   * IKI-58-R12). A saved game is read back with the ids its cards had.
+   */
+  private decide(chosen: readonly Circle[] | null, savedId: number | null): SoloResult {
+    const view = this.patience!;
+    if (view.outcome) return refuse('GameOver');
+    if (this.table === null) return refuse('NoCardOnTable');
+    const moved = { table: null, position: this.position + 1 };
+    if (chosen === null) {
+      if (view.discardsLeft <= 0) return refuse('NoDiscardLeft');
+      return this.next({ ...moved, history: remember(this.history, { id: null, adv: true, at: this.table }) });
+    }
+    if (!validCircles(chosen)) return refuse('CircleInvalid');
+    if (chosen.some((circle) => view.placesLeft[circle] <= 0)) return refuse('CircleFull');
+    const id = savedId ?? this.nextId;
+    return this.next({
+      ...moved, cards: [...this.cards, soloCard(id, this.deck[this.table]!.text, 'deck', chosen)], nextId: Math.max(this.nextId, id + 1),
+      history: remember(this.history, { id, adv: true, at: this.table }),
+    });
+  }
+
+  /**
+   * Reads a saved game of Patience back by playing its history again from the deck, so that what comes back is a
+   * game that could have been played: every card taken was free, no circle is over full and no discard too many.
+   * The history is read leniently, as the rest of a saved game is: it is played as far as it can be right, and
+   * what follows is dropped with its cards.
+   */
+  private static restorePatience(saved: Record<string, unknown>): SoloGame | null {
+    if (!Array.isArray(saved.deck) || saved.deck.length !== patienceRules.cards || !Array.isArray(saved.cards)) return null;
+    const deck = saved.deck.map(readDeckItem);
+    if (deck.some((item) => item.kind !== 'deck')) return null;
+    const chosenFor = new Map<number, readonly Circle[]>();
+    for (const raw of saved.cards) {
+      if (isRecord(raw) && Number.isInteger(raw.id) && (raw.id as number) >= 1 && Array.isArray(raw.circles) && !chosenFor.has(raw.id as number))
+        chosenFor.set(raw.id as number, raw.circles as Circle[]);
+    }
+    let game = SoloGame.patienceWith(deck.map((item) => item.text));
+    for (const raw of list(saved.history)) {
+      const taken = isRecord(raw) ? game.takeCard(raw.at as number) : null;
+      if (!isRecord(raw) || !taken?.ok) break;
+      const chosen = raw.id === null ? null : chosenFor.get(raw.id as number);
+      if (chosen === undefined || (raw.id !== null && game.cards.some((card) => card.id === raw.id))) break;
+      const decided = taken.game.decide(chosen, raw.id as number | null);
+      if (!decided.ok) break;
+      game = decided.game;
+    }
+    const nextId = Number.isInteger(saved.nextId) ? Math.max(saved.nextId as number, game.nextId) : game.nextId;
+    const gaveUp = saved.gaveUp === true && game.patience!.outcome === null;
+    const onTable = gaveUp ? null : game.takeCard(saved.table as number);
+    return new SoloGame({ ...game.state(), nextId, gaveUp, table: onTable?.ok ? (saved.table as number) : null });
   }
 
   /** Reads a saved game back. Gives null for anything that is not a valid saved game (IKI-2-R6). */
   static restore(saved: unknown): SoloGame | null {
     try {
       if (!isRecord(saved) || saved.v !== 1) return null;
+      if (saved.mode === 'patience') return SoloGame.restorePatience(saved);
       if (saved.mode !== 'quick' && saved.mode !== 'full') return null;
       if (!Array.isArray(saved.deck) || saved.deck.length === 0 || saved.deck.length > gameModes.full.total) return null;
       const deck = saved.deck.map(readDeckItem);
@@ -442,7 +623,7 @@ export class SoloGame {
       const look = position === deck.length && isDeckCardAt(deck, saved.look) ? (saved.look as number) : null;
 
       return new SoloGame({
-        pick, look, lookDone: look === null && saved.lookDone === true,
+        pick, look, lookDone: look === null && saved.lookDone === true, table: null, gaveUp: false,
         mode: saved.mode, deck: Object.freeze(deck), position: saved.pos as number, cards, nextId: saved.nextId as number,
         phase, history, friendQueue: inFriendTurn ? friendQueue : [], pending: phase === 'play' || phase === 'handover' ? [] : pending,
       });
@@ -455,7 +636,7 @@ export class SoloGame {
     return {
       mode: this.mode, deck: this.deck, position: this.position, cards: this.cards, nextId: this.nextId,
       phase: this.phase, history: this.history, friendQueue: this.friendQueue, pending: this.pending,
-      pick: this.pick, look: this.look, lookDone: this.lookDone,
+      pick: this.pick, look: this.look, lookDone: this.lookDone, table: this.table, gaveUp: this.gaveUp,
     };
   }
 
